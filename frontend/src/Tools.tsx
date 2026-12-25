@@ -8,6 +8,7 @@ import {
   Languages,
   LoaderCircle,
   Mic,
+  ShieldCheck,
   Sparkles,
   Square,
   Undo2,
@@ -20,22 +21,25 @@ import {
   type Catalog,
   type Dictation,
   type Direction,
+  type Evaluation,
   type ExtractedDocument,
   type Script,
   type Translation,
 } from './data'
-import { demoDictation, demoDirection, demoDocument, demoTranslation } from './demo'
+import { demoDictation, demoDirection, demoDocument, demoGate, demoTranslation } from './demo'
+import { compareMeaning, QualityPills, type Meaning } from './Quality'
 
 const LIMIT = 500
 const MAX_UPLOAD = 10 * 1024 * 1024
 // Dictate accepts 30 seconds.
 const MAX_SECONDS = 28
 
-type Tool = 'direct' | 'translate' | 'dictate' | 'document'
+type Tool = 'direct' | 'translate' | 'dictate' | 'document' | 'gate'
 interface Loaded {
   label: string
   text: string
   before: Script
+  source?: string // what this text is a translation of
   parts?: string[]
   part?: number
 }
@@ -56,6 +60,7 @@ export function ScriptTools({
   const [busy, setBusy] = useState<Tool>()
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState<Loaded>()
+  const [quality, setQuality] = useState<Meaning & { text: string }>()
   const [directing, setDirecting] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [target, setTarget] = useState('ta-IN')
@@ -129,7 +134,19 @@ export function ScriptTools({
       const result = live
         ? await api<Translation>('translate', { text: script.text, target_language_code: target })
         : demoTranslation(target)
-      load(sample + 'Translated to ' + languageName(target) + ' with Mayura', result.text, target)
+      load(sample + 'Translated to ' + languageName(target) + ' with Mayura', result.text, target, {
+        source: script.text,
+      })
+    })
+  const judge = () =>
+    run('gate', async () => {
+      const { text, language_code } = script
+      const source = current?.source
+      const gate = live
+        ? api<Evaluation>('prism/evaluate', { text, language_code, source_text: source })
+        : Promise.resolve(demoGate)
+      const result = live && source ? await compareMeaning(gate, source, text) : { gate: await gate }
+      setQuality({ ...result, text })
     })
   const dictate = (audio: Blob) =>
     run('dictate', async () => {
@@ -244,6 +261,14 @@ export function ScriptTools({
         >
           {icon('document', FileText)} Import PDF / Image
         </button>
+        <button
+          className="secondary"
+          disabled={off || !script.text.trim()}
+          title="Sarvam Prism scores the wording and the emotion tags. After a translation it also checks the meaning."
+          onClick={judge}
+        >
+          {icon('gate', ShieldCheck)} Quality Gate
+        </button>
         {(
           [
             [audioInput, 'audio/*,.webm,.mp4', dictate],
@@ -333,6 +358,12 @@ export function ScriptTools({
               </button>
             </>
           ))}
+        {!error && quality?.text === script.text && (
+          <>
+            {!live && <span>Simulated</span>}
+            <QualityPills {...quality} />
+          </>
+        )}
         {over > 0 && <span>Remove {over} characters to synthesize this script.</span>}
       </div>
     </div>

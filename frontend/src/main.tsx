@@ -29,6 +29,7 @@ import { demoRuns, simulate } from './demo'
 import { Studio, type Action, type Execute } from './Studio'
 import { Bench, Dialog, RunDetail } from './Bench'
 import { Showcase } from './Showcase'
+import type { DubJob } from './Dub'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
@@ -53,6 +54,7 @@ function App() {
   const [options, setOptions] = useState(fallback)
   const [script, change] = useState(initial)
   const [clip, setClip] = useState<Clip & { input?: Script }>()
+  const [dub, setDub] = useState<DubJob>()
   const [featured, setFeatured] = useState(false)
   const [before, setBefore] = useState<BenchmarkRun>()
   const [history, setHistory] = useState<Benchmarks>(() => summarize(demoRuns()))
@@ -228,7 +230,7 @@ function App() {
             <h1>{tabs[page].title}</h1>
             {page === 0 && (
               <p className="muted mt-2">
-                Test speech across 11 Indian languages with 6 Sarvam products.
+                Test speech across 11 Indian languages with 9 Sarvam products.
               </p>
             )}
           </div>
@@ -263,6 +265,8 @@ function App() {
             execute={execute}
             clip={clip}
             live={live}
+            dub={dub}
+            setDub={setDub}
             pending={mode === 'Connecting' ? 'connecting' : pending?.action}
           />
         )}
@@ -306,7 +310,8 @@ function App() {
         )}
         <footer>
           <Cpu /> Built on Bulbul <span>·</span> Saaras <span>·</span> Mayura <span>·</span> Sarvam
-          105B <span>·</span> Dictate <span>·</span> Document AI
+          105B <span>·</span> Dictate <span>·</span> Document AI{' '}
+          <span>·</span> Prism <span>·</span> Token Factory <span>·</span> Content Studio
         </footer>
       </main>
       {run && (
@@ -383,6 +388,17 @@ function App() {
               text with Sarvam Dictate, and Import reads a PDF or image with Sarvam Document AI.
               Recordings and documents are sent to Sarvam and are not stored by this app.
             </p>
+            <p>
+              Quality Gate asks Sarvam Prism how likely it is that the script sounds natural and that
+              each emotion tag fits its words. Right after a translation it also checks that the
+              meaning survived.
+            </p>
+            <h3>Dub clip</h3>
+            <p>
+              Sarvam Content Studio repeats a clip of up to 30 seconds in another language with the
+              same voice. The upload goes to Sarvam and is not stored by this app. The dubbed clip is
+              kept for about a day under a private link.
+            </p>
             <h3>Stress Bench</h3>
             <p>
               A test sends speech back through Sarvam Saaras ASR. Word and character error rates
@@ -393,6 +409,8 @@ function App() {
               Open a run to ask Sarvam 105B what went wrong, to compare Saaras with Dictate, and to
               see <span className="removed">missing words</span> and{' '}
               <span className="added">added words</span>. Highlighting ignores case and punctuation.
+              Check meaning asks Sarvam Prism whether the message survived, and compares both texts
+              with Token Factory embeddings.
             </p>
           </div>
         </Dialog>

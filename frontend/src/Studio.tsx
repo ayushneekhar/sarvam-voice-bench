@@ -14,6 +14,7 @@ import {
   Waves,
 } from 'lucide-react'
 import { CopyButton, Player } from './Player'
+import { DubPanel, type DubJob } from './Dub'
 import { ScriptTools } from './Tools'
 import type { Catalog, Choice, Clip, Script } from './data'
 
@@ -122,6 +123,8 @@ export function Studio({
   clip,
   live,
   pending,
+  dub,
+  setDub,
 }: {
   catalog: Catalog
   script: Script
@@ -130,6 +133,8 @@ export function Studio({
   clip?: Clip & { input?: Script }
   live: boolean
   pending?: Action | 'connecting'
+  dub?: DubJob
+  setDub: (job?: DubJob) => void
 }) {
   const { text, language_code, speaker } = script
   const input = useRef<HTMLTextAreaElement>(null)
@@ -334,6 +339,7 @@ export function Studio({
           <p className="panel p-5 muted">Click Synthesize or Hear a real tag leak</p>
         )}
       </div>
+      <DubPanel catalog={catalog} clip={clip} live={live} job={dub} setJob={setDub} />
     </>
   )
 }

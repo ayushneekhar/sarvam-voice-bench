@@ -52,6 +52,10 @@ def _connect() -> sqlite3.Connection:
     connection.row_factory = sqlite3.Row
     connection.execute(_SCHEMA)
     connection.execute("CREATE TABLE IF NOT EXISTS paid_calls (day TEXT PRIMARY KEY, calls INTEGER)")
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS dubs (id TEXT PRIMARY KEY, job_id TEXT NOT NULL, "
+        "created_at REAL NOT NULL)"
+    )
     if _outdated(connection):
         _migrate(connection)
     return connection
@@ -135,9 +139,12 @@ def promote_baseline(run_ids: list[str]) -> None:
 
 
 def count_paid_call(day: str, limit: int) -> bool:
-    """Count one call towards the day's cap, or return False if the cap is reached."""
+    """Count one call towards the day's cap, or return False if the cap is reached.
+
+    A day may carry a suffix, as in "2026-12-25 dub", to be counted on its own.
+    """
     with closing(_connect()) as connection, connection:
-        connection.execute("DELETE FROM paid_calls WHERE day < ?", (day,))
+        connection.execute("DELETE FROM paid_calls WHERE day < ?", (day[:10],))
         connection.execute("INSERT OR IGNORE INTO paid_calls VALUES (?, 0)", (day,))
         return bool(
             connection.execute(
@@ -158,6 +165,27 @@ def clip_path(clip_id: str) -> Path | None:
         return None
     path = config.DATA_DIR / "clips" / f"{clip_id}.wav"
     return path if path.is_file() else None
+
+
+def save_dub(dub_id: str, job_id: str, created_at: float) -> None:
+    with closing(_connect()) as connection, connection:
+        connection.execute("INSERT INTO dubs VALUES (?, ?, ?)", (dub_id, job_id, created_at))
+
+
+def get_dub(dub_id: str) -> dict | None:
+    with closing(_connect()) as connection:
+        row = connection.execute("SELECT * FROM dubs WHERE id = ?", (dub_id,)).fetchone()
+        return dict(row) if row else None
+
+
+def delete_old_dubs(before: float) -> None:
+    """Dubs carry a visitor's cloned voice, so they are not kept like the bench clips."""
+    with closing(_connect()) as connection, connection:
+        old = connection.execute("SELECT id FROM dubs WHERE created_at < ?", (before,)).fetchall()
+        for row in old:
+            if path := clip_path(row["id"]):
+                path.unlink(missing_ok=True)
+        connection.execute("DELETE FROM dubs WHERE created_at < ?", (before,))
 
 
 def save_run(run: dict) -> None:

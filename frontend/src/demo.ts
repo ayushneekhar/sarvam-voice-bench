@@ -6,6 +6,7 @@ import {
   type BenchmarkRun,
   type Dictation,
   type Direction,
+  type Evaluation,
   type ExtractedDocument,
   type Script,
 } from './data'
@@ -87,6 +88,21 @@ export const demoDocument: ExtractedDocument = {
   ],
   page_count: 1,
   language_code: 'en-IN',
+}
+const passed = (id: string, label: string, probability: number) => ({
+  id,
+  label,
+  probability,
+  verdict: 'pass' as const,
+})
+export const demoGate: Evaluation = {
+  verdict: 'pass',
+  checks: [passed('natural', 'Sounds natural', 0.81), passed('tag_fit', 'Tags fit', 0.85)],
+  latency_ms: 0,
+}
+export const demoMeaning = {
+  gate: { ...demoGate, checks: [passed('meaning', 'Meaning kept', 0.95)] },
+  similarity: { model: 'embeddinggemma-2', similarity: 0.981 },
 }
 export function demoAnalysis(run: BenchmarkRun): Analysis {
   return {

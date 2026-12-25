@@ -11,8 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
-from . import config, director, metrics, sarvam, store, uploads
-from .catalog import CATALOG, LANGUAGE_CODES, PRESET_IDS
+from . import config, director, dubbing, metrics, quality, sarvam, store, uploads
+from .catalog import CATALOG, LANGUAGE_CODES, LANGUAGES, PRESET_IDS
 from .config import MAX_TEXT_CHARS, get_settings
 from .limits import PaidEndpointGuard
 from .script import split_parts
@@ -47,6 +47,8 @@ def _supported_or_auto(value: str) -> str:
 
 # Tags count towards the length limit.
 ScriptText = Annotated[str, Field(max_length=MAX_TEXT_CHARS), AfterValidator(_spoken)]
+# Transcripts and translations can be longer than the script they came from.
+ComparedText = Annotated[str, Field(max_length=4 * MAX_TEXT_CHARS), AfterValidator(_spoken)]
 Language = Annotated[str, AfterValidator(_supported)]
 LanguageOrAuto = Annotated[str, AfterValidator(_supported_or_auto)]
 
@@ -179,6 +181,52 @@ class DocumentResponse(BaseModel):
     latency_ms: int
 
 
+class EvaluateRequest(BaseModel):
+    text: ComparedText
+    language_code: Language
+    source_text: ComparedText | None = None  # `text` is a translation of this
+    transcript: str | None = Field(default=None, max_length=4 * MAX_TEXT_CHARS)  # heard
+
+    @model_validator(mode="after")
+    def compares_one_thing(self) -> "EvaluateRequest":
+        if self.source_text is not None and self.transcript is not None:
+            raise ValueError("send source_text or transcript, not both")
+        return self
+
+
+class Check(BaseModel):
+    id: str
+    label: str
+    probability: float
+    verdict: Literal["pass", "review", "fail"]
+
+
+class Evaluation(BaseModel):
+    model: str = config.PRISM_MODEL
+    verdict: Literal["pass", "review", "fail"]  # the worst of the checks
+    checks: list[Check]
+    latency_ms: int
+
+
+class SimilarityRequest(BaseModel):
+    text: ComparedText
+    other: ComparedText
+
+
+class SimilarityResponse(BaseModel):
+    model: str = config.EMBEDDING_MODEL
+    similarity: float  # cosine; unrelated sentences still score about 0.7
+    latency_ms: int
+
+
+class DubResponse(BaseModel):
+    id: str
+    status: Literal["running", "completed", "failed"]
+    progress: int
+    step: str  # what is happening, or why it failed
+    audio_url: str | None
+
+
 @app.exception_handler(sarvam.SarvamError)
 async def sarvam_error(_: Request, error: sarvam.SarvamError) -> JSONResponse:
     return JSONResponse({"detail": error.message}, status_code=error.status_code)
@@ -273,21 +321,25 @@ async def analyze_run(run_id: str) -> Analysis:
     return Analysis(run_id=run_id, **await director.analyze(run, get_settings()))
 
 
+async def _clip_content(file: UploadFile | None, clip_id: str | None) -> bytes:
+    """An upload, or a clip that this app made."""
+    if (file is None) == (clip_id is None):
+        raise HTTPException(400, "Send either a file or a clip_id.")
+    if file is not None:
+        return await uploads.read(file)
+    path = store.clip_path(clip_id)
+    if path is None:
+        raise HTTPException(404, "Clip not found")
+    return path.read_bytes()
+
+
 @app.post("/api/dictate")
 async def dictate(
     file: Annotated[UploadFile | None, File()] = None,
     clip_id: Annotated[str | None, Form()] = None,
     language_code: Annotated[LanguageOrAuto, Form()] = "auto",
 ) -> DictateResponse:
-    if (file is None) == (clip_id is None):
-        raise HTTPException(400, "Send either a file or a clip_id.")
-    if file is not None:
-        content = await uploads.read(file)
-    else:
-        path = store.clip_path(clip_id)
-        if path is None:
-            raise HTTPException(404, "Clip not found")
-        content = path.read_bytes()
+    content = await _clip_content(file, clip_id)
     extension, mime_type = uploads.audio_type(content)
     parts = uploads.dictation_parts(content, extension)
     result = await sarvam.dictate(parts, extension, mime_type, language_code, get_settings())
@@ -318,6 +370,42 @@ async def extract_document(file: Annotated[UploadFile, File()]) -> DocumentRespo
         language_code=language,
         latency_ms=document.latency_ms,
     )
+
+
+@app.post("/api/prism/evaluate")
+async def evaluate(body: EvaluateRequest) -> Evaluation:
+    name = next(l["name"] for l in LANGUAGES if l["code"] == body.language_code)
+    return Evaluation(
+        **await quality.evaluate(
+            body.text, name, body.source_text, body.transcript, get_settings()
+        )
+    )
+
+
+@app.post("/api/semantic-similarity")
+async def semantic_similarity(body: SimilarityRequest) -> SimilarityResponse:
+    return SimilarityResponse(**await quality.similarity(body.text, body.other, get_settings()))
+
+
+@app.post("/api/dub")
+async def dub(
+    target_language_code: Annotated[Language, Form()],
+    source_language_code: Annotated[LanguageOrAuto, Form()] = "auto",
+    file: Annotated[UploadFile | None, File()] = None,
+    clip_id: Annotated[str | None, Form()] = None,
+) -> DubResponse:
+    if source_language_code == target_language_code:
+        raise HTTPException(400, "The clip is already in that language.")
+    content = await _clip_content(file, clip_id)
+    wav = await asyncio.to_thread(uploads.dubbing_audio, content)
+    return DubResponse(
+        **await dubbing.start(wav, source_language_code, target_language_code, get_settings())
+    )
+
+
+@app.get("/api/dub/{dub_id}")
+async def dub_status(dub_id: str) -> DubResponse:
+    return DubResponse(**await dubbing.status(dub_id, get_settings()))
 
 
 @app.get("/api/benchmarks")

@@ -1,16 +1,21 @@
 """Checks on uploaded files. The type comes from the content, never from the browser."""
 
 import io
+import subprocess
+import tempfile
 import wave
 
 from fastapi import HTTPException, UploadFile
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
-from .audio import split_for_asr
-from .config import MAX_DOCUMENT_PAGES, MAX_UPLOAD_BYTES
+from .audio import pcm_wav, split_for_asr
+from .config import MAX_DOCUMENT_PAGES, MAX_DUB_SECONDS, MAX_UPLOAD_BYTES
 
 _MAX_DICTATE_PARTS = 3
+_DUB_RATE = 44100
+# Naming the demuxer keeps FFmpeg from reading an upload as a playlist of other files.
+_DEMUXERS = {"wav": "wav", "webm": "matroska", "ogg": "ogg", "mp4": "mov", "mp3": "mp3"}
 
 
 async def read(file: UploadFile) -> bytes:
@@ -73,3 +78,34 @@ def check_pages(pdf: bytes) -> None:
         raise HTTPException(400, "The PDF is damaged or password protected.")
     if pages > MAX_DOCUMENT_PAGES:
         raise HTTPException(413, f"The PDF has {pages} pages. The limit is {MAX_DOCUMENT_PAGES}.")
+
+
+def dubbing_audio(content: bytes) -> bytes:
+    """The sound of an audio or video clip as a mono WAV, checked for length.
+
+    Dubbing is billed by the second, and a file can lie about its length. So the clip is
+    decoded here, and only what was decoded and measured is sent.
+    """
+    extension, _ = audio_type(content)
+    with tempfile.NamedTemporaryFile(suffix=f".{extension}") as source:
+        source.write(content)
+        source.flush()
+        command = [
+            "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe",
+            "-f", _DEMUXERS[extension], "-i", source.name, "-map", "0:a:0", "-vn",
+            "-t", str(MAX_DUB_SECONDS + 1), "-ac", "1", "-ar", str(_DUB_RATE), "-f", "s16le", "pipe:1",
+        ]  # fmt: skip
+        try:
+            result = subprocess.run(command, capture_output=True, timeout=30, check=False)
+        except FileNotFoundError:
+            raise HTTPException(503, "Dubbing needs FFmpeg on the server.") from None
+        except subprocess.TimeoutExpired:
+            raise HTTPException(400, "The clip could not be read.") from None
+    seconds = len(result.stdout) / 2 / _DUB_RATE
+    if not seconds:
+        raise HTTPException(400, "The clip has no readable sound.")
+    if seconds < 1:
+        raise HTTPException(400, "The clip is too short. Use at least one second of speech.")
+    if seconds > MAX_DUB_SECONDS + 0.1:
+        raise HTTPException(413, f"The clip is too long. The limit is {MAX_DUB_SECONDS} seconds.")
+    return pcm_wav(result.stdout, _DUB_RATE)

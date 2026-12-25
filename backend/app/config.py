@@ -17,6 +17,9 @@ PUBLIC_MODEL_NAME = "Sarvam's latest TTS model"
 ASR_MODEL = "saaras:v4"
 TRANSLATE_MODEL = "mayura:v1"
 CHAT_MODEL = "sarvam-105b"
+PRISM_MODEL = "sarvam-prism"
+TOKEN_FACTORY_URL = "https://api.sarvam.ai/v2"  # the OpenAI-compatible gateway
+EMBEDDING_MODEL = "embeddinggemma-2"
 # Reasoning tokens count too. Scripts used up to 1,800 and diagnoses up to 7,700, and
 # a budget of 800 always ended before the answer started.
 CHAT_MAX_TOKENS = 10_000
@@ -24,6 +27,10 @@ MAX_TEXT_CHARS = 500
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_DOCUMENT_PAGES = 10
 DOCUMENT_TIMEOUT_S = 75
+# Dubbing is billed per second of audio: 30 s cost about 20 rupees.
+MAX_DUB_SECONDS = 30
+DUB_TIMEOUT_S = 15 * 60
+DUB_KEEP_HOURS = 24
 UPSTREAM_TIMEOUT_S = 90
 
 
@@ -70,3 +77,9 @@ def global_daily_limit() -> int:
     """Paid calls allowed per UTC day for all visitors together. 0 turns the cap off."""
     (limit,) = _read("GLOBAL_DAILY_LIMIT")
     return int(limit) if limit.isdigit() else 250
+
+
+def dubbing_daily_limit() -> int:
+    """Dubbing jobs allowed per UTC day, within the global cap. 0 turns this cap off."""
+    (limit,) = _read("DUBBING_DAILY_LIMIT")
+    return int(limit) if limit.isdigit() else 10

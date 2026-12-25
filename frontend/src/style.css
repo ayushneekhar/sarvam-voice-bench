@@ -690,6 +690,7 @@ kbd {
 }
 footer {
   display: flex;
+  flex-wrap: wrap;
   color: #878890;
   font-size: 12px;
   margin: 24px 0 28px;
@@ -780,6 +781,59 @@ body:has(dialog[open]) {
   color: #ff977f;
   background: #301d1c;
   border-color: #512f27;
+}
+.review {
+  color: var(--gold);
+  background: #271f17;
+  border-color: #433427;
+}
+.neutral {
+  color: #c6c4c0;
+  background: #202125;
+  border-color: #34353a;
+}
+.pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dub {
+  display: grid;
+  gap: 14px;
+  padding: 20px 25px;
+  margin-top: 20px;
+}
+.dub > .quiet {
+  justify-self: start;
+}
+.dub-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.dub-form .secondary {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 480;
+}
+.dub .field .secondary svg {
+  display: block;
+  position: static;
+}
+.ab {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+.ab h3 {
+  align-items: center;
+  min-height: 24px;
+}
+.ab audio {
+  width: 100%;
+  margin-top: 8px;
 }
 .metrics {
   color: #d6d6da;

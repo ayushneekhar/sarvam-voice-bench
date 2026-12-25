@@ -2,7 +2,7 @@
 
 [Open Sarvam Voice Lab](https://bulbul.neekhar.dev) · [Watch the demo](https://bulbul.neekhar.dev/demo-v2.mp4)
 
-Test six Sarvam products across 11 Indian languages. Choose **Hear a real tag leak** in Studio to replay the saved Bulbul clip and inspect its Saaras transcript for free.
+Test nine Sarvam products across 11 Indian languages. Choose **Hear a real tag leak** in Studio to replay the saved Bulbul clip and inspect its Saaras transcript for free.
 
 ## Top 3 Beta Tester Findings
 
@@ -14,16 +14,35 @@ Test six Sarvam products across 11 Indian languages. Choose **Hear a real tag le
 
 Open a run and choose **Copy bug report** for a Markdown report with the clip, request ID, transcript and metrics. **Diagnose with Sarvam 105B** suggests a rewrite. **Apply fix & retest** runs it in the same voice and compares WER and leak counts. Live tests and retests use credits and save scripts, transcripts and audio to public history. Keep sensitive text out of tests.
 
-## Six Sarvam products
+## Nine Sarvam products
 
-| Product | What it does here | Endpoint |
-| --- | --- | --- |
-| **Bulbul** (text to speech) | Performs the tagged script in the chosen voice | `POST /api/synthesize` |
-| **Saaras** (speech to text) | Transcribes the clip, so it can be scored against the script | `POST /api/stress-test` |
-| **Mayura / Sarvam Translate** | Translates a script between the 11 languages and keeps every tag in place. Sarvam's language identification finds the source language | `POST /api/translate` |
-| **Sarvam 105B** | *AI Script Director* writes or improves a tagged script. *Diagnose* explains why a run drifted or leaked tags and suggests a rewrite | `POST /api/direct-script`, `POST /api/analyze-run/{id}` |
-| **Dictate** | Turns a voice recording into clean, punctuated script text. The bench can compare it with Saaras on the same clip | `POST /api/dictate` |
-| **Document AI** | Reads the text of a PDF or image into the editor, split into parts that fit | `POST /api/extract-document` |
+Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in the function named here. All of them use one `SARVAM_API_KEY`.
+
+| # | Product | What it does here | Try it | Endpoint | Code |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Bulbul** (text to speech) | Performs the tagged script in the chosen voice | Studio → *Synthesize* | `POST /api/synthesize` | `synthesize()` |
+| 2 | **Saaras** (speech to text) | Transcribes the clip, so it can be scored against the script | Studio → *Run WER Stress Test* | `POST /api/stress-test` | `transcribe()` |
+| 3 | **Mayura / Sarvam Translate** | Translates a script between the 11 languages and keeps every tag in place. Sarvam's language identification finds the source language | Studio → *Translate Script* | `POST /api/translate` | `translate()` |
+| 4 | **Sarvam 105B** | *AI Script Director* writes or improves a tagged script. *Diagnose* explains why a run drifted or leaked tags and suggests a rewrite | Studio → *AI Script Director*, or open a run → *Diagnose* | `POST /api/direct-script`, `POST /api/analyze-run/{id}` | `chat()`, prompts in `director.py` |
+| 5 | **Dictate** | Turns a voice recording into clean, punctuated script text. The bench can compare it with Saaras on the same clip | Studio → *Voice Dictate*, or open a run → *Compare with Dictate* | `POST /api/dictate` | `dictate()` |
+| 6 | **Document AI** | Reads the text of a PDF or image into the editor, split into parts that fit | Studio → *Import PDF / Image* | `POST /api/extract-document` | `extract_document()` |
+| 7 | **Sarvam Prism** (Decisions API, `sarvam-prism`) | *Quality Gate* gives the probability that a script sounds natural, that its tags fit, and that each emotion tag suits its words, in one forward pass. It also judges whether a translation or a transcript kept the meaning | Studio → *Quality Gate*, or open a run → *Check meaning* | `POST /api/prism/evaluate` | `decide()`, questions in `quality.py` |
+| 8 | **Token Factory** (`/v2/embeddings`, `embeddinggemma-2`) | Semantic similarity of script and transcript, or of source and translation, shown beside WER | Open a run → *Check meaning*, or *Quality Gate* after a translation | `POST /api/semantic-similarity` | `embed()` |
+| 9 | **Content Studio** (Dubbing API) | Dubs a Studio clip or an uploaded audio or video clip into another language in the same voice, shows live progress, and plays both side by side | Studio → *Dub clip* | `POST /api/dub`, `GET /api/dub/{id}` | `start_dub()`, `dub_progress()`, jobs in `dubbing.py` |
+
+### Reading the meaning checks
+
+WER counts words, so it punishes a Hinglish word written in the other script as hard as a wrong one. The meaning checks separate the two:
+
+| Pair | WER | Prism, meaning kept | Token Factory similarity |
+| --- | --- | --- | --- |
+| A saved Hinglish run, scored down for its script | 45.5% | 93% | 0.981 |
+| The saved tag-leak run | 87.5% | 11% | 0.942 |
+| "The meeting is at five tomorrow." and "… at nine tomorrow." | 16.7% | 3% | 0.948 |
+
+- **Trust Prism for facts.** Embeddings put five and nine o'clock close together, and unrelated sentences still score about 0.70. Similarity shows whether two texts are about the same thing, not whether they agree.
+- **Pills.** Green is 60% or more, amber 40 to 60%, red below 40%. Prism's probabilities vary slightly between identical requests.
+- **Sound tags** such as `[LAUGH]` count in *Tags fit* but get no pill of their own. When asked about a single sound, Prism did not tell a fitting laugh from one at a funeral.
 
 ## 11-language benchmark
 
@@ -50,7 +69,7 @@ Repeat the sweep against a running backend with `cd backend && .venv/bin/python 
 
 ## Quick Start
 
-Use Node 20.19+ and Python 3.12+. For a simulated demo, skip the backend and run only the frontend. For live speech, configure your Sarvam credentials locally.
+Use Node 20.19+ and Python 3.12+. Dubbing also needs `ffmpeg` on the server. For a simulated demo, skip the backend and run only the frontend. For live speech, configure your Sarvam credentials locally.
 
 ```bash
 git clone https://github.com/ayushneekhar/sarvam-voice-bench.git
@@ -94,15 +113,19 @@ cd ../frontend && npm run typecheck && npm run build
                           └◄───────────────────── suggested rewrite ◄──────────────────┘
 ```
 
+After any of these steps, Prism scores the script, translation or transcript, Token Factory compares two texts by meaning, and Content Studio dubs the audio.
+
 ```text
 frontend/  React 19 + Vite 7 + Tailwind 4 (TypeScript)
    │  /api/*
    ▼
 backend/   FastAPI on 127.0.0.1:8787, also serves frontend/dist when it is built
-   ├─ app/sarvam.py    every call to Sarvam, through the official sarvamai SDK
+   ├─ app/sarvam.py    every call to Sarvam, through the official sarvamai SDK (embeddings: plain HTTP)
    ├─ app/director.py  Sarvam 105B prompts, and checks on its answers
+   ├─ app/quality.py   Prism questions and verdicts, cosine similarity
+   ├─ app/dubbing.py   dubbing jobs: polling, saving and expiry
    ├─ app/script.py    tag protection for translation, cleaning and splitting of scripts
-   ├─ app/uploads.py   type, size and page checks on uploads
+   ├─ app/uploads.py   type, size, page and length checks on uploads
    ├─ app/limits.py    per-IP rate limits and body size limits
    ├─ app/metrics.py   tag stripping, normalization, WER/CER, tag-leak detection
    ├─ app/audio.py     WAV joining, and splitting at quiet points for the 30 s ASR limit
@@ -117,7 +140,9 @@ Besides the endpoints above there are `GET /api/health`, `GET /api/catalog`, `GE
 
 **Secrets.** The API key and the TTS model ID stay on the server. They are read from the gitignored `.env.local`, and upstream text is scrubbed of both before it is logged, stored or returned. A test scans every committable file to keep them out of the repo.
 
-**Uploads.** Recordings and documents go to Sarvam for processing and are not stored by this app. Synthesized clips and stress-test runs are stored, and every visitor can see the runs.
+**Dubbing.** Sarvam bills ₹40 per minute of audio, so a clip may be 30 seconds long at most and the app starts at most 10 jobs per day. FFmpeg decodes each clip to measure its real length, and only the sound is sent. Jobs run with `editor_flow=False`, because `True` doubles the price. Visitors get an ID made by this app, never a Sarvam job ID. A video comes back as dubbed audio, not as video.
+
+**Uploads.** Recordings, clips and documents go to Sarvam for processing and are not stored by this app. Dubbed audio is stored under an unguessable ID, and deleted when the first new dub starts after 24 hours. Synthesized clips and stress-test runs are stored, and every visitor can see the runs.
 
 ## Deployment
 
@@ -128,6 +153,6 @@ cd frontend && npm run build
 cd ../backend && .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8787
 ```
 
-- Endpoints that cost money share a limit of 20 requests per minute and 60 per hour for each IP. Change it with `RATE_LIMIT_PER_MINUTE` and `RATE_LIMIT_PER_HOUR` in `.env.local`; 0 turns a limit off. Counts are kept in memory, so run one worker.
+- Endpoints that cost money share a limit of 20 requests per minute and 60 per hour for each IP. Change it with `RATE_LIMIT_PER_MINUTE` and `RATE_LIMIT_PER_HOUR` in `.env.local`; 0 turns a limit off. `GLOBAL_DAILY_LIMIT` (250) caps paid calls per UTC day for all visitors together, and `DUBBING_DAILY_LIMIT` (10) caps dubbing jobs within it. Counts per IP are kept in memory, so run one worker.
 - Behind a Cloudflare Tunnel on the same machine, visitors are told apart by `CF-Connecting-IP`. The header is ignored on connections from anywhere else.
 - An optional `backend/static/demo.mp4` is served at `/demo.mp4`.

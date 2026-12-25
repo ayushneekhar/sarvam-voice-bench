@@ -90,6 +90,27 @@ export interface Analysis {
   tag_notes: string
   suggested_script: string
 }
+export interface Evaluation {
+  verdict: 'pass' | 'review' | 'fail'
+  checks: {
+    id: string
+    label: string
+    probability: number
+    verdict: 'pass' | 'review' | 'fail'
+  }[]
+  latency_ms: number
+}
+export interface Similarity {
+  model: string
+  similarity: number
+}
+export interface Dub {
+  id: string
+  status: 'running' | 'completed' | 'failed'
+  progress: number
+  step: string
+  audio_url: string | null
+}
 export interface Health {
   ok: boolean
   model_configured: boolean

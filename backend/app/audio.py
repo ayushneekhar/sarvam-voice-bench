@@ -25,6 +25,17 @@ def _read(wav: bytes) -> tuple[wave._wave_params, bytes]:
         return source.getparams(), source.readframes(source.getnframes())
 
 
+def pcm_wav(frames: bytes, rate: int) -> bytes:
+    """A mono 16-bit WAV."""
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(frames)
+    return buffer.getvalue()
+
+
 def join_wavs(parts: list[bytes]) -> bytes:
     """One WAV from all parts; raises wave.Error or EOFError if a part is not a WAV."""
     decoded = [_read(part) for part in parts]

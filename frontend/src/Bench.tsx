@@ -7,6 +7,7 @@ import {
   History,
   LoaderCircle,
   Mic,
+  ShieldCheck,
   Stethoscope,
   TriangleAlert,
   X,
@@ -22,10 +23,12 @@ import {
   type BenchmarkRun,
   type Benchmarks,
   type Dictation,
+  type Evaluation,
 } from './data'
-import { demoAnalysis, simulate } from './demo'
+import { demoAnalysis, demoMeaning, simulate } from './demo'
 import { compare, words } from './diff'
 import { CopyButton, Player } from './Player'
+import { compareMeaning, QualityPills, type Meaning } from './Quality'
 import { Highlight } from './Studio'
 
 const pct = (value: number) => (value * 100).toFixed(1) + '%'
@@ -141,6 +144,7 @@ export function RunDetail({
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [analysis, setAnalysis] = useState<Analysis>()
+  const [meaning, setMeaning] = useState<Meaning>()
   const [dictation, setDictation] = useState<Dictation>()
   async function ask(name: string, action: () => Promise<void>) {
     setBusy(name)
@@ -157,6 +161,20 @@ export function RunDetail({
     ask('diagnose', async () =>
       setAnalysis(demo ? demoAnalysis(run) : await api<Analysis>('analyze-run/' + run.id, {})),
     )
+  const checkMeaning = () =>
+    ask('meaning', async () => {
+      const { raw_text: text, language_code, asr_transcript: transcript } = run
+      setMeaning(
+        demo
+          ? demoMeaning
+          : await compareMeaning(
+              api<Evaluation>('prism/evaluate', { text, language_code, transcript }),
+              text,
+              transcript,
+            ),
+      )
+    })
+  const kept = meaning?.gate?.verdict
   const compareDictate = () =>
     ask('dictate', async () => {
       const form = new FormData()
@@ -244,11 +262,32 @@ export function RunDetail({
           {busy === 'dictate' ? <LoaderCircle className="animate-spin" /> : <Mic />}
           Compare with Dictate
         </button>
+        <button className="secondary compact" disabled={!!busy} onClick={checkMeaning}>
+          {busy === 'meaning' ? <LoaderCircle className="animate-spin" /> : <ShieldCheck />}
+          Check meaning
+        </button>
       </div>
       {error && (
         <p role="alert" className="amber mb-3">
           {error}
         </p>
+      )}
+      {meaning && (
+        <div className="diagnosis" role="status">
+          <h3>Meaning, by Sarvam Prism and Token Factory{demo && ' (simulated)'}</h3>
+          <QualityPills {...meaning} />
+          {kept && (
+            <p className="mt-2">
+              {kept === 'pass'
+                ? run.wer > 0.1
+                  ? 'The words differ but the message survived, so WER may be counting spelling or script.'
+                  : 'The message survived the round trip.'
+                : kept === 'fail'
+                  ? 'The listener would hear a different message.'
+                  : 'Prism is not sure that the message survived. Listen to the clip.'}
+            </p>
+          )}
+        </div>
       )}
       {analysis && (
         <div className="diagnosis" role="status">

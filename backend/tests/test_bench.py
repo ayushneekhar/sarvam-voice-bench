@@ -5,6 +5,7 @@ import io
 import json
 import math
 import re
+import shutil
 import sqlite3
 import subprocess
 import wave
@@ -14,7 +15,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
-from app import audio, catalog, config, limits, metrics, sarvam, script, store, uploads
+from app import (
+    audio, catalog, config, dubbing, limits, metrics, quality, sarvam, script, store, uploads,
+)  # fmt: skip
 from app.main import app
 
 # Stand-ins: tests never need, print or contain the real values.
@@ -62,6 +65,11 @@ class FakeSarvam:
         self.dictation = {"transcript": "um hello", "text": "Hello.", "language_code": "en-IN"}
         self.job_states = ["completed"]
         self.blocks = [("paragraph", "Hello there.")]
+        self.prism = lambda key: 0.9
+        self.embeddings = [[1.0, 0.0], [0.6, 0.8]]
+        self.dub_states = ["completed"]
+        self.dub_error = None
+        self.exports = [{"status": "completed", "download_url": "https://files.example/dub"}]
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -112,6 +120,20 @@ class FakeSarvam:
                     "usage": {"audio_duration_s": 1, "words": 1}, **self.dictation,
                 },
             )  # fmt: skip
+        if request.url.path == "/v2/systemone":
+            questions = json.loads(request.content)["questions"]
+            answers = {key: {"type": "noul", "noul": self.prism(key)} for key in questions}
+            usage = {"input_tokens": 9, "output_tokens": 0}
+            return httpx.Response(
+                200, json={"model": "sarvam-prism", "answers": answers, "usage": usage}
+            )
+        if request.url.path == "/v2/embeddings":
+            data = [{"index": i, "embedding": v} for i, v in enumerate(self.embeddings)]
+            return httpx.Response(200, json={"object": "list", "data": data[::-1]})
+        if request.url.host == "files.example":
+            return httpx.Response(200, content=b"" if request.method == "PUT" else self.wav)
+        if request.url.path.startswith("/dubbing/jobs"):
+            return httpx.Response(200, json=self.dubbing(request.url.path))
         if request.url.path.startswith("/doc-ai/"):
             usage = {"pages_total": 1, "pages_processed": 1, "pages_succeeded": 1, "pages_failed": 0}
             state = {"job_id": "j", "run_id": "r", "usage": usage, "created_at": "", "updated_at": ""}
@@ -130,6 +152,24 @@ class FakeSarvam:
             return httpx.Response(200, json={**state, "status": "pending"})
         raise AssertionError(f"unexpected call to {request.url}")
 
+    def dubbing(self, path: str) -> dict:
+        if path.endswith("/start"):  # the live answer has no job_id, unlike the SDK's model
+            data = {"project_id": "job-1", "task_submitted": True}
+        elif path.endswith("/live-status"):
+            data = {
+                "job_id": "job-1", "status": self.dub_states.pop(0), "progress": 50,
+                "current_step_label": "Translating", "error_message": self.dub_error,
+            }  # fmt: skip
+        elif path.endswith("/export-status"):
+            common = {"id": "e", "export_type": "audio", "target_language": "x", "is_stale": False}
+            data = {"exports": [{**common, **export} for export in self.exports]}
+        else:
+            data = {
+                "job_id": "job-1", "upload_url": "https://files.example/up?sig=secret",
+                "processing_started": False, "voice_cloning": True,
+            }  # fmt: skip
+        return {"status": "success", "message": "", "data": data}
+
     def paths(self) -> list[str]:
         return [request.url.path for request in self.requests]
 
@@ -146,10 +186,14 @@ def upstream(monkeypatch, tmp_path) -> FakeSarvam:
     monkeypatch.delenv("RATE_LIMIT_PER_MINUTE", raising=False)
     monkeypatch.delenv("RATE_LIMIT_PER_HOUR", raising=False)
     monkeypatch.delenv("GLOBAL_DAILY_LIMIT", raising=False)
+    monkeypatch.delenv("DUBBING_DAILY_LIMIT", raising=False)
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
     monkeypatch.setattr(config, "STATIC_DIR", tmp_path / "static")
     monkeypatch.setattr(config, "FRONTEND_DIST", tmp_path / "dist")
     limits.reset()
+    monkeypatch.setattr(dubbing, "_POLL_SECONDS", 0.0)
+    monkeypatch.setattr(dubbing, "_seen", {})
+    monkeypatch.setattr(dubbing, "_locks", {})
     monkeypatch.setattr(
         sarvam,
         "_http_client",
@@ -894,6 +938,237 @@ def test_audio_type(head, extension):
     assert uploads.audio_type(head)[0] == extension
 
 
+# --- Sarvam Prism ------------------------------------------------------------
+
+
+def evaluate(client, text="<happy> hello there", **extra):
+    return client.post(
+        "/api/prism/evaluate", json={"text": text, "language_code": "en-IN", **extra}
+    )
+
+
+def test_prism_judges_a_script(client, upstream):
+    upstream.prism = lambda key: {"natural": 0.87654, "tag_fit": 0.5, "cue_1": 0.1}.get(key, 0.95)
+    answer = evaluate(client, "<happy> We won! [LAUGH] Hooray! <sad> [SIGH] <angry> Great.").json()
+    assert answer["model"] == "sarvam-prism"
+    assert answer["verdict"] == "fail"  # the worst check decides
+    assert [(c["label"], c["probability"], c["verdict"]) for c in answer["checks"]] == [
+        ("Sounds natural", 0.8765, "pass"),
+        ("Tags fit", 0.5, "review"),
+        ("<happy>", 0.95, "pass"),  # <sad> colours no words, and sounds are not judged alone
+        ("<angry>", 0.1, "fail"),
+    ]
+    (request,) = upstream.requests  # one forward pass
+    sent = json.loads(request.content)
+    assert sent["model"] == "sarvam-prism"
+    assert sent["state"]["language"] == "English (India)"
+    assert {question["type"] for question in sent["questions"].values()} == {"noul"}
+
+
+def test_prism_without_tags(client):
+    assert [c["id"] for c in evaluate(client, "hello there").json()["checks"]] == ["natural"]
+
+
+def test_prism_limits_the_number_of_cues(client):
+    checks = evaluate(client, "<happy> hi " * 30).json()["checks"]
+    assert len(checks) == 2 + quality.MAX_CUES
+
+
+def test_prism_compares_meaning(client, upstream):
+    checks = evaluate(client, source_text="<happy> vanakkam").json()["checks"]
+    assert [c["id"] for c in checks] == ["meaning", "natural", "tag_fit", "cue_0"]
+    assert json.loads(upstream.requests[-1].content)["state"]["source"] == "<happy> vanakkam"
+
+    checks = evaluate(client, transcript="").json()["checks"]  # nothing was heard
+    assert [c["id"] for c in checks] == ["meaning"]
+    state = json.loads(upstream.requests[-1].content)["state"]
+    assert (state["expected"], state["heard"]) == ("hello there", "")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"text": "<happy>"},
+        {"language_code": "fr-FR"},
+        {"source_text": "a", "transcript": "b"},
+        {"transcript": "x" * 2001},
+    ],
+)
+def test_invalid_evaluation(client, upstream, extra):
+    assert evaluate(client, **extra).status_code == 422
+    assert upstream.requests == []
+
+
+def test_prism_unanswered_question(client, upstream):
+    usage = {"input_tokens": 1, "output_tokens": 0}
+    reply = {"model": "sarvam-prism", "answers": {}, "usage": usage}
+    upstream.fail = {"/v2/systemone": httpx.Response(200, json=reply)}
+    assert evaluate(client).status_code == 502
+    upstream.fail = {"/v2/systemone": httpx.Response(200, json={"odd": 1})}  # the SDK cannot parse it
+    assert evaluate(client).status_code == 502
+
+
+# --- Token Factory -----------------------------------------------------------
+
+
+def test_semantic_similarity(client, upstream):
+    pair = {"text": "<happy> hello there", "other": "vanakkam"}
+    answer = client.post("/api/semantic-similarity", json=pair).json()
+    assert (answer["model"], answer["similarity"]) == ("embeddinggemma-2", 0.6)
+    (request,) = upstream.requests
+    assert str(request.url) == "https://api.sarvam.ai/v2/embeddings"
+    assert request.headers["api-subscription-key"] == FAKE_KEY
+    assert json.loads(request.content) == {
+        "model": "embeddinggemma-2",
+        "input": [
+            "task: sentence similarity | query: hello there",
+            "task: sentence similarity | query: vanakkam",
+        ],
+    }
+
+
+@pytest.mark.parametrize("vectors", [[], [[1.0]], [[1.0], [1.0, 2.0]], [[], []]])
+def test_unusable_embeddings(client, upstream, vectors):
+    upstream.embeddings = vectors
+    response = client.post("/api/semantic-similarity", json={"text": "a", "other": "b"})
+    assert response.status_code == 502
+
+
+def test_embeddings_answer_that_is_not_json(client, upstream):
+    upstream.fail = {"/v2/embeddings": httpx.Response(503, text="<html>down</html>")}
+    response = client.post("/api/semantic-similarity", json={"text": "a", "other": "b"})
+    assert response.status_code == 502
+
+
+# --- dubbing -----------------------------------------------------------------
+
+FFMPEG = shutil.which("ffmpeg")
+needs_ffmpeg = pytest.mark.skipif(not FFMPEG, reason="FFmpeg is not installed")
+
+
+def dub_body(content=None, **data) -> dict:
+    form = {"source_language_code": "en-IN", "target_language_code": "od-IN", **data}
+    return {"data": form, "files": {"file": content or make_wav(2)}}
+
+
+@needs_ffmpeg
+def test_dub(client, upstream, tmp_path):
+    video = tmp_path / "clip.mp4"
+    subprocess.run(
+        [FFMPEG, "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:r=5:d=2", "-f", "lavfi", "-i",
+         "sine=d=2", str(video)], check=True,
+    )  # fmt: skip
+    started = client.post("/api/dub", **dub_body(video.read_bytes())).json()
+    assert (started["status"], started["audio_url"]) == ("running", None)
+
+    create, upload, start = upstream.requests
+    job = json.loads(create.content)
+    assert job["editor_flow"] is False  # true costs twice as much
+    assert "or-IN" in json.dumps(job)  # Odia has another code here
+    assert upload.method == "PUT" and "api-subscription-key" not in upload.headers
+    assert duration(upload.content) == pytest.approx(2, abs=0.1)  # only the sound is sent
+    assert start.url.path == "/dubbing/jobs/job-1/start"
+
+    url = f"/api/dub/{started['id']}"
+    exports, upstream.exports = upstream.exports, []
+    upstream.dub_states = ["in_progress", "completed", "completed"]
+    assert client.get(url).json()["step"] == "Translating"
+    rendering = client.get(url).json()  # completed, but the export is not there yet
+    assert (rendering["status"], rendering["step"]) == ("running", "Rendering audio")
+    upstream.exports = exports
+    done = client.get(url).json()
+    assert (done["status"], done["progress"]) == ("completed", 100)
+    assert "api-subscription-key" not in upstream.requests[-1].headers  # the storage link
+    assert client.get(done["audio_url"]).content == upstream.wav
+    calls = len(upstream.requests)
+    assert client.get(url).json() == done
+    assert len(upstream.requests) == calls  # answered from disk
+
+
+@needs_ffmpeg
+def test_dub_saved_clip(client, upstream):
+    clip_id = client.post("/api/synthesize", json=body()).json()["id"]
+    form = {"clip_id": clip_id, "source_language_code": "en-IN", "target_language_code": "hi-IN"}
+    assert client.post("/api/dub", data=form).status_code == 200
+    assert client.post("/api/dub", data={**form, "clip_id": "0" * 32}).status_code == 404
+
+
+@needs_ffmpeg
+def test_dub_failures(client, upstream):
+    url = "/api/dub/" + client.post("/api/dub", **dub_body()).json()["id"]
+    upstream.fail = {"/dubbing/jobs/job-1/live-status": upstream_error(429, "slow down")}
+    assert client.get(url).json()["status"] == "running"  # polling too fast is not a failure
+    upstream.fail = {}
+    upstream.dub_states = ["failed"]
+    upstream.dub_error = f"{FAKE_KEY} at https://files.example/up?sig=secret"
+    failed = client.get(url).json()
+    assert failed["status"] == "failed"
+    assert failed["step"] == "Dubbing failed: [redacted] at [link removed]"
+    assert client.get(url).json() == failed  # not asked again
+    assert client.get("/api/dub/job-1").status_code == 404  # Sarvam's own IDs do not work
+
+    # The dubbing API writes its errors differently.
+    reply = {"status": "error", "message": f"bad {FAKE_KEY}", "code": "InvalidInputError"}
+    upstream.fail = {"/dubbing/jobs": httpx.Response(400, json=reply)}
+    response = client.post("/api/dub", **dub_body())
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Dubbing failed: bad [redacted]"
+
+
+@needs_ffmpeg
+def test_slow_dubs_are_given_up(client, upstream, monkeypatch):
+    url = "/api/dub/" + client.post("/api/dub", **dub_body()).json()["id"]
+    monkeypatch.setattr(dubbing, "DUB_TIMEOUT_S", -1)
+    upstream.dub_states = ["in_progress"]
+    assert client.get(url).json()["step"] == "Dubbing took too long."
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize(
+    ("content", "data", "status"),
+    [
+        (make_wav(config.MAX_DUB_SECONDS + 1), {}, 413),
+        (make_wav(0.5), {}, 400),
+        (b"RIFF0000WAVEjunk", {}, 400),
+        (b"#EXTM3U\nfile:///etc/passwd", {}, 415),
+        (b"not a recording", {}, 415),
+        (make_wav(2), {"target_language_code": "en-IN"}, 400),
+        (make_wav(2), {"target_language_code": "fr-FR"}, 422),
+    ],
+)
+def test_rejected_clips_are_never_dubbed(client, upstream, content, data, status):
+    assert client.post("/api/dub", **dub_body(content, **data)).status_code == status
+    assert upstream.requests == []
+
+
+def test_dubbing_without_ffmpeg(client, upstream, monkeypatch):
+    monkeypatch.setenv("PATH", "")
+    assert client.post("/api/dub", **dub_body()).status_code == 503
+    assert upstream.requests == []
+
+
+@needs_ffmpeg
+def test_dubbing_has_its_own_daily_limit(client, upstream):
+    assert config.dubbing_daily_limit() == 10
+    with config.ENV_FILE.open("a") as file:
+        file.write("DUBBING_DAILY_LIMIT=1\n")
+    assert client.post("/api/dub", **dub_body(b"not a recording")).status_code == 415  # not counted
+    assert client.post("/api/dub", **dub_body()).status_code == 200
+    refused = client.post("/api/dub", **dub_body())
+    assert refused.status_code == 429 and "dubbing" in refused.json()["detail"]
+    assert client.post("/api/synthesize", json=body()).status_code == 200
+
+
+def test_old_dubs_are_deleted():
+    for dub_id, created in (("a" * 32, 1.0), ("b" * 32, 100.0)):
+        store.save_dub(dub_id, "job", created)
+        store.save_clip(dub_id, b"x")
+    store.save_clip("c" * 32, b"x")  # a bench clip
+    store.delete_old_dubs(50)
+    assert [bool(store.clip_path(x * 32)) for x in "abc"] == [False, True, True]
+    assert store.get_dub("a" * 32) is None and store.get_dub("b" * 32)
+
+
 # --- every paid endpoint -----------------------------------------------------
 
 
@@ -904,7 +1179,12 @@ def paid_calls(run_id: str) -> dict:
         "/v1/chat/completions": (f"/api/analyze-run/{run_id}", {}),
         "/v2/dictate": ("/api/dictate", {"files": {"file": make_wav(1)}}),
         "/doc-ai/v1/job/parse": ("/api/extract-document", {"files": {"file": PNG}}),
-    }
+        "/v2/systemone": (
+            "/api/prism/evaluate", {"json": {"text": "hello", "language_code": "en-IN"}},
+        ),
+        "/v2/embeddings": ("/api/semantic-similarity", {"json": {"text": "hi", "other": "hey"}}),
+        **({"/dubbing/jobs": ("/api/dub", dub_body())} if FFMPEG else {}),
+    }  # fmt: skip
 
 
 def test_new_endpoints_scrub_and_need_a_key(client, upstream, caplog):
@@ -923,6 +1203,7 @@ def test_new_endpoints_scrub_and_need_a_key(client, upstream, caplog):
 
     config.ENV_FILE.unlink()
     upstream.requests.clear()
+    limits.reset()  # this test makes more calls than one minute allows
     for path, request in calls.values():
         assert client.post(path, **request).status_code == 503, path
     assert upstream.requests == []
@@ -1011,6 +1292,9 @@ def test_global_daily_limit(client, upstream):
 
 def test_daily_count():
     assert [store.count_paid_call("2026-12-25", 2) for _ in range(3)] == [True, True, False]
+    assert store.count_paid_call("2026-12-25 dub", 1)  # counted on its own
+    assert not store.count_paid_call("2026-12-25 dub", 1)
+    assert not store.count_paid_call("2026-12-25", 2)  # and the other count is still there
     assert store.count_paid_call("2026-12-26", 2)  # a new day
 
 
@@ -1037,8 +1321,9 @@ def test_client_ip():
 
 def test_oversized_bodies_are_refused(client, upstream):
     big = b"\x1a\x45\xdf\xa3" + b"0" * (config.MAX_UPLOAD_BYTES + 5000)
-    for path in ("/api/dictate", "/api/extract-document"):
-        assert client.post(path, files={"file": big}).status_code == 413
+    for path in sorted(limits.UPLOAD_PATHS):
+        form = {"target_language_code": "hi-IN"}
+        assert client.post(path, data=form, files={"file": big}).status_code == 413
     assert client.post("/api/translate", json={"text": "x" * 70_000}).status_code == 413
     assert upstream.requests == []
 

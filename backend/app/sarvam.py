@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import io
 import re
 import time
 import wave
@@ -9,6 +10,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 
 import httpx
+from pydantic import ValidationError
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
@@ -19,6 +21,9 @@ from .config import (
     CHAT_MAX_TOKENS,
     CHAT_MODEL,
     DOCUMENT_TIMEOUT_S,
+    EMBEDDING_MODEL,
+    PRISM_MODEL,
+    TOKEN_FACTORY_URL,
     TRANSLATE_MODEL,
     UPSTREAM_TIMEOUT_S,
     Settings,
@@ -72,7 +77,9 @@ def _translate(error: Exception, settings: Settings, step: str) -> SarvamError:
     if hasattr(body, "model_dump"):
         body = body.model_dump()
     detail = body.get("error") if isinstance(body, dict) else None
-    message = detail.get("message") if isinstance(detail, dict) else None
+    if not isinstance(detail, dict):  # the dubbing API puts the message at the top level
+        detail = body if isinstance(body, dict) else {}
+    message = detail.get("message")
     # A bad speaker is answered with every valid speaker, so cut long messages.
     message = settings.scrub(str(message or "no details given"))
     if len(message) > 300:
@@ -164,6 +171,8 @@ async def _session(settings: Settings, step: str):
             yield AsyncSarvamAI(api_subscription_key=settings.api_key, httpx_client=http)
         except (ApiError, httpx.HTTPError) as error:
             raise _translate(error, settings, step) from None
+        except ValidationError:  # an answer that the SDK's models do not expect
+            raise SarvamError(502, f"{step} returned an unexpected answer.") from None
 
 
 # --- Mayura ------------------------------------------------------------------
@@ -335,3 +344,155 @@ async def extract_document(
         page_count=len(pages),
         latency_ms=round((time.perf_counter() - started) * 1000),
     )
+
+
+# --- Sarvam Prism ------------------------------------------------------------
+
+
+@dataclass
+class Decisions:
+    probabilities: dict[str, float]
+    latency_ms: int
+
+
+async def decide(state: dict, questions: dict[str, dict], settings: Settings) -> Decisions:
+    """The probability of "yes" for every question, from one forward pass of Prism."""
+    started = time.perf_counter()
+    async with _session(settings, "Sarvam Prism") as client:
+        response = await client.decisions.create(
+            model=PRISM_MODEL,
+            state=state,
+            questions={key: {"type": "noul", **question} for key, question in questions.items()},
+            request_options=_REQUEST_OPTIONS,
+        )
+    answers = {key: getattr(answer, "noul", None) for key, answer in response.answers.items()}
+    if any(answers.get(key) is None for key in questions):
+        raise SarvamError(502, "Sarvam Prism left a question unanswered. Please try again.")
+    return Decisions(
+        probabilities={key: round(answers[key], 4) for key in questions},
+        latency_ms=round((time.perf_counter() - started) * 1000),
+    )
+
+
+# --- Token Factory -----------------------------------------------------------
+
+
+@dataclass
+class Embeddings:
+    vectors: list[list[float]]
+    latency_ms: int
+
+
+async def embed(texts: list[str], settings: Settings) -> Embeddings:
+    """One unit vector per text, from Token Factory's OpenAI-compatible /v2/embeddings.
+
+    The SDK has no method for this endpoint, so the request is written out.
+    """
+    step = "Token Factory"
+    started = time.perf_counter()
+    async with _session(settings, step):
+        async with _http_client() as http:
+            response = await http.post(
+                f"{TOKEN_FACTORY_URL}/embeddings",
+                headers={"api-subscription-key": settings.api_key},
+                # The model expects its task in front of every text; the API does not add it.
+                json={
+                    "model": EMBEDDING_MODEL,
+                    "input": [f"task: sentence similarity | query: {text}" for text in texts],
+                },
+            )
+        try:
+            body = response.json()
+        except ValueError:
+            body = None
+        if not response.is_success:
+            raise ApiError(status_code=response.status_code, body=body)
+    try:
+        items = sorted(body["data"], key=lambda item: item["index"])
+        vectors = [[float(x) for x in item["embedding"]] for item in items]
+    except (KeyError, TypeError, ValueError):
+        vectors = []
+    if len(vectors) != len(texts) or len({len(v) for v in vectors}) != 1 or not vectors[0]:
+        raise SarvamError(502, f"{step} returned no usable embeddings.")
+    return Embeddings(vectors, round((time.perf_counter() - started) * 1000))
+
+
+# --- Content Studio (dubbing) ------------------------------------------------
+
+
+@dataclass
+class DubProgress:
+    state: str  # "running", "completed" or "failed"
+    percent: int
+    step: str
+    audio: bytes | None = None
+
+
+def _dubbing_code(language_code: str) -> str:
+    return {"od-IN": "or-IN"}.get(language_code, language_code)
+
+
+async def start_dub(wav: bytes, source: str, target: str, settings: Settings) -> str:
+    """Create a dubbing job in the speaker's own voice, upload the clip and start it."""
+    step = "Dubbing"
+    async with _session(settings, step) as client:
+        created = await client.dubbing.create(
+            source_language_code=_dubbing_code(source),
+            target_language_codes=[_dubbing_code(target)],
+            export_options=["audio"],
+            voice_cloning=True,
+            num_speakers=1,
+            editor_flow=False,  # true doubles the price and turns the export off
+            job_name="voice-lab",
+            request_options=_REQUEST_OPTIONS,
+        )
+        job_id = created.data.job_id
+        if not created.data.upload_url:
+            raise SarvamError(502, f"{step} failed: Sarvam gave no place to upload the clip.")
+        await client.dubbing.upload(
+            created.data.upload_url,
+            io.BytesIO(wav),
+            content_type="audio/wav",
+            timeout=UPSTREAM_TIMEOUT_S,
+        )
+        try:
+            await client.dubbing.start(job_id, request_options=_REQUEST_OPTIONS)
+        except ValidationError:
+            # The live API leaves `job_id` out of a successful answer, which the SDK (0.1.54a1)
+            # refuses to parse. The job has started, and its status shows the rest.
+            pass
+    return job_id
+
+
+async def dub_progress(job_id: str, settings: Settings) -> DubProgress:
+    """Where a job stands, with the dubbed audio once it is ready."""
+    step = "Dubbing"
+    async with _session(settings, step) as client:
+        live = await client.dubbing.get_live_status(job_id, request_options=_REQUEST_OPTIONS)
+        job = live.data
+        label = settings.scrub(job.current_step_label or "")[:80]
+        if job.status in ("failed", "deleted"):
+            # An error can quote a signed storage link.
+            reason = re.sub(r"https?://\S+", "[link removed]", job.error_message or "")
+            reason = settings.scrub(reason).strip()[:300] or "the clip could not be dubbed."
+            return DubProgress("failed", job.progress, f"{step} failed: {reason}")
+        if job.status not in ("completed", "partial_failure"):
+            return DubProgress("running", job.progress, label or "Working")
+
+        # A completed job is still rendering its export, and the list is empty until then.
+        exports = await client.dubbing.get_export_status(
+            job_id, limit=20, request_options=_REQUEST_OPTIONS
+        )
+        audio = [export for export in exports.data.exports if export.export_type == "audio"]
+        ready = next((e for e in audio if e.status == "completed" and e.download_url), None)
+        if ready is None:
+            if job.status == "partial_failure" or any(e.status == "failed" for e in audio):
+                return DubProgress("failed", job.progress, f"{step} failed: no audio was made.")
+            return DubProgress("running", min(job.progress, 99), "Rendering audio")
+        # A signed storage link: it must not be sent the API key.
+        async with _http_client() as http:
+            download = await http.get(ready.download_url)
+            download.raise_for_status()
+    if download.content[:4] != b"RIFF":
+        raise SarvamError(502, f"{step} returned unreadable audio.")
+    return DubProgress("completed", 100, "Completed", download.content)

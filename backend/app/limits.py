@@ -18,10 +18,11 @@ from . import config, store
 
 PAID_PATHS = {
     "/api/synthesize", "/api/stress-test", "/api/translate", "/api/direct-script",
-    "/api/dictate", "/api/extract-document",
+    "/api/dictate", "/api/extract-document", "/api/prism/evaluate", "/api/semantic-similarity",
+    "/api/dub",
 }  # fmt: skip
 PAID_PREFIX = "/api/analyze-run/"
-UPLOAD_PATHS = {"/api/dictate", "/api/extract-document"}
+UPLOAD_PATHS = {"/api/dictate", "/api/extract-document", "/api/dub"}
 MAX_JSON_BYTES = 64 * 1024
 
 _calls: dict[str, deque[float]] = {}
@@ -80,6 +81,15 @@ def refusal(ip: str) -> tuple[str, int] | None:
             86400 - seconds_today,
         )
     return None
+
+
+def count_dub() -> None:
+    """Dubbing costs far more than the other calls, so it has a daily cap of its own."""
+    limit = config.dubbing_daily_limit()
+    if limit and not store.count_paid_call(f"{datetime.now(UTC).date().isoformat()} dub", limit):
+        raise HTTPException(
+            429, "Today's shared budget for dubbing is used up. It returns at 00:00 UTC."
+        )
 
 
 class PaidEndpointGuard:
