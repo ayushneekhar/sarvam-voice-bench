@@ -1,0 +1,231 @@
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChartNoAxesColumn, ChevronRight, CircleCheck, History, TriangleAlert, X } from 'lucide-react'
+import { clipFor, languageName, titleCase, type BenchmarkRun, type Benchmarks } from './data'
+import { compare, words } from './diff'
+import { Player } from './Player'
+import { Highlight } from './Studio'
+
+const pct = (value: number) => (value * 100).toFixed(1) + '%'
+
+export function Dialog({
+  title,
+  close,
+  children,
+}: {
+  title: string
+  close: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      onCancel={close}
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <div className="dialog-inner">
+        <div className="flex justify-between items-center gap-2 mb-5">
+          <h2>{title}</h2>
+          <button className="quiet" onClick={close} aria-label="Close">
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+function Leak({ run }: { run: BenchmarkRun }) {
+  return run.tag_leak_detected ? (
+    <span className="badge fail">
+      <TriangleAlert />
+      Tag leak
+    </span>
+  ) : (
+    <span className="badge">
+      <CircleCheck />
+      Pass
+    </span>
+  )
+}
+
+export function RunDetail({
+  run,
+  demo,
+  close,
+}: {
+  run: BenchmarkRun
+  demo: boolean
+  close: () => void
+}) {
+  const left = words(run.expected_text),
+    right = words(run.asr_transcript)
+  const { removed, added } = compare(left, right)
+  function transcript(list: string[], changes: Set<number>, className: string) {
+    return (
+      <p>
+        {list.length
+          ? list.map((w, i) => (
+              <Fragment key={i}>
+                {i > 0 && ' '}
+                <span className={changes.has(i) ? className : ''}>{w}</span>
+              </Fragment>
+            ))
+          : '—'}
+      </p>
+    )
+  }
+  return (
+    <Dialog title={demo ? 'Simulated stress test' : 'Stress test results'} close={close}>
+      <div className="flex items-center flex-wrap gap-3">
+        {languageName(run.language_code)} · {titleCase(run.speaker)}
+        <Leak run={run} /> {run.leaked_tags.join(', ')}
+      </div>
+      <div className="metrics flex flex-wrap gap-4 mt-4">
+        <code>WER {pct(run.wer)}</code>
+        <code>CER {pct(run.cer)}</code>
+        <code>ASR {Math.round(run.asr_latency_ms)} ms</code>
+      </div>
+      <div className="diff">
+        <h3>Original script</h3>
+        <p>
+          <Highlight text={run.raw_text} />
+        </p>
+        <h3>Expected spoken text</h3>
+        {transcript(left, removed, 'removed')}
+        <h3>Sarvam Saaras ASR transcript</h3>
+        {transcript(right, added, 'added')}
+      </div>
+      {run.warnings.map((w, i) => (
+        <p className="amber mb-3" key={i}>
+          {w}
+        </p>
+      ))}
+      <Player clip={clipFor(run, demo)} />
+    </Dialog>
+  )
+}
+
+export function Bench({ data, inspect }: { data: Benchmarks; inspect: (run: BenchmarkRun) => void }) {
+  const { runs, summary: s } = data
+  const [filter, setFilter] = useState('')
+  const rows = runs.filter((r) => !filter || r.language_code === filter)
+  const metrics = [
+    ['Total runs', s.total_runs],
+    ['Avg WER', pct(s.avg_wer)],
+    ['Avg CER', pct(s.avg_cer)],
+    ['Tag-leak pass rate', pct(1 - s.tag_leak_rate)],
+    ['Avg TTS latency', Math.round(s.avg_tts_latency_ms) + ' ms'],
+  ]
+  const groups = Object.entries(s.by_language).map(([language_code, group]) => ({
+    language_code,
+    avg_wer: group.avg_wer,
+  }))
+  const max = Math.max(0.01, ...groups.map((g) => g.avg_wer))
+  return (
+    <>
+      <section className="panel kpis">
+        {metrics.map(([label, value], i) => (
+          <div key={label}>
+            <h3>{label}</h3>
+            <code className={i === 3 ? 'mint' : ''}>{s.total_runs || !i ? value : '—'}</code>
+          </div>
+        ))}
+      </section>
+      {runs.length === 0 ? (
+        <div className="panel empty">
+          Run a stress test in Studio or Showcase to compare transcripts here.
+        </div>
+      ) : (
+        <div className="bench-layout">
+          <section className="panel breakdown">
+            <h2>
+              <ChartNoAxesColumn />
+              WER by language
+            </h2>
+            <p className="muted mb-4">Select a language to filter history.</p>
+            {groups.map((g) => (
+              <button
+                className="language-bar"
+                key={g.language_code}
+                aria-pressed={filter === g.language_code}
+                onClick={() => setFilter(filter === g.language_code ? '' : g.language_code)}
+              >
+                <span className="flex justify-between mb-2">
+                  {languageName(g.language_code)}
+                  <code>{pct(g.avg_wer)}</code>
+                </span>
+                <span className="track">
+                  <span style={{ width: (100 * g.avg_wer) / max + '%' }} />
+                </span>
+              </button>
+            ))}
+          </section>
+          <section className="panel history min-w-0">
+            <div className="flex justify-between items-center mb-4">
+              <h2>
+                <History /> Run history
+              </h2>
+              {filter && (
+                <button className="quiet" onClick={() => setFilter('')}>
+                  Clear filter <X />
+                </button>
+              )}
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Language</th>
+                  <th>Voice</th>
+                  <th>WER</th>
+                  <th>CER</th>
+                  <th>TTS</th>
+                  <th>Tag check</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} onClick={() => inspect(r)}>
+                    <td>
+                      <button aria-label={'Inspect ' + r.id}>
+                        {languageName(r.language_code)}
+                        <small>
+                          {new Date(r.created_at).toLocaleString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </small>
+                      </button>
+                    </td>
+                    <td>{titleCase(r.speaker)}</td>
+                    <td>{pct(r.wer)}</td>
+                    <td>{pct(r.cer)}</td>
+                    <td>{Math.round(r.tts_latency_ms)} ms</td>
+                    <td>
+                      <Leak run={r} />
+                    </td>
+                    <td>
+                      <ChevronRight />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </div>
+      )}
+    </>
+  )
+}

@@ -1,0 +1,244 @@
+export interface Script {
+  text: string
+  language_code: string
+  speaker: string
+  preset_id: string | null
+}
+export interface Preset extends Script {
+  name: string
+  language: string
+}
+export interface Choice {
+  value: string
+  label: string
+  defaultSpeaker?: string
+}
+export interface Catalog {
+  languages: Choice[]
+  voices: Choice[]
+  emotion_tags: string[]
+  sound_tags: string[]
+  presets: Preset[]
+}
+export interface Clip {
+  id: string
+  request_id: string
+  warnings: string[]
+  latency_ms: number
+  src: string
+  demo?: boolean
+}
+export interface Synthesis extends Omit<Clip, 'src'> {
+  audio_base64: string
+  mime_type: string
+  char_count: number
+}
+export interface BenchmarkRun extends Omit<Script, 'text'> {
+  id: string
+  created_at: string
+  raw_text: string
+  expected_text: string
+  asr_transcript: string
+  wer: number
+  cer: number
+  tag_leak_detected: boolean
+  leaked_tags: string[]
+  tts_latency_ms: number
+  asr_latency_ms: number
+  warnings: string[]
+  request_id: string
+  audio_url: string | null
+}
+export interface Benchmarks {
+  runs: BenchmarkRun[]
+  summary: {
+    total_runs: number
+    avg_wer: number
+    avg_cer: number
+    tag_leak_rate: number
+    avg_tts_latency_ms: number
+    by_language: Record<string, { avg_wer: number }>
+  }
+}
+export interface Health {
+  ok: boolean
+  model_configured: boolean
+  api_key_configured: boolean
+}
+
+const langs: Record<string, string> = {
+  en: 'English (India)',
+  hi: 'Hindi',
+  ta: 'Tamil',
+  bn: 'Bengali',
+  te: 'Telugu',
+  mr: 'Marathi',
+  gu: 'Gujarati',
+  kn: 'Kannada',
+  ml: 'Malayalam',
+  pa: 'Punjabi',
+  od: 'Odia',
+}
+export const languageName = (code: string) => langs[code.split('-')[0]] ?? code
+export const titleCase = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
+export const example =
+  "<happy> Guess what? We finally got the tickets to Mumbai!\n[LAUGH] I still can't believe it.\n<whisper> Don't tell Amma. It's a surprise."
+
+const samples = [
+  [
+    'hi',
+    'Hindi',
+    'The first rain',
+    'priya',
+    '<happy> देखो, बारिश शुरू हो गई! [LAUGH] चलो, आज छत पर चाय पीते हैं।',
+  ],
+  [
+    'hi',
+    'Hinglish',
+    'On the way',
+    'rahul',
+    '<happy> यार, guess what? हमारा road trip finally हो रहा है! [LAUGH] Bags pack कर लो।',
+  ],
+  [
+    'ta',
+    'Tamil',
+    'A quiet surprise',
+    'kavya',
+    '<whisper> சத்தம் போடாதே. அம்மா வராங்க. <happy> இனிய பிறந்தநாள் வாழ்த்துகள்!',
+  ],
+  [
+    'bn',
+    'Bengali',
+    'Back home',
+    'shreya',
+    '[SIGH] কত দিন পর বাড়ি ফিরলাম। <happy> আজ সবাই মিলে গল্প করব!',
+  ],
+  ['te', 'Telugu', 'Match day', 'arjun', '<happy> చివరి బంతికి సిక్స్! [LAUGH] మనమే గెలిచాం!'],
+  ['mr', 'Marathi', 'The last train', 'priya', '<sad> शेवटची ट्रेन चुकली. [SIGH] आता घरी कसं जायचं?'],
+  ['en', 'English-IN', 'Tickets to Mumbai', 'aditya', example],
+]
+export const fallback: Catalog = {
+  languages: Object.entries(langs).map(([code, label]) => ({ value: code + '-IN', label })),
+  voices: ['aditya', 'priya', 'rahul', 'kavya', 'shreya', 'arjun'].map((value) => ({
+    value,
+    label: titleCase(value),
+  })),
+  emotion_tags: ['<happy>', '<sad>', '<angry>', '<whisper>', '<fear>', '<shout>'],
+  sound_tags: ['[LAUGH]', '[SIGH]', '[COUGH]', '[CRY]'],
+  presets: samples.map(([code, language, name, speaker, text]) => ({
+    language,
+    name,
+    text,
+    speaker,
+    language_code: code + '-IN',
+    preset_id: language.toLowerCase(),
+  })),
+}
+
+interface CatalogResponse {
+  voices: { id: string; name: string; label: string }[]
+  languages: { code: string; name: string; native_name: string; default_speaker: string }[]
+  emotion_tags: string[]
+  sound_tags: string[]
+  presets: {
+    id: string
+    title: string
+    category: string
+    language_code: string
+    speaker: string
+    text: string
+  }[]
+}
+
+export async function catalog(): Promise<Catalog> {
+  const data = await api<CatalogResponse>('catalog')
+  const voices = data.voices.map((v) => ({ value: v.id, label: v.label || v.name }))
+  const languages = data.languages.map((l) => ({
+    value: l.code,
+    label: l.name,
+    defaultSpeaker: l.default_speaker,
+  }))
+  if (!voices.length || !languages.length) throw Error()
+  const presets: Preset[] = data.presets.map((p) => {
+    const language = /hinglish/i.test([p.title, p.id, p.category].join(' '))
+      ? 'Hinglish'
+      : p.language_code === 'en-IN'
+        ? 'English-IN'
+        : languageName(p.language_code)
+    return {
+      name: p.title,
+      language,
+      speaker: p.speaker,
+      text: p.text,
+      language_code: p.language_code,
+      preset_id: p.id,
+    }
+  })
+  for (const sample of fallback.presets) {
+    const lang = languages.find((l) => l.value === sample.language_code)
+    if (lang && !presets.some((p) => p.language === sample.language)) {
+      presets.push({ ...sample, speaker: lang.defaultSpeaker || voices[0].value, preset_id: null })
+    }
+  }
+  return { voices, languages, emotion_tags: data.emotion_tags, sound_tags: data.sound_tags, presets }
+}
+
+export async function api<T>(path: string, body?: object): Promise<T> {
+  const response = await fetch('/api/' + path, {
+    signal: AbortSignal.timeout(body ? 90000 : 8000),
+    ...(body && {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  })
+  if (!response.ok) {
+    // Only expose known field names. Provider diagnostics stay off the page.
+    const error = await response.json().catch(() => null)
+    const detail = error?.detail
+    const field = Array.isArray(detail) ? detail[0]?.loc?.at(-1) : undefined
+    const invalid = ['text', 'language_code', 'speaker', 'preset_id'].includes(field) ? field : ''
+    throw new Error(invalid || String(response.status))
+  }
+  return response.json()
+}
+
+export const sampleClip: Clip = {
+  id: 'sample',
+  request_id: 'demo_8b7af241',
+  src: '/sample.mp3',
+  latency_ms: 348,
+  warnings: [],
+  demo: true,
+}
+export function clipFor(run: BenchmarkRun, demo: boolean): Clip {
+  return {
+    id: run.id,
+    request_id: run.request_id,
+    src: run.audio_url || '',
+    latency_ms: run.tts_latency_ms,
+    warnings: run.warnings,
+    demo,
+  }
+}
+
+export function summarize(runs: BenchmarkRun[]): Benchmarks {
+  const average = (values: number[]) => values.reduce((total, n) => total + n, 0) / (values.length || 1)
+  const groups = Object.groupBy(runs, (run) => run.language_code)
+  return {
+    runs,
+    summary: {
+      total_runs: runs.length,
+      avg_wer: average(runs.map((r) => r.wer)),
+      avg_cer: average(runs.map((r) => r.cer)),
+      tag_leak_rate: average(runs.map((r) => Number(r.tag_leak_detected))),
+      avg_tts_latency_ms: average(runs.map((r) => r.tts_latency_ms)),
+      by_language: Object.fromEntries(
+        Object.entries(groups).map(([code, group]) => [
+          code,
+          { avg_wer: average(group!.map((r) => r.wer)) },
+        ]),
+      ),
+    },
+  }
+}

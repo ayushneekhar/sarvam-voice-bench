@@ -1,0 +1,269 @@
+import { useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  ArrowUpRight,
+  AudioWaveform,
+  CircleHelp,
+  Cpu,
+  FlaskConical,
+  Layers,
+  RefreshCw,
+  X,
+} from 'lucide-react'
+import {
+  api,
+  catalog,
+  example,
+  fallback,
+  sampleClip,
+  summarize,
+  type Benchmarks,
+  type BenchmarkRun,
+  type Health,
+  type Script,
+  type Synthesis,
+} from './data'
+import { demoRuns, simulate } from './demo'
+import { Studio, type Action, type Execute } from './Studio'
+import { Bench, Dialog, RunDetail } from './Bench'
+import { Showcase } from './Showcase'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/jetbrains-mono'
+import './style.css'
+
+const tabs = [
+  { name: 'Studio', icon: AudioWaveform, title: 'Expressive Studio' },
+  { name: 'Stress Bench', icon: FlaskConical, title: 'WER & Tag-Leak Stress Bench' },
+  { name: 'Showcase', icon: Layers, title: 'Multilingual Showcase' },
+]
+const initial: Script = { text: example, speaker: 'aditya', language_code: 'en-IN', preset_id: null }
+
+function App() {
+  const [page, setPage] = useState(0)
+  const [help, setHelp] = useState(false)
+  const [mode, setMode] = useState<'Connecting' | 'Demo mode' | 'API online'>('Connecting')
+  const [options, setOptions] = useState(fallback)
+  const [script, change] = useState(initial)
+  const [clip, setClip] = useState(sampleClip)
+  const [history, setHistory] = useState<Benchmarks>(() => summarize(demoRuns()))
+  const [run, inspect] = useState<BenchmarkRun>()
+  const [pending, setPending] = useState<{ action: Action; text: string }>()
+  const [notice, notify] = useState('')
+  const live = mode === 'API online'
+  async function connect() {
+    setMode('Connecting')
+    notify('')
+    try {
+      const [health, data] = await Promise.all([api<Health>('health'), catalog()])
+      if (!health.ok || !health.api_key_configured || !health.model_configured) throw Error()
+      setOptions(data)
+      change((prev) => ({
+        ...prev,
+        preset_id: null,
+        language_code:
+          data.languages.find((l) => l.value === prev.language_code)?.value || data.languages[0].value,
+        speaker:
+          data.languages.find((l) => l.value === prev.language_code)?.defaultSpeaker ||
+          data.voices[0].value,
+      }))
+      setMode('API online')
+      setHistory(summarize([]))
+    } catch {
+      setMode('Demo mode')
+    }
+  }
+  useEffect(() => {
+    void connect()
+  }, [])
+  useEffect(() => {
+    if (!live || page !== 1 || pending) return
+    let active = true
+    api<Benchmarks>('benchmarks')
+      .then((data) => {
+        if (active) setHistory(data)
+      })
+      .catch(() => {
+        if (active) notify('Could not refresh benchmark history. Reopen the bench to retry.')
+      })
+    return () => {
+      active = false
+    }
+  }, [page, live, pending])
+  function navigate(index: number) {
+    notify('')
+    setPage(index)
+    window.scrollTo(0, 0)
+  }
+  const execute: Execute = async (action, input) => {
+    const { text, language_code, speaker, preset_id } = input
+    const body = { text, language_code, speaker }
+    setPending({ action, text })
+    notify('')
+    try {
+      if (!live) await new Promise((resolve) => setTimeout(resolve, 400))
+      if (action === 'stress-test') {
+        const result = live ? await api<BenchmarkRun>(action, { ...body, preset_id }) : simulate(input)
+        setHistory((prev) => summarize([result, ...prev.runs.filter((r) => r.id !== result.id)]))
+        navigate(1)
+        inspect(result)
+      } else if (live) {
+        const result = await api<Synthesis>(action, body)
+        if (!result.audio_base64 || !result.mime_type.startsWith('audio/')) throw Error()
+        setClip({ ...result, src: 'data:' + result.mime_type + ';base64,' + result.audio_base64 })
+        navigate(0)
+      } else {
+        setClip({ ...sampleClip, id: String(Date.now()) })
+        notify('Demo mode uses a fixed sample recording. Connect the API to hear your script and voice.')
+      }
+    } catch (error) {
+      const status =
+        error instanceof Error && /^\d{3}$/.test(error.message) ? ' (HTTP ' + error.message + ')' : ''
+      const message = error instanceof Error ? error.message : ''
+      const fields: Record<string, string> = {
+        text: 'script',
+        language_code: 'language',
+        speaker: 'voice',
+        preset_id: 'preset',
+      }
+      notify(
+        Object.hasOwn(fields, message)
+          ? 'Check the selected ' + fields[message] + ' and try again.'
+          : 'The request failed' + status + '. Check the script and API connection, then try again.',
+      )
+    } finally {
+      setPending(undefined)
+    }
+  }
+  return (
+    <>
+      <header>
+        <div className="shell topbar">
+          <button className="brand" onClick={() => navigate(0)}>
+            <img src="/mark.svg" alt="" />
+            Sarvam Voice Lab
+          </button>
+          <nav aria-label="Workspace">
+            {tabs.map(({ name, icon: Icon }, i) => (
+              <button
+                key={name}
+                aria-current={page === i ? 'page' : undefined}
+                onClick={() => navigate(i)}
+              >
+                <Icon />
+                {name}
+              </button>
+            ))}
+          </nav>
+          <div className="flex items-center gap-5">
+            <button className={'status ' + (live ? 'online' : '')} onClick={() => setHelp(true)}>
+              <i />
+              {mode}
+            </button>
+            <button className="quiet help" aria-label="Help" onClick={() => setHelp(true)}>
+              <CircleHelp />
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="shell">
+        <div className="page-title">
+          <h1>{tabs[page].title}</h1>
+          {page === 0 && (
+            <button className="secondary browse" onClick={() => navigate(2)}>
+              <Layers />
+              Browse presets
+              <ArrowUpRight />
+            </button>
+          )}
+          {page === 1 && (
+            <span className="muted">{live ? 'Sarvam Saaras ASR' : 'Simulated results'}</span>
+          )}
+          {page === 2 && <span className="muted">{options.presets.length} presets</span>}
+        </div>
+        {notice && (
+          <div role="status" className="notice">
+            {notice}
+            <button aria-label="Dismiss" onClick={() => notify('')}>
+              <X />
+            </button>
+          </div>
+        )}
+        {page === 0 && (
+          <Studio
+            catalog={options}
+            script={script}
+            change={change}
+            execute={execute}
+            clip={clip}
+            pending={mode === 'Connecting' ? 'connecting' : pending?.action}
+          />
+        )}
+        {page === 1 && <Bench data={history} inspect={inspect} />}
+        {page === 2 && (
+          <Showcase
+            presets={options.presets}
+            execute={execute}
+            pending={mode === 'Connecting' ? 'connecting' : pending?.text}
+            load={(p) => {
+              change(p)
+              navigate(0)
+            }}
+          />
+        )}
+        <footer>
+          <Cpu /> Sarvam's latest TTS model <span>·</span> Sarvam Saaras ASR
+        </footer>
+      </main>
+      {run && <RunDetail run={run} demo={!live} close={() => inspect(undefined)} />}
+      {help && (
+        <Dialog title="Sarvam Voice Lab" close={() => setHelp(false)}>
+          <div className="guide">
+            <h3>{mode}</h3>
+            {!live ? (
+              <>
+                <p>
+                  The API is offline or unconfigured. Demo mode uses a fixed English sample from Sound
+                  and simulated results for this session. Connecting replaces demo history with live
+                  results.
+                </p>
+                <button
+                  className="secondary"
+                  disabled={!!pending || mode === 'Connecting'}
+                  onClick={() => {
+                    setHelp(false)
+                    void connect()
+                  }}
+                >
+                  <RefreshCw />
+                  Retry connection
+                </button>
+              </>
+            ) : (
+              <p>
+                Studio is connected. The demo clip is a fixed sample from Sound. Synthesize to replace it
+                with your own recording.
+              </p>
+            )}
+            <h3>Expressive Studio</h3>
+            <p>
+              Place the cursor in your script, then choose an emotion or sound. Live preview highlights
+              the tags as you type. Press Ctrl or ⌘ with Enter to synthesize.
+            </p>
+            <h3>Stress Bench</h3>
+            <p>
+              A test sends speech back through Sarvam Saaras ASR. Word and character error rates (WER and
+              CER) measure edits against the expected spoken text. Lower is better. A tag leak means the
+              transcript includes a spoken cue.
+            </p>
+            <p>
+              Open a run to see <span className="removed">missing words</span> and{' '}
+              <span className="added">added words</span>. Highlighting shows literal word differences,
+              including punctuation.
+            </p>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)
