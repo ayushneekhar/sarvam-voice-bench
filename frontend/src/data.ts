@@ -60,6 +60,31 @@ export interface Benchmarks {
     by_language: Record<string, { avg_wer: number }>
   }
 }
+export interface Translation {
+  text: string
+  source_language_code: string
+  target_language_code: string
+}
+export interface Direction {
+  text: string
+  language_code: string
+}
+export interface Dictation {
+  text: string
+  transcript: string
+  language_code: string | null
+}
+export interface ExtractedDocument {
+  parts: string[]
+  page_count: number
+  language_code: string | null
+}
+export interface Analysis {
+  summary: string
+  causes: string[]
+  tag_notes: string
+  suggested_script: string
+}
 export interface Health {
   ok: boolean
   model_configured: boolean
@@ -183,22 +208,35 @@ export async function catalog(): Promise<Catalog> {
   return { voices, languages, emotion_tags: data.emotion_tags, sound_tags: data.sound_tags, presets }
 }
 
+export class ApiError extends Error {
+  // `detail` is the server's own sentence. It has already removed secrets from it.
+  constructor(
+    message: string,
+    readonly detail = '',
+  ) {
+    super(message)
+  }
+}
+export const reason = (error: unknown) =>
+  (error instanceof ApiError && error.detail) || 'The request failed. Please try again.'
+
 export async function api<T>(path: string, body?: object): Promise<T> {
+  const form = body instanceof FormData
   const response = await fetch('/api/' + path, {
     signal: AbortSignal.timeout(body ? 90000 : 8000),
     ...(body && {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      headers: form ? undefined : { 'Content-Type': 'application/json' },
+      body: form ? body : JSON.stringify(body),
     }),
   })
   if (!response.ok) {
-    // Only expose known field names. Provider diagnostics stay off the page.
+    // Only expose known field names and the server's own sentences.
     const error = await response.json().catch(() => null)
     const detail = error?.detail
     const field = Array.isArray(detail) ? detail[0]?.loc?.at(-1) : undefined
     const invalid = ['text', 'language_code', 'speaker', 'preset_id'].includes(field) ? field : ''
-    throw new Error(invalid || String(response.status))
+    throw new ApiError(invalid || String(response.status), typeof detail === 'string' ? detail : '')
   }
   return response.json()
 }

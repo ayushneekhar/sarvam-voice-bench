@@ -1,4 +1,14 @@
-import { example, fallback, sampleClip, type BenchmarkRun, type Script } from './data'
+import {
+  example,
+  fallback,
+  sampleClip,
+  type Analysis,
+  type BenchmarkRun,
+  type Dictation,
+  type Direction,
+  type ExtractedDocument,
+  type Script,
+} from './data'
 import { compare, words } from './diff'
 
 export function simulate(script: Script, index = -1): BenchmarkRun {
@@ -32,3 +42,67 @@ export function simulate(script: Script, index = -1): BenchmarkRun {
   }
 }
 export const demoRuns = () => fallback.presets.map(simulate)
+
+// Recorded answers, shown when the API is offline. The translations are Mayura's, of `example`.
+const translated: Record<string, string> = {
+  'en-IN': example,
+  'hi-IN':
+    '<happy> अंदाज़ा लगाइए क्या? आखिरकार हमें मुंबई जाने की टिकट मिल गई! [LAUGH] मुझे अभी भी यकीन नहीं हो रहा है। <whisper> अम्मा को मत बताइए। यह तो हैरानी की बात है।',
+  'ta-IN':
+    '<happy> என்ன தெரியுமா? கடைசில மும்பை-க்கு டிக்கெட் கிடைச்சிருச்சு! [LAUGH] எனக்கு இன்னும் நம்பவே முடியல. <whisper> அம்மா கிட்ட சொல்லாதீங்க. இது சர்ப்ரைஸ்-ஆ இருக்கே.',
+  'bn-IN':
+    '<happy> কি জানেন? অবশেষে মুম্বাই-র টিকিট-গুলো পেয়ে গেলাম! [LAUGH] আমি এখনো বিশ্বাস করতে পারছি না। <whisper> মাকে বলবেন না। এটা একটা সারপ্রাইজ।',
+  'te-IN':
+    '<happy> ఏంటో తెలుసా? ముంబై-కి టికెట్స్ దొరికాయండి! [LAUGH] ఇప్పటికీ నాకు నమ్మశక్యం కావడం లేదు. <whisper> అమ్మతో చెప్పకండి. అది సర్ప్రైజ్.',
+  'mr-IN':
+    '<happy> काय अंदाज आला? शेवटी आपल्याला मुंबई-ची तिकिट्स मिळाली! [LAUGH] मला अजूनही विश्वास बसत नाही. <whisper> आईला सांगू नका. ही एक सरप्राइज आहे.',
+  'gu-IN':
+    '<happy> ખબર છે? આર વાહ! મુંબઈના ટિકિટ મળી ગયા! [LAUGH] મને હજુય વિશ્વાસ નથી આવતો. <whisper> અમ્મા ને ના કીધા. આ તો સરપ્રાઈઝ છે.',
+  'kn-IN':
+    '<happy> ಏನು ಗೊತ್ತಾ? ಕೊನೆಗೆ ನಮಗೆ ಮುಂಬೈ-ಗೆ ಟಿಕೆಟ್ ಸಿಕ್ಕಿದೆ! [LAUGH] ನನಗೆ ಇನ್ನೂ ನಂಬೋಕೆ ಆಗ್ತಿಲ್ಲ. <whisper> ಅಮ್ಮನಿಗೆ ಹೇಳ್ಬೇಡಿ. ಅದೊಂದು ಸರ್‌ಪ್ರೈಸ್.',
+  'ml-IN':
+    '<happy> എന്താന്ന് അറിയാമോ? മുംബൈയിലേക്കുള്ള ടിക്കറ്റ് കിട്ടി, ഒടുവിൽ! [LAUGH] എനിക്കിപ്പോഴും വിശ്വസിക്കാൻ പറ്റുന്നില്ല. <whisper> അമ്മയോട് പറയരുതേ. അത് ഒരു സർപ്രൈസ് ആണല്ലോ.',
+  'pa-IN':
+    '<happy> ਪਤਾ ਹੈ ਕੀ? ਆਖਿਰ ਸਾਨੂੰ ਮੁੰਬਈ ਦੇ ਟਿਕਟ ਮਿਲ ਹੀ ਗਏ! [LAUGH] ਮੈਂ ਅਜੇ ਵੀ ਯਕੀਨ ਨਹੀਂ ਕਰ ਸਕਦੀ। <whisper> ਅੰਮਾ ਨੂੰ ਨਾ ਦੱਸਿਓ। ਇਹ ਇੱਕ ਸਰਪ੍ਰਾਈਜ਼ ਹੈ।',
+  'od-IN':
+    '<happy> କଣ ଜାଣିଛନ୍ତି? ଆମେ ଶେଷରେ ମୁମ୍ବାଇ ଯିବାର ଟିକେଟ୍ ପାଇଗଲୁ! [LAUGH] ମୁଁ ଏବେ ବି ବିଶ୍ୱାସ କରିପାରୁନି। <whisper> ମାଙ୍କୁ କୁହନ୍ତୁ ନାହିଁ। ଏଇଟା ଆଶ୍ଚର୍ଯ୍ୟର କଥା।',
+}
+export const demoTranslation = (target: string): Direction => ({
+  text: translated[target] ?? example,
+  language_code: target,
+})
+export const demoDirection: Direction = {
+  text: '<happy> Oh my goodness, my grandson has won the state chess championship! [CRY] <excited> I always knew his hard work would pay off! [GIGGLE] <happy> Let me tell the whole family right away.',
+  language_code: 'en-IN',
+}
+export const demoDictation: Dictation = {
+  text: 'So the meeting is at 5:30 tomorrow.',
+  transcript: 'um, so the meeting is at, no wait, the meeting is at five thirty tomorrow.',
+  language_code: 'en-IN',
+}
+export const demoDocument: ExtractedDocument = {
+  parts: [
+    'Scene One\n<happy> Welcome home, my friend! [LAUGH] We waited all day.\n<whisper> Tom & Jerry are asleep.',
+  ],
+  page_count: 1,
+  language_code: 'en-IN',
+}
+export function demoAnalysis(run: BenchmarkRun): Analysis {
+  return {
+    summary: run.tag_leak_detected
+      ? 'A sound tag was read out loud, which added a word to the transcript.'
+      : run.wer
+        ? 'The first word of the script is missing from the transcript.'
+        : 'The transcript matches the script word for word.',
+    causes: run.tag_leak_detected
+      ? [run.leaked_tags.join(', ') + ' was spoken instead of performed.']
+      : run.wer
+        ? ['The opening word may have been spoken too softly to be recognised.']
+        : [],
+    tag_notes: run.tag_leak_detected ? 'One tag leaked.' : 'No tag leaked.',
+    suggested_script: run.leaked_tags
+      .reduce((text, tag) => text.replaceAll(tag, ''), run.raw_text)
+      .replace(/ {2,}/g, ' ')
+      .trim(),
+  }
+}

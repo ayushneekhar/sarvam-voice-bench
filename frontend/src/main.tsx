@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import {
   api,
+  ApiError,
   catalog,
   example,
   fallback,
@@ -119,6 +120,7 @@ function App() {
       const status =
         error instanceof Error && /^\d{3}$/.test(error.message) ? ' (HTTP ' + error.message + ')' : ''
       const message = error instanceof Error ? error.message : ''
+      const limited = message === '429' && error instanceof ApiError && error.detail
       const fields: Record<string, string> = {
         text: 'script',
         language_code: 'language',
@@ -126,9 +128,10 @@ function App() {
         preset_id: 'preset',
       }
       notify(
-        Object.hasOwn(fields, message)
-          ? 'Check the selected ' + fields[message] + ' and try again.'
-          : 'The request failed' + status + '. Check the script and API connection, then try again.',
+        limited ||
+          (Object.hasOwn(fields, message)
+            ? 'Check the selected ' + fields[message] + ' and try again.'
+            : 'The request failed' + status + '. Check the script and API connection, then try again.'),
       )
     } finally {
       setPending(undefined)
@@ -195,6 +198,7 @@ function App() {
             change={change}
             execute={execute}
             clip={clip}
+            live={live}
             pending={mode === 'Connecting' ? 'connecting' : pending?.action}
           />
         )}
@@ -211,10 +215,24 @@ function App() {
           />
         )}
         <footer>
-          <Cpu /> Sarvam's latest TTS model <span>·</span> Sarvam Saaras ASR
+          <Cpu /> Built on Bulbul <span>·</span> Saaras <span>·</span> Mayura <span>·</span> Sarvam 105B{' '}
+          <span>·</span> Dictate <span>·</span> Document AI
         </footer>
       </main>
-      {run && <RunDetail run={run} demo={!live} close={() => inspect(undefined)} />}
+      {run && (
+        <RunDetail
+          key={run.id}
+          run={run}
+          demo={!live}
+          close={() => inspect(undefined)}
+          load={(text) => {
+            const { language_code, speaker } = run
+            change({ text, language_code, speaker, preset_id: null })
+            inspect(undefined)
+            navigate(0)
+          }}
+        />
+      )}
       {help && (
         <Dialog title="Sarvam Voice Lab" close={() => setHelp(false)}>
           <div className="guide">
@@ -249,6 +267,13 @@ function App() {
               Place the cursor in your script, then choose an emotion or sound. Live preview highlights
               the tags as you type. Press Ctrl or ⌘ with Enter to synthesize.
             </p>
+            <h3>Script tools</h3>
+            <p>
+              AI Script Director writes or improves a tagged script with Sarvam 105B. Translate Script uses
+              Mayura and keeps every tag in place. Voice Dictate turns speech into clean text with Sarvam
+              Dictate, and Import reads a PDF or image with Sarvam Document AI. Recordings and documents are
+              sent to Sarvam and are not stored by this app.
+            </p>
             <h3>Stress Bench</h3>
             <p>
               A test sends speech back through Sarvam Saaras ASR. Word and character error rates (WER and
@@ -256,7 +281,8 @@ function App() {
               transcript includes a spoken cue.
             </p>
             <p>
-              Open a run to see <span className="removed">missing words</span> and{' '}
+              Open a run to ask Sarvam 105B what went wrong, to compare Saaras with Dictate, and to see{' '}
+              <span className="removed">missing words</span> and{' '}
               <span className="added">added words</span>. Highlighting shows literal word differences,
               including punctuation.
             </p>

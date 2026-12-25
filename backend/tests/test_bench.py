@@ -1,6 +1,7 @@
 import array
 import base64
 import io
+import json
 import math
 import re
 import subprocess
@@ -9,8 +10,9 @@ import wave
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from pypdf import PdfWriter
 
-from app import audio, catalog, config, metrics, sarvam
+from app import audio, catalog, config, limits, metrics, sarvam, script, uploads
 from app.main import app
 
 # Stand-ins: tests never need, print or contain the real values.
@@ -51,6 +53,13 @@ class FakeSarvam:
         self.transcripts = ["hello there"]
         self.warnings = None
         self.fail: dict[str, httpx.Response | Exception] = {}
+        self.language = "en-IN"
+        self.translate = lambda text: text.replace("hello", "vanakkam")
+        self.answer: str | None = "<happy> hello there"
+        self.quick_answer = ""  # with a JSON schema
+        self.dictation = {"transcript": "um hello", "text": "Hello.", "language_code": "en-IN"}
+        self.job_states = ["completed"]
+        self.blocks = [("paragraph", "Hello there.")]
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -73,6 +82,50 @@ class FakeSarvam:
             return httpx.Response(
                 200, json={"request_id": "req-2", "transcript": text, "language_code": "en-IN"}
             )
+        if request.url.path == "/text-lid":
+            return httpx.Response(200, json={"language_code": self.language, "script_code": "Latn"})
+        if request.url.path == "/translate":
+            text = self.translate(json.loads(request.content)["input"])
+            return httpx.Response(
+                200, json={"translated_text": text, "source_language_code": self.language}
+            )
+        if request.url.path == "/v1/chat/completions":
+            quick = "response_format" in json.loads(request.content)
+            message = {
+                "role": "assistant", "content": self.quick_answer if quick else self.answer,
+                "reasoning_content": "secret thoughts",
+            }  # fmt: skip
+            return httpx.Response(
+                200,
+                json={
+                    "id": "c", "created": 1, "model": "m", "object": "chat.completion",
+                    "choices": [{"finish_reason": "stop", "index": 0, "message": message}],
+                },
+            )  # fmt: skip
+        if request.url.path == "/v2/dictate":
+            return httpx.Response(
+                200,
+                json={
+                    "request_id": "r", "model": "m", "corrections": [],
+                    "usage": {"audio_duration_s": 1, "words": 1}, **self.dictation,
+                },
+            )  # fmt: skip
+        if request.url.path.startswith("/doc-ai/"):
+            usage = {"pages_total": 1, "pages_processed": 1, "pages_succeeded": 1, "pages_failed": 0}
+            state = {"job_id": "j", "run_id": "r", "usage": usage, "created_at": "", "updated_at": ""}
+            if request.url.path.endswith("/results"):
+                blocks = [
+                    {"text": text, "layout_tag": tag, "reading_order": i}
+                    for i, (tag, text) in enumerate(self.blocks)
+                ]
+                documents = [{"pages": [{"page_num": 1, "blocks": blocks[::-1]}]}]
+                return httpx.Response(
+                    200,
+                    json={**state, "type": "digitise", "status": "completed", "documents": documents},
+                )
+            if request.url.path.endswith("/status"):
+                return httpx.Response(200, json={**state, "status": self.job_states.pop(0)})
+            return httpx.Response(200, json={**state, "status": "pending"})
         raise AssertionError(f"unexpected call to {request.url}")
 
     def paths(self) -> list[str]:
@@ -88,7 +141,12 @@ def upstream(monkeypatch, tmp_path) -> FakeSarvam:
     monkeypatch.delenv("SARVAM_API_KEY", raising=False)
     monkeypatch.delenv("SARVAM_TTS_MODEL", raising=False)
     monkeypatch.setattr(config, "ENV_FILE", env_file)
+    monkeypatch.delenv("RATE_LIMIT_PER_MINUTE", raising=False)
+    monkeypatch.delenv("RATE_LIMIT_PER_HOUR", raising=False)
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(config, "STATIC_DIR", tmp_path / "static")
+    monkeypatch.setattr(config, "FRONTEND_DIST", tmp_path / "dist")
+    limits.reset()
     monkeypatch.setattr(
         sarvam,
         "_http_client",
@@ -241,7 +299,7 @@ def test_catalog(client):
 
 def test_presets(client):
     presets = client.get("/api/catalog").json()["presets"]
-    assert 6 <= len(presets) <= 8
+    assert {preset["language_code"] for preset in presets} == catalog.LANGUAGE_CODES
     supported = set(catalog.EMOTION_TAGS + catalog.SOUND_TAGS)
     for preset in presets:
         tags = set(metrics.extract_tags(preset["text"]))
@@ -446,6 +504,431 @@ def test_model_name_and_key_are_scrubbed(client, upstream, caplog, spelling):
     assert detail == f"Speech synthesis failed: {clean}"
     assert spelling not in caplog.text
     assert FAKE_KEY not in caplog.text
+
+
+# --- translation -------------------------------------------------------------
+
+TAGGED = "<happy> hello friend [LAUGH] [SIGH] <whisper> hello again"
+
+
+def translate_body(text=TAGGED, target="ta-IN", **extra) -> dict:
+    return {"text": text, "target_language_code": target, **extra}
+
+
+def test_translate_keeps_tags(client, upstream):
+    data = client.post("/api/translate", json=translate_body()).json()
+    assert data["text"] == "<happy> vanakkam friend [LAUGH] [SIGH] <whisper> vanakkam again"
+    assert data["source_language_code"] == "en-IN"
+    assert upstream.paths() == ["/text-lid", "/translate"]
+    sent = json.loads(upstream.requests[-1].content)
+    assert "happy" not in sent["input"] and "LAUGH" not in sent["input"]
+    assert (sent["model"], sent["target_language_code"]) == ("mayura:v1", "ta-IN")
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        lambda text: text.replace("⟦1⟧", ""),  # lost
+        lambda text: text + " ⟦0⟧",  # repeated
+        lambda text: text.replace("⟦0⟧", "⟦x⟧"),  # altered
+        lambda text: text.replace("⟦0⟧", "⟦9⟧").replace("⟦3⟧", "⟦0⟧").replace("⟦9⟧", "⟦3⟧"),
+    ],
+)
+def test_translate_survives_damaged_markers(client, upstream, damage):
+    upstream.translate = lambda text: (damage(text) if "⟦" in text else text).replace(
+        "hello", "vanakkam"
+    )
+    data = client.post("/api/translate", json=translate_body(source_language_code="en-IN")).json()
+    assert data["text"] == "<happy> vanakkam friend [LAUGH] [SIGH] <whisper> vanakkam again"
+    assert upstream.paths() == ["/translate"] * 3  # one whole script, then two spoken pieces
+
+
+def test_translate_into_the_same_language(client, upstream):
+    response = client.post("/api/translate", json=translate_body(target="en-IN"))
+    assert response.status_code == 400
+    assert upstream.paths() == ["/text-lid"]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        translate_body("x" * 501),
+        translate_body("<happy>"),
+        translate_body(target="fr-FR"),
+        translate_body(target="auto"),
+        translate_body(source_language_code="fr-FR"),
+    ],
+)
+def test_invalid_translation(client, upstream, payload):
+    assert client.post("/api/translate", json=payload).status_code == 422
+    assert upstream.requests == []
+
+
+# --- Sarvam 105B -------------------------------------------------------------
+
+
+def test_direct_script_is_cleaned(client, upstream):
+    upstream.answer = "```\n<Happy> Hi! [laugh] <joyful> Bye </happy> [GASP] now\n```"
+    response = client.post(
+        "/api/direct-script", json={"prompt": "a farewell", "text": "bye", "language_code": "ta-IN"}
+    )
+    assert response.json() == {"text": "<happy> Hi! [LAUGH] Bye now", "language_code": "ta-IN"}
+    sent = json.loads(upstream.requests[0].content)
+    assert sent["model"] == "sarvam-105b"
+    assert sent["max_tokens"] >= 2000  # reasoning alone can take 1,800
+    assert all(word in sent["messages"][1]["content"] for word in ("Tamil", "a farewell", "bye"))
+
+
+@pytest.mark.parametrize("answer", [None, "", "<happy> [LAUGH]"])
+def test_direct_script_without_an_answer(client, upstream, answer):
+    upstream.answer = answer
+    response = client.post("/api/direct-script", json={"prompt": "x", "language_code": "en-IN"})
+    assert response.status_code == 502
+    assert "secret thoughts" not in response.text
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"language_code": "en-IN"},
+        {"prompt": " ", "text": "<happy>", "language_code": "en-IN"},
+        {"prompt": "x" * 501, "language_code": "en-IN"},
+        {"prompt": "x", "language_code": "fr-FR"},
+    ],
+)
+def test_invalid_direction(client, upstream, payload):
+    assert client.post("/api/direct-script", json=payload).status_code == 422
+    assert upstream.requests == []
+
+
+def saved_run(client, upstream) -> str:
+    upstream.transcripts = ["calm hello their"]
+    return client.post("/api/stress-test", json=body("<calm> hello there")).json()["id"]
+
+
+def test_analyze_run(client, upstream):
+    run_id = saved_run(client, upstream)
+    diagnosis = {
+        "summary": "One tag leaked.", "causes": ["<calm> was read out"], "tag_notes": "Leaked.",
+        "suggested_script": "<calm> <happy> hello there",
+    }  # fmt: skip
+    upstream.answer = "Here it is: " + json.dumps(diagnosis)
+    data = client.post(f"/api/analyze-run/{run_id}").json()
+    assert data == {
+        **diagnosis,
+        "run_id": run_id,
+        "suggested_script": "<happy> hello there",
+        "word_changes": [
+            {"expected": "", "heard": "calm"},
+            {"expected": "there", "heard": "their"},
+        ],
+    }
+    prompt = json.loads(upstream.requests[-1].content)["messages"][1]["content"]
+    sent = json.loads(prompt[prompt.index("{") :])
+    assert sent["leaked_tags"] == ["<calm>"]
+    assert sent["transcript"] == "calm hello their"
+
+
+@pytest.mark.parametrize("answer", ["no json", "{broken}", "[]", '{"causes": []}'])
+def test_unreadable_analysis(client, upstream, answer):
+    run_id = saved_run(client, upstream)
+    upstream.answer = answer
+    assert client.post(f"/api/analyze-run/{run_id}").status_code == 502
+
+
+@pytest.mark.parametrize("answer", [None, "no json"])
+def test_analysis_falls_back_to_a_quick_answer(client, upstream, answer):
+    run_id = saved_run(client, upstream)
+    upstream.answer, upstream.quick_answer = answer, '{"summary": "Quick look."}'
+    data = client.post(f"/api/analyze-run/{run_id}").json()
+    assert data["summary"] == "Quick look."
+    assert (data["causes"], data["suggested_script"]) == ([], "")
+    assert "secret thoughts" not in str(data)
+
+
+def test_analyze_unknown_run(client, upstream):
+    assert client.post("/api/analyze-run/nope").status_code == 404
+    assert upstream.requests == []
+
+
+# --- Dictate -----------------------------------------------------------------
+
+
+def test_dictate_upload(client, upstream):
+    upstream.dictation["language_code"] = "or-IN"
+    webm = b"\x1a\x45\xdf\xa3 audio"
+    data = client.post(
+        "/api/dictate", files={"file": ("x.exe", webm)}, data={"language_code": "od-IN"}
+    ).json()
+    assert (data["text"], data["transcript"]) == ("Hello.", "um hello")
+    assert data["language_code"] == "od-IN"
+    (request,) = upstream.requests
+    assert b"or-IN" in request.content  # Dictate's own code for Odia
+    assert b"audio/webm" in request.content and b"x.exe" not in request.content
+
+
+def test_dictate_saved_clip(client, upstream):
+    clip_id = client.post("/api/synthesize", json=body()).json()["id"]
+    assert client.post("/api/dictate", data={"clip_id": clip_id}).json()["text"] == "Hello."
+    assert client.post("/api/dictate", data={"clip_id": "../bench"}).status_code == 404
+
+
+def test_dictate_splits_long_wavs(client, upstream):
+    response = client.post("/api/dictate", files={"file": make_wav(40)})
+    assert response.json()["text"] == "Hello. Hello."
+    assert client.post("/api/dictate", files={"file": make_wav(120)}).status_code == 413
+    assert len(upstream.requests) == 2
+
+
+def test_dictate_bad_input(client, upstream):
+    wav = make_wav(1)
+    assert client.post("/api/dictate").status_code == 400
+    both = client.post("/api/dictate", files={"file": wav}, data={"clip_id": "a" * 32})
+    assert both.status_code == 400
+    assert client.post("/api/dictate", files={"file": b"not audio"}).status_code == 415
+    assert client.post("/api/dictate", files={"file": b""}).status_code == 400
+    bad_language = client.post(
+        "/api/dictate", files={"file": wav}, data={"language_code": "fr-FR"}
+    )
+    assert bad_language.status_code == 422
+    assert upstream.requests == []
+
+
+def test_dictate_silence(client, upstream):
+    upstream.dictation = {"transcript": "", "text": ""}
+    assert client.post("/api/dictate", files={"file": make_wav(1)}).status_code == 422
+
+
+# --- Document AI -------------------------------------------------------------
+
+PNG = b"\x89PNG\r\n\x1a\n rest"
+
+
+def make_pdf(pages: int, password: str = "") -> bytes:
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(100, 100)
+    if password:
+        writer.encrypt(password, algorithm="RC4-128")
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize("content", [PNG, b"\xff\xd8\xff rest", make_pdf(2)])
+def test_extract_document(client, upstream, content):
+    upstream.blocks = [
+        ("section-title", "Scene"),
+        ("paragraph", "<happy> Hello & welcome [LAUGH]"),
+        ("table", "<table><tr><td>A &amp; B</td><td>C</td></tr><tr><td>D</td></tr></table>"),
+    ]
+    data = client.post("/api/extract-document", files={"file": ("private-name", content)}).json()
+    assert data["parts"] == ["Scene\n<happy> Hello & welcome [LAUGH]\nA & B, C\nD"]
+    assert (data["page_count"], data["language_code"]) == (1, "en-IN")
+    assert b"private-name" not in upstream.requests[0].content
+
+
+def test_extract_long_document(client, upstream):
+    upstream.blocks = [("paragraph", "A sentence here. " * 60)]
+    data = client.post("/api/extract-document", files={"file": PNG}).json()
+    assert len(data["parts"]) == 3
+    assert all(len(p) <= 500 and p.endswith(".") for p in data["parts"])
+
+
+def test_extract_works_without_language_detection(client, upstream):
+    upstream.fail["/text-lid"] = httpx.Response(500, json={})
+    data = client.post("/api/extract-document", files={"file": PNG}).json()
+    assert (data["parts"], data["language_code"]) == (["Hello there."], None)
+
+
+def test_extract_failures(client, upstream, monkeypatch):
+    upstream.job_states = ["failed"]
+    assert client.post("/api/extract-document", files={"file": PNG}).status_code == 502
+    upstream.job_states = ["running"]
+    monkeypatch.setattr(sarvam, "DOCUMENT_TIMEOUT_S", 0)
+    assert client.post("/api/extract-document", files={"file": PNG}).status_code == 504
+    upstream.job_states, upstream.blocks = ["completed"], []
+    assert client.post("/api/extract-document", files={"file": PNG}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("content", "status"),
+    [
+        (b"plain text", 415),
+        (b"%PDF-1.7 broken", 400),
+        (make_pdf(1, "pw"), 400),
+        (make_pdf(config.MAX_DOCUMENT_PAGES + 1), 413),
+    ],
+)
+def test_rejected_documents_are_never_uploaded(client, upstream, content, status):
+    assert client.post("/api/extract-document", files={"file": content}).status_code == status
+    assert upstream.requests == []
+
+
+# --- script helpers ----------------------------------------------------------
+
+
+def test_split_parts():
+    assert script.split_parts("") == []
+    assert script.split_parts("एक दो। तीन चार।", 9) == ["एक दो।", "तीन चार।"]
+    assert script.split_parts("word " * 5, 11) == ["word word", "word word", "word"]
+    assert script.split_parts("x" * 25, 10) == ["x" * 10, "x" * 10, "x" * 5]
+
+
+@pytest.mark.parametrize(
+    ("head", "extension"),
+    [
+        (b"OggS", "ogg"), (b"ID3\x04", "mp3"), (b"\xff\xfb\x90", "mp3"),
+        (b"\x00\x00\x00\x20ftypM4A ", "mp4"), (make_wav(0.1), "wav"),
+    ],
+)  # fmt: skip
+def test_audio_type(head, extension):
+    assert uploads.audio_type(head)[0] == extension
+
+
+# --- every paid endpoint -----------------------------------------------------
+
+
+def paid_calls(run_id: str) -> dict:
+    """Upstream path of each new endpoint, and a request that reaches it."""
+    return {
+        "/translate": ("/api/translate", {"json": translate_body(source_language_code="en-IN")}),
+        "/v1/chat/completions": (f"/api/analyze-run/{run_id}", {}),
+        "/v2/dictate": ("/api/dictate", {"files": {"file": make_wav(1)}}),
+        "/doc-ai/v1/job/parse": ("/api/extract-document", {"files": {"file": PNG}}),
+    }
+
+
+def test_new_endpoints_scrub_and_need_a_key(client, upstream, caplog):
+    calls = paid_calls(saved_run(client, upstream))
+    text = f"{FAKE_MODEL} with {FAKE_KEY}"
+    for upstream_path, (path, request) in calls.items():
+        upstream.fail = {upstream_path: upstream_error(400, text)}
+        response = client.post(path, **request)
+        assert response.status_code == 400, path
+        assert f"{config.PUBLIC_MODEL_NAME} with [redacted]" in response.json()["detail"]
+        upstream.fail = {upstream_path: httpx.ReadTimeout(text)}
+        response = client.post(path, **request)
+        assert response.status_code == 504, path
+        assert FAKE_KEY not in response.text and FAKE_MODEL not in response.text
+    assert FAKE_KEY not in caplog.text and FAKE_MODEL not in caplog.text
+
+    config.ENV_FILE.unlink()
+    upstream.requests.clear()
+    for path, request in calls.values():
+        assert client.post(path, **request).status_code == 503, path
+    assert upstream.requests == []
+
+
+def test_successful_answers_are_scrubbed(client, upstream):
+    text = f"hello {FAKE_MODEL} {FAKE_KEY}"
+    clean = f"hello {config.PUBLIC_MODEL_NAME} [redacted]"
+    upstream.answer, upstream.translate = text, lambda _: text
+    upstream.dictation = {"transcript": text, "text": text}
+    upstream.blocks = [("paragraph", text)]
+    direction = {"prompt": "x", "language_code": "en-IN"}
+    # The director also drops "[redacted]", as an unknown tag.
+    directed = client.post("/api/direct-script", json=direction).json()["text"]
+    assert directed == f"hello {config.PUBLIC_MODEL_NAME}"
+    assert client.post("/api/translate", json=translate_body("hello")).json()["text"] == clean
+    dictated = client.post("/api/dictate", files={"file": make_wav(1)}).json()
+    assert dictated["text"] == dictated["transcript"] == clean
+    document = client.post("/api/extract-document", files={"file": PNG}).json()
+    assert document["parts"] == [clean]
+
+
+# --- limits ------------------------------------------------------------------
+
+
+def set_limits(minute: int, hour: int) -> None:
+    with config.ENV_FILE.open("a") as file:
+        file.write(f"RATE_LIMIT_PER_MINUTE={minute}\nRATE_LIMIT_PER_HOUR={hour}\n")
+
+
+def test_rate_limit_is_shared_by_paid_endpoints(client, upstream):
+    set_limits(2, 0)
+    origin = {"Origin": "https://bulbul.neekhar.dev"}
+    assert client.post("/api/synthesize", json=body()).status_code == 200
+    assert client.post("/api/translate", json=translate_body()).status_code == 200
+    calls = len(upstream.requests)
+    for path in ("/api/synthesize", "/api/analyze-run/x", "/api/dictate"):
+        response = client.post(path, json=body(), headers=origin)
+        assert response.status_code == 429
+        assert 0 < int(response.headers["retry-after"]) <= 60
+        assert response.headers["access-control-allow-origin"] == origin["Origin"]
+    assert len(upstream.requests) == calls
+    assert client.get("/api/benchmarks").status_code == 200
+
+
+def test_every_post_endpoint_is_rate_limited():
+    posts = {route.path for route in app.routes if "POST" in getattr(route, "methods", ())}
+    assert posts == limits.PAID_PATHS | {limits.PAID_PREFIX + "{run_id}"}
+
+
+def test_rate_limit_windows():
+    set_limits(2, 3)
+    assert [limits.retry_after("a", t) for t in (0, 10, 20)] == [0, 0, 40]
+    assert limits.retry_after("b", 20) == 0  # another visitor
+    assert limits.retry_after("a", 60) == 0
+    assert limits.retry_after("a", 200) == 3400  # the hourly limit
+    assert limits.retry_after("a", 3600) == 0
+    assert "b" in limits._calls
+    limits.retry_after("a", 3700)
+    assert "b" not in limits._calls  # forgotten once idle
+
+
+def test_rate_limit_defaults():
+    assert config.rate_limits() == (20, 60)
+
+
+def test_client_ip():
+    def ip(peer, header=None):
+        headers = [(b"cf-connecting-ip", header.encode())] if header else []
+        return limits.client_ip({"type": "http", "client": (peer, 1), "headers": headers})
+
+    assert ip("127.0.0.1", "203.0.113.7") == "203.0.113.7"
+    assert ip("198.51.100.1", "203.0.113.7") == "198.51.100.1"  # not from the tunnel
+    assert ip("127.0.0.1") == "127.0.0.1"
+    assert ip("127.0.0.1", "2001:db8::1") == ip("127.0.0.1", "2001:db8::2")
+
+
+def test_oversized_bodies_are_refused(client, upstream):
+    big = b"\x1a\x45\xdf\xa3" + b"0" * (config.MAX_UPLOAD_BYTES + 5000)
+    for path in ("/api/dictate", "/api/extract-document"):
+        assert client.post(path, files={"file": big}).status_code == 413
+    assert client.post("/api/translate", json={"text": "x" * 70_000}).status_code == 413
+    assert upstream.requests == []
+
+
+# --- built frontend ----------------------------------------------------------
+
+
+def test_frontend_is_served(client):
+    assert client.get("/").status_code == 404  # not built
+    dist = config.FRONTEND_DIST
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<title>app</title>")
+    (dist / "assets" / "app-1.js").write_text("js")
+    (dist.parent / "private.txt").write_text("private")
+
+    for path in ("/", "/index.html", "/some/page", "/%2e%2e/private.txt"):
+        response = client.get(path)
+        assert response.text == "<title>app</title>", path
+        assert response.headers["cache-control"] == "no-cache"
+    asset = client.get("/assets/app-1.js")
+    assert asset.text == "js" and "immutable" in asset.headers["cache-control"]
+    assert client.head("/").status_code == 200
+    for path in ("/assets/gone.js", "/api", "/api/nope", "/demo.mp4"):
+        assert client.get(path).status_code == 404, path
+    assert client.get("/api/health").json()["ok"]
+
+
+def test_demo_video(client):
+    config.STATIC_DIR.mkdir()
+    (config.STATIC_DIR / "demo.mp4").write_bytes(b"0123456789")
+    response = client.get("/demo.mp4", headers={"Range": "bytes=2-4"})
+    assert (response.status_code, response.content) == (206, b"234")
+    assert response.headers["content-type"] == "video/mp4"
 
 
 def test_settings_repr_hides_values():

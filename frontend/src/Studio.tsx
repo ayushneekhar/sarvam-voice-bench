@@ -14,6 +14,7 @@ import {
   Waves,
 } from 'lucide-react'
 import { CopyButton, Player } from './Player'
+import { ScriptTools } from './Tools'
 import type { Catalog, Choice, Clip, Script } from './data'
 
 export function Highlight({ text }: { text: string }) {
@@ -100,6 +101,7 @@ export function Studio({
   change,
   execute,
   clip,
+  live,
   pending,
 }: {
   catalog: Catalog
@@ -107,6 +109,7 @@ export function Studio({
   change: (script: Script) => void
   execute: Execute
   clip: Clip
+  live: boolean
   pending?: Action | 'connecting'
 }) {
   const { text, language_code, speaker } = script
@@ -161,6 +164,13 @@ export function Studio({
               </button>
             </div>
           </div>
+          <ScriptTools
+            catalog={catalog}
+            script={script}
+            change={change}
+            live={live}
+            blocked={!!pending}
+          />
           <div className="editor">
             <div className="script">
               <div ref={mirror} aria-hidden="true">

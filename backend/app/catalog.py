@@ -136,6 +136,51 @@ PRESETS = [
         "जंगलात कोणीतरी रडत होते. [CRY] <whisper> आणि अचानक सगळे शांत झाले.",
     },
     {
+        "id": "gu-guests",
+        "title": "Gujarati · Guests are coming",
+        "language_code": "gu-IN",
+        "speaker": "pooja_gu_conversational",
+        "category": "expressive",
+        "text": "<happy> કેમ છો! આજે અમારા ઘરે મહેમાન આવવાના છે. [LAUGH] <whisper> પણ મીઠાઈ હજી "
+        "તૈયાર નથી.",
+    },
+    {
+        "id": "kn-village-fair",
+        "title": "Kannada · Village fair",
+        "language_code": "kn-IN",
+        "speaker": "chaitra_kn_conversation",
+        "category": "expressive",
+        "text": "<happy> ನಮಸ್ಕಾರ! ಇಂದು ನಮ್ಮ ಊರಿನಲ್ಲಿ ಜಾತ್ರೆ ಇದೆ. [LAUGH] <sad> ಆದರೆ ನನ್ನ ಗೆಳೆಯ "
+        "ಇನ್ನೂ ಬಂದಿಲ್ಲ.",
+    },
+    {
+        "id": "ml-feast",
+        "title": "Malayalam · Feast at home",
+        "language_code": "ml-IN",
+        "speaker": "aparna_en_companion",
+        "category": "expressive",
+        "text": "<happy> നമസ്കാരം! ഇന്ന് ഞങ്ങളുടെ വീട്ടിൽ സദ്യയുണ്ട്. [LAUGH] <whisper> പക്ഷേ "
+        "അമ്മയോട് ഇപ്പോൾ പറയരുത്.",
+    },
+    {
+        "id": "pa-mela",
+        "title": "Punjabi · Day of the mela",
+        "language_code": "pa-IN",
+        "speaker": "harpreet_pa_narration",
+        "category": "expressive",
+        "text": "<happy> ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਸਾਡੇ ਪਿੰਡ ਵਿੱਚ ਮੇਲਾ ਹੈ। [LAUGH] <sad> ਪਰ ਮੇਰਾ ਭਰਾ "
+        "ਨਹੀਂ ਆ ਸਕਿਆ।",
+    },
+    {
+        "id": "od-pitha",
+        "title": "Odia · Fresh pitha",
+        "language_code": "od-IN",
+        "speaker": "aparna_en_companion",
+        "category": "expressive",
+        "text": "<happy> ନମସ୍କାର! ଆଜି ଆମ ଘରେ ପିଠା ତିଆରି ହେଉଛି। [LAUGH] <whisper> କିନ୍ତୁ ଭାଇକୁ "
+        "ଏବେ କିଛି କୁହନ୍ତୁ ନାହିଁ।",
+    },
+    {
         "id": "en-leak-probe",
         "title": "Tag-leak probe · Unsupported tags",
         "language_code": "en-IN",

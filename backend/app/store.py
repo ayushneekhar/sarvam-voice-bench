@@ -70,19 +70,26 @@ def save_run(run: dict) -> None:
         )
 
 
+def _run(row: sqlite3.Row) -> dict:
+    return {
+        **dict(row),
+        "tag_leak_detected": bool(row["tag_leak_detected"]),
+        "leaked_tags": json.loads(row["leaked_tags"]),
+        "warnings": json.loads(row["warnings"]),
+        "audio_url": f"/api/clips/{row['id']}.wav",
+    }
+
+
 def list_runs() -> list[dict]:
     with closing(_connect()) as connection:
         rows = connection.execute("SELECT * FROM runs ORDER BY created_at DESC, rowid DESC")
-        return [
-            {
-                **dict(row),
-                "tag_leak_detected": bool(row["tag_leak_detected"]),
-                "leaked_tags": json.loads(row["leaked_tags"]),
-                "warnings": json.loads(row["warnings"]),
-                "audio_url": f"/api/clips/{row['id']}.wav",
-            }
-            for row in rows
-        ]
+        return [_run(row) for row in rows]
+
+
+def get_run(run_id: str) -> dict | None:
+    with closing(_connect()) as connection:
+        row = connection.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+        return _run(row) if row else None
 
 
 def _aggregate(runs: list[dict]) -> dict:

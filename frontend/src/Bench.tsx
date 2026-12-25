@@ -1,6 +1,28 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChartNoAxesColumn, ChevronRight, CircleCheck, History, TriangleAlert, X } from 'lucide-react'
-import { clipFor, languageName, titleCase, type BenchmarkRun, type Benchmarks } from './data'
+import {
+  ArrowUpRight,
+  ChartNoAxesColumn,
+  ChevronRight,
+  CircleCheck,
+  History,
+  LoaderCircle,
+  Mic,
+  Stethoscope,
+  TriangleAlert,
+  X,
+} from 'lucide-react'
+import {
+  api,
+  clipFor,
+  languageName,
+  reason,
+  titleCase,
+  type Analysis,
+  type BenchmarkRun,
+  type Benchmarks,
+  type Dictation,
+} from './data'
+import { demoAnalysis } from './demo'
 import { compare, words } from './diff'
 import { Player } from './Player'
 import { Highlight } from './Studio'
@@ -61,12 +83,44 @@ function Leak({ run }: { run: BenchmarkRun }) {
 export function RunDetail({
   run,
   demo,
+  load,
   close,
 }: {
   run: BenchmarkRun
   demo: boolean
+  load: (text: string) => void
   close: () => void
 }) {
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [analysis, setAnalysis] = useState<Analysis>()
+  const [dictation, setDictation] = useState<Dictation>()
+  async function ask(name: string, action: () => Promise<void>) {
+    setBusy(name)
+    setError('')
+    try {
+      await action()
+    } catch (e) {
+      setError(reason(e))
+    } finally {
+      setBusy('')
+    }
+  }
+  const diagnose = () =>
+    ask('diagnose', async () =>
+      setAnalysis(demo ? demoAnalysis(run) : await api<Analysis>('analyze-run/' + run.id, {})),
+    )
+  const compareDictate = () =>
+    ask('dictate', async () => {
+      const form = new FormData()
+      form.set('clip_id', run.id)
+      form.set('language_code', run.language_code)
+      setDictation(
+        demo
+          ? { text: run.expected_text, transcript: run.asr_transcript, language_code: null }
+          : await api<Dictation>('dictate', form),
+      )
+    })
   const left = words(run.expected_text),
     right = words(run.asr_transcript)
   const { removed, added } = compare(left, right)
@@ -104,7 +158,57 @@ export function RunDetail({
         {transcript(left, removed, 'removed')}
         <h3>Sarvam Saaras ASR transcript</h3>
         {transcript(right, added, 'added')}
+        {dictation && (
+          <>
+            <h3>Sarvam Dictate, finished text{demo && ' (simulated)'}</h3>
+            {transcript(
+              words(dictation.text),
+              compare(left, words(dictation.text)).added,
+              'added',
+            )}
+          </>
+        )}
       </div>
+      <div className="flex flex-wrap gap-2 mb-4">
+        <button className="secondary compact" disabled={!!busy} onClick={diagnose}>
+          {busy === 'diagnose' ? <LoaderCircle className="animate-spin" /> : <Stethoscope />}
+          {busy === 'diagnose' ? 'Sarvam 105B is thinking…' : 'Diagnose with Sarvam 105B'}
+        </button>
+        <button className="secondary compact" disabled={!!busy} onClick={compareDictate}>
+          {busy === 'dictate' ? <LoaderCircle className="animate-spin" /> : <Mic />}
+          Compare with Dictate
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="amber mb-3">
+          {error}
+        </p>
+      )}
+      {analysis && (
+        <div className="diagnosis" role="status">
+          <h3>Diagnosis{demo && ' (simulated)'}</h3>
+          <p>{analysis.summary}</p>
+          {analysis.causes.length > 0 && (
+            <ul>
+              {analysis.causes.map((cause, i) => (
+                <li key={i}>{cause}</li>
+              ))}
+            </ul>
+          )}
+          {analysis.tag_notes && <p>{analysis.tag_notes}</p>}
+          {analysis.suggested_script && (
+            <>
+              <h3>Suggested script</h3>
+              <p>
+                <Highlight text={analysis.suggested_script} />
+              </p>
+              <button className="secondary compact" onClick={() => load(analysis.suggested_script)}>
+                Load in Studio <ArrowUpRight />
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {run.warnings.map((w, i) => (
         <p className="amber mb-3" key={i}>
           {w}

@@ -1,19 +1,25 @@
 """Voice bench API. Run from backend/: uvicorn app.main:app --host 127.0.0.1 --port 8787"""
 
+import asyncio
 import base64
 import uuid
 from datetime import UTC, datetime
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
-from . import metrics, sarvam, store
+from . import config, director, metrics, sarvam, store, uploads
 from .catalog import CATALOG, LANGUAGE_CODES, PRESET_IDS
 from .config import MAX_TEXT_CHARS, get_settings
+from .limits import PaidEndpointGuard
+from .script import split_parts
 
 app = FastAPI(title="Sarvam Voice Bench", description="Stress tests for Sarvam's latest TTS model")
+# Added before CORS, so that a 429 still carries the CORS headers.
+app.add_middleware(PaidEndpointGuard)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://bulbul.neekhar.dev"],
@@ -23,24 +29,32 @@ app.add_middleware(
 )
 
 
+def _spoken(value: str) -> str:
+    if not metrics.normalize(metrics.strip_tags(value)):
+        raise ValueError("text must contain words to speak, not only tags")
+    return value
+
+
+def _supported(value: str) -> str:
+    if value not in LANGUAGE_CODES:
+        raise ValueError("unsupported language_code")
+    return value
+
+
+def _supported_or_auto(value: str) -> str:
+    return value if value == "auto" else _supported(value)
+
+
+# Tags count towards the length limit.
+ScriptText = Annotated[str, Field(max_length=MAX_TEXT_CHARS), AfterValidator(_spoken)]
+Language = Annotated[str, AfterValidator(_supported)]
+LanguageOrAuto = Annotated[str, AfterValidator(_supported_or_auto)]
+
+
 class SynthesizeRequest(BaseModel):
-    text: str = Field(max_length=MAX_TEXT_CHARS)  # tags count towards the limit
-    language_code: str
+    text: ScriptText
+    language_code: Language
     speaker: str = Field(pattern=r"^[a-z0-9_]{1,64}$")
-
-    @field_validator("text")
-    @classmethod
-    def has_spoken_words(cls, value: str) -> str:
-        if not metrics.normalize(metrics.strip_tags(value)):
-            raise ValueError("text must contain words to speak, not only tags")
-        return value
-
-    @field_validator("language_code")
-    @classmethod
-    def is_supported(cls, value: str) -> str:
-        if value not in LANGUAGE_CODES:
-            raise ValueError("unsupported language_code")
-        return value
 
 
 class StressTestRequest(SynthesizeRequest):
@@ -99,6 +113,65 @@ class Summary(Aggregate):
 class Benchmarks(BaseModel):
     runs: list[BenchmarkRun]
     summary: Summary
+
+
+class TranslateRequest(BaseModel):
+    text: ScriptText
+    target_language_code: Language
+    source_language_code: LanguageOrAuto = "auto"
+
+
+class TranslateResponse(BaseModel):
+    text: str  # can be longer than the synthesis limit
+    source_language_code: str
+    target_language_code: str
+    latency_ms: int
+
+
+class DirectRequest(BaseModel):
+    prompt: str = Field(default="", max_length=MAX_TEXT_CHARS)
+    text: str = Field(default="", max_length=MAX_TEXT_CHARS)  # a draft to improve
+    language_code: Language
+
+    @model_validator(mode="after")
+    def has_material(self) -> "DirectRequest":
+        if not self.prompt.strip() and not metrics.normalize(metrics.strip_tags(self.text)):
+            raise ValueError("give a prompt or a draft text")
+        return self
+
+
+class DirectResponse(BaseModel):
+    text: str
+    language_code: str
+
+
+class WordChange(BaseModel):
+    expected: str
+    heard: str
+
+
+class Analysis(BaseModel):
+    run_id: str
+    summary: str
+    causes: list[str]
+    tag_notes: str
+    suggested_script: str
+    word_changes: list[WordChange]
+
+
+class DictateResponse(BaseModel):
+    text: str  # finished prose
+    transcript: str  # the words as heard
+    language_code: str | None
+    latency_ms: int
+
+
+class DocumentResponse(BaseModel):
+    parts: list[str]  # the text, split at sentences to fit the editor
+    char_count: int
+    page_count: int
+    language_code: str | None
+    latency_ms: int
 
 
 @app.exception_handler(sarvam.SarvamError)
@@ -169,6 +242,82 @@ async def stress_test(body: StressTestRequest) -> BenchmarkRun:
     return run
 
 
+@app.post("/api/translate")
+async def translate(body: TranslateRequest) -> TranslateResponse:
+    result = await sarvam.translate(
+        body.text, body.source_language_code, body.target_language_code, get_settings()
+    )
+    return TranslateResponse(
+        text=result.text,
+        source_language_code=result.source_language_code,
+        target_language_code=body.target_language_code,
+        latency_ms=result.latency_ms,
+    )
+
+
+@app.post("/api/direct-script")
+async def direct_script(body: DirectRequest) -> DirectResponse:
+    text = await director.direct(
+        body.prompt.strip(), body.text.strip(), body.language_code, get_settings()
+    )
+    return DirectResponse(text=text, language_code=body.language_code)
+
+
+@app.post("/api/analyze-run/{run_id}")
+async def analyze_run(run_id: str) -> Analysis:
+    run = store.get_run(run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found")
+    return Analysis(run_id=run_id, **await director.analyze(run, get_settings()))
+
+
+@app.post("/api/dictate")
+async def dictate(
+    file: Annotated[UploadFile | None, File()] = None,
+    clip_id: Annotated[str | None, Form()] = None,
+    language_code: Annotated[LanguageOrAuto, Form()] = "auto",
+) -> DictateResponse:
+    if (file is None) == (clip_id is None):
+        raise HTTPException(400, "Send either a file or a clip_id.")
+    if file is not None:
+        content = await uploads.read(file)
+    else:
+        path = store.clip_path(clip_id)
+        if path is None:
+            raise HTTPException(404, "Clip not found")
+        content = path.read_bytes()
+    extension, mime_type = uploads.audio_type(content)
+    parts = uploads.dictation_parts(content, extension)
+    result = await sarvam.dictate(parts, extension, mime_type, language_code, get_settings())
+    if not result.text:
+        raise HTTPException(422, "No speech was heard in the recording.")
+    return DictateResponse(**vars(result))
+
+
+@app.post("/api/extract-document")
+async def extract_document(file: Annotated[UploadFile, File()]) -> DocumentResponse:
+    settings = get_settings()
+    content = await uploads.read(file)
+    extension, mime_type = uploads.document_type(content)
+    if extension == "pdf":
+        await asyncio.to_thread(uploads.check_pages, content)
+    document = await sarvam.extract_document(content, extension, mime_type, settings)
+    if not metrics.normalize(metrics.strip_tags(document.text)):
+        raise HTTPException(422, "No text was found in the document.")
+    parts = split_parts(document.text)
+    try:
+        language = await sarvam.identify_language(parts[0], settings)
+    except sarvam.SarvamError:
+        language = None  # the text is still worth returning
+    return DocumentResponse(
+        parts=parts,
+        char_count=len(document.text),
+        page_count=document.page_count,
+        language_code=language,
+        latency_ms=document.latency_ms,
+    )
+
+
 @app.get("/api/benchmarks")
 def benchmarks() -> Benchmarks:
     runs = store.list_runs()
@@ -181,3 +330,28 @@ def clip(clip_id: str) -> FileResponse:
     if path is None:
         raise HTTPException(404, "Clip not found")
     return FileResponse(path, media_type="audio/wav")
+
+
+@app.api_route("/demo.mp4", methods=["GET", "HEAD"], include_in_schema=False)
+def demo_video() -> FileResponse:
+    path = config.STATIC_DIR / "demo.mp4"
+    if not path.is_file():
+        raise HTTPException(404, "Not found")
+    return FileResponse(path, media_type="video/mp4")
+
+
+@app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+def frontend(path: str) -> FileResponse:
+    """The built frontend. Must stay the last route: it matches everything."""
+    root = config.FRONTEND_DIST.resolve()
+    index = root / "index.html"
+    if path == "api" or path.startswith("api/") or not index.is_file():
+        raise HTTPException(404, "Not found")
+    asset = (root / path).resolve()
+    if asset.is_relative_to(root) and asset.is_file() and asset != index:
+        # Vite puts a content hash in the names under assets/.
+        cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+        return FileResponse(asset, headers={"Cache-Control": cache})
+    if path.startswith("assets/"):
+        raise HTTPException(404, "Not found")
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})

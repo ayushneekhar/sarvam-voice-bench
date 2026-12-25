@@ -253,6 +253,83 @@ h3 {
   flex-direction: column;
   gap: 18px;
 }
+.tools {
+  display: grid;
+  gap: 10px;
+}
+.tool-row,
+.director {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tools .secondary,
+.compact {
+  height: 36px;
+  padding: 0 9px;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 480;
+}
+.tools .secondary svg,
+.compact svg {
+  width: 15px;
+  height: 15px;
+}
+.split {
+  display: flex;
+}
+.split > :first-child {
+  border-radius: 9px 0 0 9px;
+}
+.split > :last-child {
+  border-radius: 0 9px 9px 0;
+  border-left: 0;
+}
+.split label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--gold);
+}
+.split select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.split label:focus-within {
+  outline: 2px solid var(--gold);
+}
+.tools .recording {
+  color: #ff977f;
+  border-color: #ff977f;
+}
+.director input {
+  flex: 1 1 100%;
+  min-width: 0;
+  background: #0e0f11;
+  border: 1px solid #303136;
+  border-radius: 9px;
+  padding: 9px 13px;
+}
+.tool-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13px;
+}
+.tool-status:not(.amber) {
+  color: var(--sub);
+}
+.tool-status:empty {
+  display: none;
+}
+.parts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .editor {
   display: flex;
   flex-direction: column;
@@ -672,6 +749,23 @@ body:has(dialog[open]) {
 }
 .diff h3 {
   color: var(--sub);
+}
+.diagnosis {
+  border-top: 1px solid var(--edge);
+  padding: 4px 0 18px;
+  color: #dddde2;
+  line-height: 1.7;
+}
+.diagnosis h3 {
+  margin: 14px 0 5px;
+}
+.diagnosis p,
+.diagnosis ul {
+  margin-bottom: 10px;
+}
+.diagnosis ul {
+  list-style: disc;
+  padding-left: 20px;
 }
 .removed {
   background: #ff85681f;

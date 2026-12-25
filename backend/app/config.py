@@ -10,10 +10,20 @@ from dotenv import dotenv_values
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BACKEND_DIR.parent / ".env.local"
 DATA_DIR = BACKEND_DIR / "data"
+STATIC_DIR = BACKEND_DIR / "static"
+FRONTEND_DIST = BACKEND_DIR.parent / "frontend" / "dist"
 
 PUBLIC_MODEL_NAME = "Sarvam's latest TTS model"
 ASR_MODEL = "saaras:v4"
+TRANSLATE_MODEL = "mayura:v1"
+CHAT_MODEL = "sarvam-105b"
+# Reasoning tokens count too. Scripts used up to 1,800 and diagnoses up to 7,700, and
+# a budget of 800 always ended before the answer started.
+CHAT_MAX_TOKENS = 10_000
 MAX_TEXT_CHARS = 500
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_DOCUMENT_PAGES = 10
+DOCUMENT_TIMEOUT_S = 75
 UPSTREAM_TIMEOUT_S = 90
 
 
@@ -40,10 +50,17 @@ class Settings:
         return text
 
 
-def get_settings() -> Settings:
+def _read(*names: str) -> list[str]:
     values = dotenv_values(ENV_FILE) if ENV_FILE.exists() else {}
+    return [(values.get(name) or os.environ.get(name) or "").strip() for name in names]
 
-    def read(name: str) -> str:
-        return (values.get(name) or os.environ.get(name) or "").strip()
 
-    return Settings(api_key=read("SARVAM_API_KEY"), tts_model=read("SARVAM_TTS_MODEL"))
+def get_settings() -> Settings:
+    api_key, tts_model = _read("SARVAM_API_KEY", "SARVAM_TTS_MODEL")
+    return Settings(api_key=api_key, tts_model=tts_model)
+
+
+def rate_limits() -> tuple[int, int]:
+    """Paid calls allowed per IP, per minute and per hour. 0 turns a limit off."""
+    minute, hour = _read("RATE_LIMIT_PER_MINUTE", "RATE_LIMIT_PER_HOUR")
+    return (int(minute) if minute.isdigit() else 20, int(hour) if hour.isdigit() else 60)
