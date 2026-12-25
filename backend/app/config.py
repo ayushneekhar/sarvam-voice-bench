@@ -64,3 +64,9 @@ def rate_limits() -> tuple[int, int]:
     """Paid calls allowed per IP, per minute and per hour. 0 turns a limit off."""
     minute, hour = _read("RATE_LIMIT_PER_MINUTE", "RATE_LIMIT_PER_HOUR")
     return (int(minute) if minute.isdigit() else 20, int(hour) if hour.isdigit() else 60)
+
+
+def global_daily_limit() -> int:
+    """Paid calls allowed per UTC day for all visitors together. 0 turns the cap off."""
+    (limit,) = _read("GLOBAL_DAILY_LIMIT")
+    return int(limit) if limit.isdigit() else 250

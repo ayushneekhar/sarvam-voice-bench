@@ -27,7 +27,7 @@ Answer with the script only."""
 
 _ANALYST = f"""You diagnose text to speech round trips. A tagged script was synthesized, the audio was
 transcribed by speech recognition, and the transcript was compared with the script minus its tags.
-WER and CER run from 0 to 1, lower is better. A tag leak is a tag that was read out loud, sometimes with
+WER and CER are error rates: 0 is perfect, 1 is 100%, and extra words can push them higher. A tag leak is a tag that was read out loud, sometimes with
 its brackets ("less than calm greater than") or garbled ("G S P" for [GASP]).
 {_TAG_RULES}
 The voice does not support these tags and reads them out loud: {" ".join(UNSUPPORTED_TAGS)}

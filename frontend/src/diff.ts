@@ -1,5 +1,12 @@
 // Trace a minimum edit path so insertions don't shift the rest of a sentence.
 export function compare(left: string[], right: string[]) {
+  const normalize = (word: string) =>
+    word
+      .normalize('NFC')
+      .toLowerCase()
+      .replace(/[\p{P}\p{S}]/gu, '')
+  left = left.map(normalize)
+  right = right.map(normalize)
   const cost = Array.from({ length: left.length + 1 }, (_, i) =>
     Array.from({ length: right.length + 1 }, (_, j) => i + j),
   )
@@ -30,4 +37,5 @@ export function compare(left: string[], right: string[]) {
   }
   return { removed, added, rate }
 }
-export const words = (text: string) => text.match(/\S+/gu) || []
+export const words = (text: string) =>
+  (text.match(/\S+/gu) || []).filter((word) => /[\p{L}\p{N}\p{M}]/u.test(word))

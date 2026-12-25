@@ -1,24 +1,28 @@
 """One live stress test per language against a running backend, as a Markdown table.
 
-    .venv/bin/python scripts/sweep.py [http://127.0.0.1:8787]
+    .venv/bin/python scripts/sweep.py [http://127.0.0.1:8787] [--promote]
 
-Every run uses paid API credits and is saved in the bench history.
+Every run uses paid API credits and is saved in the bench history as a community run.
+With --promote, the new runs replace the benchmark suite behind the headline numbers. That
+needs a backend that uses the database of this checkout.
 """
 
 import sys
+from pathlib import Path
 
 import httpx
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-def main(base_url: str) -> None:
+from app import store  # noqa: E402
+from app.catalog import sweep_presets  # noqa: E402
+
+
+def main(base_url: str, promote: bool) -> None:
     with httpx.Client(base_url=base_url, timeout=200) as client:
         catalog = client.get("/api/catalog").raise_for_status().json()
         rows = []
-        for language in catalog["languages"]:
-            preset = next(
-                p for p in catalog["presets"]
-                if p["language_code"] == language["code"] and p["category"] == "expressive"
-            )  # fmt: skip
+        for language, preset in zip(catalog["languages"], sweep_presets()):
             body = {key: preset[key] for key in ("text", "language_code", "speaker")}
             response = client.post("/api/stress-test", json={**body, "preset_id": preset["id"]})
             if response.is_error:
@@ -27,6 +31,9 @@ def main(base_url: str) -> None:
             rows.append(run)
             print(f"{language['name']}\n  {run['expected_text']}\n  {run['asr_transcript']}",
                   file=sys.stderr)  # fmt: skip
+
+    if promote:
+        store.promote_baseline([run["id"] for run in rows])
 
     print("| Language | Preset | WER | CER | Tag leaks | TTS latency | ASR latency |")
     print("| --- | --- | --- | --- | --- | --- | --- |")
@@ -48,4 +55,5 @@ def main(base_url: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787")
+    arguments = [argument for argument in sys.argv[1:] if argument != "--promote"]
+    main(arguments[0] if arguments else "http://127.0.0.1:8787", "--promote" in sys.argv)

@@ -16,15 +16,16 @@ import {
   clipFor,
   languageName,
   reason,
+  summarize,
   titleCase,
   type Analysis,
   type BenchmarkRun,
   type Benchmarks,
   type Dictation,
 } from './data'
-import { demoAnalysis } from './demo'
+import { demoAnalysis, simulate } from './demo'
 import { compare, words } from './diff'
-import { Player } from './Player'
+import { CopyButton, Player } from './Player'
 import { Highlight } from './Studio'
 
 const pct = (value: number) => (value * 100).toFixed(1) + '%'
@@ -70,27 +71,73 @@ function Leak({ run }: { run: BenchmarkRun }) {
   return run.tag_leak_detected ? (
     <span className="badge fail">
       <TriangleAlert />
-      Tag leak
+      {run.leaked_tags.length} {run.leaked_tags.length === 1 ? 'tag' : 'tags'} leaked
     </span>
   ) : (
     <span className="badge">
       <CircleCheck />
-      Pass
+      No tag leak
     </span>
   )
 }
 
+function report(r: BenchmarkRun, demo: boolean) {
+  const block = (value: string) =>
+    value
+      .split('\n')
+      .map((line) => '    ' + line)
+      .join('\n')
+  return [
+    '## Bulbul speech report' + (demo ? ' (simulated)' : ''),
+    '- Language: ' + languageName(r.language_code) + ' (' + r.language_code + ')',
+    '- Voice: ' + titleCase(r.speaker) + ' (' + r.speaker + ')',
+    '- Request ID: ' + r.request_id,
+    '- WER: ' + pct(r.wer) + ' · CER: ' + pct(r.cer),
+    '- Latency: Bulbul ' + r.tts_latency_ms + ' ms · Saaras ' + r.asr_latency_ms + ' ms',
+    '- Leaked tags: ' + (r.leaked_tags.map((tag) => '`' + tag + '`').join(', ') || 'None'),
+    '- API warnings: ' + (r.warnings.join(' / ') || 'None'),
+    ...(demo
+      ? []
+      : ['- Clip: https://bulbul.neekhar.dev/api/clips/' + encodeURIComponent(r.id) + '.wav']),
+    '',
+    '### Script',
+    '',
+    block(r.raw_text),
+    '',
+    '### Expected',
+    '',
+    block(r.expected_text),
+    '',
+    '### Saaras transcript',
+    '',
+    block(r.asr_transcript),
+  ].join('\n')
+}
+
 export function RunDetail({
   run,
+  featured,
+  before,
+  retested,
   demo,
   load,
   close,
 }: {
   run: BenchmarkRun
+  featured: boolean
+  before?: BenchmarkRun
+  retested: (next: BenchmarkRun) => void
   demo: boolean
   load: (text: string) => void
   close: () => void
 }) {
+  const active = useRef(true)
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+    }
+  }, [])
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [analysis, setAnalysis] = useState<Analysis>()
@@ -139,7 +186,25 @@ export function RunDetail({
     )
   }
   return (
-    <Dialog title={demo ? 'Simulated stress test' : 'Stress test results'} close={close}>
+    <Dialog
+      title={
+        featured
+          ? 'Saved tag leak · Free replay'
+          : demo
+            ? 'Simulated stress test'
+            : 'Stress test results'
+      }
+      close={close}
+    >
+      {before && (
+        <div className="diagnosis" role="status">
+          <h3>Before vs After</h3>
+          <code>
+            {pct(before.wer)} WER · {before.leaked_tags.length} leaks → {pct(run.wer)} WER ·{' '}
+            {run.leaked_tags.length} leaks
+          </code>
+        </div>
+      )}
       <div className="flex items-center flex-wrap gap-3">
         {languageName(run.language_code)} · {titleCase(run.speaker)}
         <Leak run={run} /> {run.leaked_tags.join(', ')}
@@ -147,8 +212,13 @@ export function RunDetail({
       <div className="metrics flex flex-wrap gap-4 mt-4">
         <code>WER {pct(run.wer)}</code>
         <code>CER {pct(run.cer)}</code>
+        <code>{run.warnings.length} API warnings</code>
         <code>ASR {Math.round(run.asr_latency_ms)} ms</code>
       </div>
+      <div className="my-3">
+        <CopyButton visible label="Copy bug report" value={report(run, demo)} />
+      </div>
+      {featured && <Player clip={clipFor(run, false)} autoPlay />}
       <div className="diff">
         <h3>Original script</h3>
         <p>
@@ -161,11 +231,7 @@ export function RunDetail({
         {dictation && (
           <>
             <h3>Sarvam Dictate, finished text{demo && ' (simulated)'}</h3>
-            {transcript(
-              words(dictation.text),
-              compare(left, words(dictation.text)).added,
-              'added',
-            )}
+            {transcript(words(dictation.text), compare(left, words(dictation.text)).added, 'added')}
           </>
         )}
       </div>
@@ -202,9 +268,36 @@ export function RunDetail({
               <p>
                 <Highlight text={analysis.suggested_script} />
               </p>
-              <button className="secondary compact" onClick={() => load(analysis.suggested_script)}>
-                Load in Studio <ArrowUpRight />
-              </button>
+              {!demo && <p className="muted">Retests are saved to the public bench history.</p>}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className="primary compact"
+                  disabled={!!busy}
+                  onClick={() =>
+                    ask('retest', async () => {
+                      const script = {
+                        text: analysis.suggested_script,
+                        language_code: run.language_code,
+                        speaker: run.speaker,
+                        preset_id: null,
+                      }
+                      const next = demo
+                        ? simulate(script)
+                        : await api<BenchmarkRun>('stress-test', script)
+                      if (active.current) retested(next)
+                    })
+                  }
+                >
+                  {busy === 'retest' ? 'Retesting…' : 'Apply fix & retest'}
+                </button>
+                <button
+                  disabled={!!busy}
+                  className="secondary compact"
+                  onClick={() => load(analysis.suggested_script)}
+                >
+                  Load in Studio <ArrowUpRight />
+                </button>
+              </div>
             </>
           )}
         </div>
@@ -214,20 +307,42 @@ export function RunDetail({
           {w}
         </p>
       ))}
-      <Player clip={clipFor(run, demo)} />
+      {!featured && <Player clip={clipFor(run, demo)} />}
     </Dialog>
   )
 }
 
-export function Bench({ data, inspect }: { data: Benchmarks; inspect: (run: BenchmarkRun) => void }) {
-  const { runs, summary: s } = data
+export function Bench({
+  data,
+  inspect,
+}: {
+  data: Benchmarks
+  inspect: (run: BenchmarkRun) => void
+}) {
+  const suites = {
+    benchmark: '11-Language Baseline',
+    probe: 'Leak Probes',
+    community: 'Community Runs',
+  }
+  const [suite, setSuite] = useState<keyof typeof suites>('benchmark')
+  const { runs, summary: s } = summarize(
+    data.runs.filter((r) => {
+      const legacy =
+        r.preset_id === 'en-leak-probe' || r.raw_text.includes('<calm>')
+          ? 'probe'
+          : r.preset_id && !r.preset_id.includes('hinglish')
+            ? 'benchmark'
+            : 'community'
+      return (r.suite ?? legacy) === suite
+    }),
+  )
   const [filter, setFilter] = useState('')
   const rows = runs.filter((r) => !filter || r.language_code === filter)
   const metrics = [
     ['Total runs', s.total_runs],
     ['Avg WER', pct(s.avg_wer)],
     ['Avg CER', pct(s.avg_cer)],
-    ['Tag-leak pass rate', pct(1 - s.tag_leak_rate)],
+    ['Leak-free runs', pct(1 - s.tag_leak_rate)],
     ['Avg TTS latency', Math.round(s.avg_tts_latency_ms) + ' ms'],
   ]
   const groups = Object.entries(s.by_language).map(([language_code, group]) => ({
@@ -237,6 +352,21 @@ export function Bench({ data, inspect }: { data: Benchmarks; inspect: (run: Benc
   const max = Math.max(0.01, ...groups.map((g) => g.avg_wer))
   return (
     <>
+      <div className="flex flex-wrap gap-2 mb-4">
+        {(Object.keys(suites) as (keyof typeof suites)[]).map((key) => (
+          <button
+            key={key}
+            aria-pressed={suite === key}
+            className={(suite === key ? 'primary' : 'secondary') + ' compact'}
+            onClick={() => {
+              setSuite(key)
+              setFilter('')
+            }}
+          >
+            {suites[key]}
+          </button>
+        ))}
+      </div>
       <section className="panel kpis">
         {metrics.map(([label, value], i) => (
           <div key={label}>
@@ -246,9 +376,7 @@ export function Bench({ data, inspect }: { data: Benchmarks; inspect: (run: Benc
         ))}
       </section>
       {runs.length === 0 ? (
-        <div className="panel empty">
-          Run a stress test in Studio or Showcase to compare transcripts here.
-        </div>
+        <div className="panel empty">No saved runs in this suite yet.</div>
       ) : (
         <div className="bench-layout">
           <section className="panel breakdown">

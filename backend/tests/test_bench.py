@@ -1,9 +1,11 @@
 import array
 import base64
+import contextlib
 import io
 import json
 import math
 import re
+import sqlite3
 import subprocess
 import wave
 
@@ -12,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
-from app import audio, catalog, config, limits, metrics, sarvam, script, uploads
+from app import audio, catalog, config, limits, metrics, sarvam, script, store, uploads
 from app.main import app
 
 # Stand-ins: tests never need, print or contain the real values.
@@ -143,6 +145,7 @@ def upstream(monkeypatch, tmp_path) -> FakeSarvam:
     monkeypatch.setattr(config, "ENV_FILE", env_file)
     monkeypatch.delenv("RATE_LIMIT_PER_MINUTE", raising=False)
     monkeypatch.delenv("RATE_LIMIT_PER_HOUR", raising=False)
+    monkeypatch.delenv("GLOBAL_DAILY_LIMIT", raising=False)
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
     monkeypatch.setattr(config, "STATIC_DIR", tmp_path / "static")
     monkeypatch.setattr(config, "FRONTEND_DIST", tmp_path / "dist")
@@ -174,7 +177,7 @@ def body(text="hello there", **extra) -> dict:
         ("the cat sat down", "the dog sat down", 0.25),
         ("the cat sat down", "the cat down", 0.25),
         ("the cat sat down", "the big cat sat down", 0.25),
-        ("one", "a b c d", 1.0),  # capped
+        ("one", "a b c d", 4.0),  # not capped
         ("hello", "", 1.0),
         ("", "", 0.0),
         ("", "hello", 1.0),
@@ -187,7 +190,26 @@ def test_wer(reference, hypothesis, expected):
 def test_cer():
     assert metrics.cer("abcd", "abxd") == 0.25
     assert metrics.cer("abcd", "ab cd") == 0.0  # spacing only costs WER
-    assert metrics.cer("ab", "vwxyz") == 1.0
+    assert metrics.cer("ab", "vwxyz") == 2.5
+
+
+@pytest.mark.parametrize(
+    ("reference", "hypothesis", "raw", "adjusted"),
+    [
+        ("we'll go", "we will go", 1.0, 0.0),
+        ("we will go", "we’ll go", 0.6667, 0.0),
+        ("hit the juke box", "hit the jukebox", 0.5, 0.0),
+        ("hit the jukebox", "hit the juke box", 0.6667, 0.0),
+        ("im sure it's fine", "I'm sure its fine", 0.0, 0.0),
+        ("the neighbour's cat", "the neighbor's cat", 0.3333, 0.3333),
+        ("well were here", "we will we are here", 1.3333, 1.3333),  # ordinary words
+        ("one", "a b c d", 4.0, 4.0),
+        ("", "", 0.0, 0.0),
+    ],
+)
+def test_adjusted_wer(reference, hypothesis, raw, adjusted):
+    assert metrics.wer(reference, hypothesis) == raw
+    assert metrics.adjusted_wer(reference, hypothesis) == adjusted
 
 
 @pytest.mark.parametrize(
@@ -238,13 +260,25 @@ def test_strip_tags_leaves_ordinary_brackets_alone():
         ("<happy> I am happy", "I am happy", []),
         ("<happy> I am happy", "Happy I am happy", ["<happy>"]),
         ("[LONG PAUSE] Hi", "long pause hi", ["[LONG PAUSE]"]),
-        ("[LONG PAUSE] Hi", "a long hi", []),
+        ("[LONG PAUSE] Hi", "a long hi", ["[LONG PAUSE]"]),  # misheard, but in its place
         # Transcripts seen from the live API.
         ("<calm> F", "Less than calm greater than F", ["<calm>"]),
         ("a banana. [GASP] Then", "a banana. G S P. Then", ["[GASP]"]),
         ("a mango. [CHUCKLE] Next", "a mango. Chakle. Next", ["[CHUCKLE]"]),
         # Brackets read out although the tag word itself was not recognised.
-        ("<calm> F", "less than come greater than F", ["less than", "greater than"]),
+        ("<happy> F", "less than hippo greater than F", ["less than", "greater than"]),
+        ("<calm> F", "less than come greater than F", ["<calm>"]),
+        ("<calm> F", "less than greater than F", ["<calm>"]),
+        # Extra words in the place of an unsupported tag are a leak, whatever they are.
+        ("Sit. [GASP] The end", "Sit. H S P, the end", ["[GASP]"]),
+        ("[LAUGH] <calm> Hi", "laugh hi", ["[LAUGH]"]),
+        ("[LAUGH] <calm> Hi", "laugh cough hi", ["[LAUGH]", "<calm>"]),
+        # Extra words elsewhere, misheard words, split words and mere sounds are not.
+        ("<calm> Sit down now", "Sit right down now", []),
+        ("<calm> Welcome back", "Well come back", []),
+        ("<calm> Welcome back", "Welcoming back", []),
+        ("Sit. [GASP] We'll go", "Sit. Ah, we will go", []),
+        ("Hi [LAUGH] there", "Hi so there", []),
         ("<calm> 2 is less than 5", "2 is less than 5", []),
         # The ASR writes a leaked tag in the script of the clip.
         ("<happy> नमस्ते दोस्तों", "हैप्पी नमस्ते दोस्तों", ["<happy>"]),
@@ -256,10 +290,21 @@ def test_strip_tags_leaves_ordinary_brackets_alone():
     ],
 )
 def test_detect_leaked_tags(raw, transcript, leaked):
-    found = metrics.detect_leaked_tags(
-        metrics.extract_tags(raw), metrics.strip_tags(raw), transcript
-    )
-    assert found == leaked
+    assert metrics.detect_leaked_tags(raw, transcript) == leaked
+
+
+PROBE = next(preset for preset in catalog.PRESETS if preset["id"] == "en-leak-probe")
+# Saaras on the live probe run of 25 December 2026, word for word.
+PROBE_TRANSCRIPT = (
+    "Less than calm, greater than welcome back, please take a seat. H S P, the lights went out. "
+    "Chakale, less than surprised, greater than, and then the music started again."
+)
+PROBE_LEAKS = ["<calm>", "[GASP]", "[CHUCKLE]", "<surprised>"]
+
+
+def test_every_tag_of_the_live_probe_is_flagged():
+    assert metrics.detect_leaked_tags(PROBE["text"], PROBE_TRANSCRIPT) == PROBE_LEAKS
+    assert metrics.detect_leaked_tags(PROBE["text"], metrics.strip_tags(PROBE["text"])) == []
 
 
 # --- audio -------------------------------------------------------------------
@@ -391,7 +436,8 @@ def test_stress_test_round_trip(client, upstream):
     assert run["raw_text"] == "<calm> hello there"
     assert run["expected_text"] == "hello there"
     assert run["asr_transcript"] == "less than calm greater than hello their"
-    assert run["wer"] == 1.0
+    assert run["wer"] == run["adjusted_wer"] == 3.0
+    assert run["suite"] == "community"  # the preset ID alone does not make it a probe
     assert run["tag_leak_detected"] is True
     assert run["leaked_tags"] == ["<calm>"]
     assert run["warnings"] == upstream.warnings
@@ -420,14 +466,17 @@ def test_unknown_preset_is_rejected(client):
 
 
 def test_benchmark_summary(client, upstream):
-    empty = client.get("/api/benchmarks").json()
-    assert empty == {
-        "runs": [],
-        "summary": {
-            "total_runs": 0, "avg_wer": 0.0, "avg_cer": 0.0, "tag_leak_rate": 0.0,
-            "avg_tts_latency_ms": 0.0, "by_language": {},
-        },
+    nothing = {
+        "total_runs": 0, "avg_wer": 0.0, "avg_cer": 0.0, "tag_leak_rate": 0.0,
+        "avg_tts_latency_ms": 0.0, "by_language": {},
     }  # fmt: skip
+    assert client.get("/api/benchmarks").json() == {
+        "runs": [],
+        "summary": nothing,
+        "all_summary": nothing,
+        "suite_counts": {"benchmark": 0, "probe": 0, "community": 0},
+        "featured_leak_run": None,
+    }
 
     upstream.transcripts = ["hello there", "happy hello there", "नमस्ते"]
     client.post("/api/stress-test", json=body())
@@ -437,6 +486,7 @@ def test_benchmark_summary(client, upstream):
     data = client.get("/api/benchmarks").json()
     assert [run["language_code"] for run in data["runs"]] == ["hi-IN", "en-IN", "en-IN"]
     summary = data["summary"]
+    assert summary == data["all_summary"]  # no benchmark runs yet
     assert summary["total_runs"] == 3
     assert summary["avg_wer"] == pytest.approx(0.5 / 3, abs=1e-4)
     assert summary["tag_leak_rate"] == pytest.approx(1 / 3, abs=1e-4)
@@ -444,6 +494,64 @@ def test_benchmark_summary(client, upstream):
     assert summary["by_language"]["en-IN"]["avg_wer"] == 0.25
     assert summary["by_language"]["en-IN"]["tag_leak_rate"] == 0.5
     assert summary["by_language"]["hi-IN"]["tag_leak_rate"] == 0.0
+
+
+def test_suites(client, upstream):
+    def run(text="hello there", heard="hello there", **extra) -> dict:
+        upstream.transcripts = [heard]
+        return client.post("/api/stress-test", json=body(text, **extra)).json()
+
+    baseline = run()
+    claimed = run(heard="goodbye", suite="benchmark")
+    clean_probe = run(PROBE["text"], metrics.strip_tags(PROBE["text"]))
+    probe = run(PROBE["text"] + " ", PROBE_TRANSCRIPT, suite="benchmark")
+    run(PROBE["text"], PROBE_TRANSCRIPT)
+    assert [r["suite"] for r in (baseline, claimed, clean_probe, probe)] == [
+        "community", "community", "probe", "probe",
+    ]  # fmt: skip
+    assert probe["leaked_tags"] == PROBE_LEAKS
+
+    store.promote_baseline([baseline["id"]])
+    data = client.get("/api/benchmarks").json()
+    assert data["suite_counts"] == {"benchmark": 1, "probe": 3, "community": 1}
+    assert (data["summary"]["total_runs"], data["summary"]["avg_wer"]) == (1, 0.0)
+    assert data["all_summary"]["total_runs"] == 5 and data["all_summary"]["avg_wer"] > 0
+    assert data["featured_leak_run"] == probe  # the oldest of the two best
+
+    with pytest.raises(ValueError):
+        store.promote_baseline([claimed["id"], "gone"])
+    assert client.get("/api/benchmarks").json()["suite_counts"]["benchmark"] == 1
+
+
+def test_old_database_is_migrated(client):
+    """Runs saved before suites existed, with the leaks that the old detector found."""
+    config.DATA_DIR.mkdir()
+    old = [name for name in store._COLUMNS if name not in ("suite", "adjusted_wer")]
+    saved = [(p["id"], p, p["text"]) for p in catalog.PRESETS if p["category"] == "expressive"]
+    saved.append((None, PROBE, PROBE_TRANSCRIPT))
+    saved.append(("hi-secret", catalog.PRESETS[0], "नमस्ते"))  # a later visitor
+    with contextlib.closing(sqlite3.connect(config.DATA_DIR / "bench.db")) as db, db:
+        db.execute(f"CREATE TABLE runs ({', '.join(old)})")
+        for i, (preset_id, preset, transcript) in enumerate(saved):
+            row = {
+                "id": f"{i:032x}", "created_at": f"2026-12-25T00:00:{i:02}", "preset_id": preset_id,
+                "language_code": preset["language_code"], "speaker": preset["speaker"],
+                "raw_text": preset["text"], "expected_text": metrics.strip_tags(preset["text"]),
+                "asr_transcript": metrics.strip_tags(transcript), "wer": 0.5, "cer": 0.5,
+                "tag_leak_detected": 0, "leaked_tags": "[]", "tts_latency_ms": 1,
+                "asr_latency_ms": 1, "warnings": "[]", "request_id": None,
+            }  # fmt: skip
+            db.execute(f"INSERT INTO runs VALUES ({', '.join('?' * len(old))})", [row[n] for n in old])
+
+    store.save_clip(f"{12:032x}", b"clip")
+    for _ in range(2):  # migrating again changes nothing
+        data = client.get("/api/benchmarks").json()
+        assert data["suite_counts"] == {"benchmark": 11, "probe": 1, "community": 2}
+        assert len(data["summary"]["by_language"]) == 11
+        assert data["summary"]["avg_wer"] == 0.0  # scored again
+        assert data["featured_leak_run"]["leaked_tags"] == PROBE_LEAKS
+        community = {run["preset_id"] for run in data["runs"] if run["suite"] == "community"}
+        assert community == {"hinglish-weekend", "hi-secret"}
 
 
 @pytest.mark.parametrize("clip_id", ["f" * 32, "..%2f..%2fbench", "../bench", "secret"])
@@ -879,6 +987,41 @@ def test_rate_limit_windows():
 
 def test_rate_limit_defaults():
     assert config.rate_limits() == (20, 60)
+    assert config.global_daily_limit() == 250
+
+
+def test_global_daily_limit(client, upstream):
+    with config.ENV_FILE.open("a") as file:
+        file.write("GLOBAL_DAILY_LIMIT=2\n")
+    origin = {"Origin": "https://bulbul.neekhar.dev"}
+    assert client.post("/api/synthesize", json=body()).status_code == 200
+    assert client.post("/api/translate", json=translate_body()).status_code == 200
+    calls = len(upstream.requests)
+    limits.reset()  # as after a restart: the daily count is kept
+    for path in [*sorted(limits.PAID_PATHS), "/api/analyze-run/x"]:
+        response = client.post(path, json=body(), headers=origin)
+        assert response.status_code == 429, path
+        assert "saved runs" in response.json()["detail"]
+        assert "demo mode" in response.json()["detail"]
+        assert 0 < int(response.headers["retry-after"]) <= 86400
+        assert response.headers["access-control-allow-origin"] == origin["Origin"]
+    assert len(upstream.requests) == calls
+    assert client.get("/api/benchmarks").status_code == 200
+
+
+def test_daily_count():
+    assert [store.count_paid_call("2026-12-25", 2) for _ in range(3)] == [True, True, False]
+    assert store.count_paid_call("2026-12-26", 2)  # a new day
+
+
+def test_blocked_visitors_do_not_use_up_the_daily_limit():
+    set_limits(1, 0)
+    with config.ENV_FILE.open("a") as file:
+        file.write("GLOBAL_DAILY_LIMIT=2\n")
+    assert limits.refusal("a") is None
+    assert all("Too many requests" in limits.refusal("a")[0] for _ in range(5))
+    assert limits.refusal("b") is None
+    assert "shared budget" in limits.refusal("c")[0]
 
 
 def test_client_ip():

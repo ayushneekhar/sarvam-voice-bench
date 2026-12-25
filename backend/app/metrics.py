@@ -2,8 +2,11 @@
 
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from difflib import SequenceMatcher
+from functools import lru_cache
+
+from .catalog import EMOTION_TAGS, SOUND_TAGS
 
 # `<happy>`, `</happy>`, `[LAUGH]`. A tag starts with a letter, so "x < 5" and "[1]" survive.
 TAG_RE = re.compile(r"<\s*/?\s*[^\W\d_][^<>\n]{0,39}>|\[\s*[^\W\d_][^\[\]\n]{0,39}\]")
@@ -50,8 +53,8 @@ def edit_distance(a: Sequence, b: Sequence) -> int:
 def _error_rate(reference: Sequence, hypothesis: Sequence) -> float:
     if not reference:
         return 1.0 if hypothesis else 0.0
-    # Insertions can push the raw ratio past 1; the API contract is 0.0-1.0.
-    return round(min(1.0, edit_distance(reference, hypothesis) / len(reference)), 4)
+    # Not capped: extra words, such as leaked tags, can push the rate past 1.0 (100%).
+    return round(edit_distance(reference, hypothesis) / len(reference), 4)
 
 
 def wer(reference: str, hypothesis: str) -> float:
@@ -63,6 +66,81 @@ def cer(reference: str, hypothesis: str) -> float:
     return _error_rate(
         normalize(reference).replace(" ", ""), normalize(hypothesis).replace(" ", "")
     )
+
+
+# --- adjusted WER ------------------------------------------------------------
+
+# Forms with one reading only. "he'd" (had, would) and "neighbour's" (is, possessive)
+# are left alone, and so are "well" and "were", which are words without the apostrophe.
+_CONTRACTIONS = [
+    (re.compile(pattern), expansion)
+    for pattern, expansion in (
+        (r"\b(?:won't|wont)\b", "will not"),
+        (r"\b(?:can't|cant|cannot)\b", "can not"),
+        (r"\blet's\b", "let us"),
+        (r"\b(do|does|did|is|are|was|were|has|have|had|could|would|should)n'?t\b", r"\1 not"),
+        (r"\b(i)'?m\b", r"\1 am"),
+        (r"\b(\w+)'ll\b", r"\1 will"),
+        (r"\b(\w+)'re\b", r"\1 are"),
+        (r"\b(\w+)'ve\b", r"\1 have"),
+        (r"\b(it|he|she|that|what|there|here)'s\b", r"\1 is"),
+    )
+]
+
+
+def _adjusted_tokens(text: str) -> list[str]:
+    text = text.casefold().replace("’", "'")
+    for pattern, expansion in _CONTRACTIONS:
+        text = pattern.sub(expansion, text)
+    return normalize(text).split()
+
+
+def _align(
+    reference: list[str], hypothesis: list[str], cost: Callable[[str, str], float]
+) -> tuple[float, list[tuple[int, str]]]:
+    """Cheapest alignment in which up to three words may join into one, or one may split.
+
+    Returns its cost, and each inserted word with the number of reference words before it.
+    """
+    rows, columns = len(reference) + 1, len(hypothesis) + 1
+    best = [[0.0] * columns for _ in range(rows)]
+    steps = [[(0, 0)] * columns for _ in range(rows)]
+    for i in range(rows):
+        for j in range(columns):
+            options = []
+            if i and j:
+                options.append((best[i - 1][j - 1] + cost(reference[i - 1], hypothesis[j - 1]), (1, 1)))
+            if i:
+                options.append((best[i - 1][j] + 1, (1, 0)))
+            if j:
+                options.append((best[i][j - 1] + 1, (0, 1)))
+            for di, dj in ((1, 2), (1, 3), (2, 1), (3, 1)):
+                if i >= di and j >= dj:
+                    joined = "".join(reference[i - di : i]), "".join(hypothesis[j - dj : j])
+                    if joined[0][0] == joined[1][0] and (price := cost(*joined)) <= 0.25:
+                        options.append((best[i - di][j - dj] + price, (di, dj)))
+            if options:
+                best[i][j], steps[i][j] = min(options, key=lambda option: option[0])
+
+    inserted = []
+    i, j = rows - 1, columns - 1
+    while i or j:
+        di, dj = steps[i][j]
+        if di == 0:
+            inserted.append((i, hypothesis[j - 1]))
+        i, j = i - di, j - dj
+    return best[-1][-1], inserted[::-1]
+
+
+def adjusted_wer(reference: str, hypothesis: str) -> float:
+    """WER without the differences that sound the same: "we'll" against "we will", and
+    "juke box" against "jukebox". Never above the raw WER."""
+    raw = wer(reference, hypothesis)
+    expected, heard = _adjusted_tokens(reference), _adjusted_tokens(hypothesis)
+    if not raw or not expected:
+        return raw
+    errors, _ = _align(expected, heard, lambda a, b: float(a != b))
+    return min(raw, round(errors / len(expected), 4))
 
 
 # --- tag leaks ---------------------------------------------------------------
@@ -181,20 +259,94 @@ def _count(tokens: list[str], tag_words: list[str]) -> int:
     return hits
 
 
-def detect_leaked_tags(tags: list[str], expected_text: str, transcript: str) -> list[str]:
-    """Tags that were read aloud instead of performed.
+_SUPPORTED = {normalize(tag) for tag in EMOTION_TAGS + SOUND_TAGS}
+# Sounds rather than words: an unsupported [GASP] heard as "ah" was not read out loud.
+_INTERJECTIONS = {"a", "ah", "ha", "haha", "hahaha", "hm", "huh", "m", "o", "oh", "uh", "um"}
 
-    A tag counts only if its words occur more often in the transcript than in the
-    expected text, so a script that really says "happy" is not flagged. Angle
-    brackets can be read out too, as "less than ... greater than".
+
+@lru_cache(maxsize=4096)
+def _difference(a: str, b: str) -> float:
+    """0 for the same word, up to 1 for unrelated ones."""
+    if a == b:
+        return 0.0
+    # Bounds the ratio from above, so clearly different words skip the slow comparison.
+    if 2 * min(len(a), len(b)) / (len(a) + len(b)) < 0.5:
+        return 1.0
+    ratio = SequenceMatcher(None, a, b, autojunk=False).ratio()
+    return 1 - ratio if ratio >= 0.5 else 1.0
+
+
+def _take(tokens: list[str], words: list[str]) -> bool:
+    """Remove the first occurrence of `words` from `tokens`."""
+    for i in range(len(tokens) - len(words) + 1):
+        if _count(tokens[i : i + len(words)], words):
+            del tokens[i : i + len(words)]
+            return True
+    return False
+
+
+def _leaked_by_position(raw_text: str, transcript: str) -> set[str]:
+    """Unsupported tags with extra words in the transcript exactly where the tag stood.
+
+    This finds tags that the ASR garbled beyond recognition, such as "H S P" for [GASP].
     """
-    expected = _join_spelled_letters(normalize(expected_text).split())
+    expected: list[str] = []
+    slots: dict[int, list[str]] = {}  # tags by the number of spoken words before them
+    end = 0
+    for match in TAG_RE.finditer(raw_text):
+        expected += _adjusted_tokens(raw_text[end : match.start()])
+        slots.setdefault(len(expected), []).append(match.group())
+        end = match.end()
+    expected += _adjusted_tokens(raw_text[end:])
+    if all(normalize(tag) in _SUPPORTED for tags in slots.values() for tag in tags):
+        return set()
+
+    _, inserted = _align(expected, _adjusted_tokens(transcript), _difference)
+    leaked = set()
+    for slot, tags in slots.items():
+        extra = _join_spelled_letters([word for position, word in inserted if position == slot])
+        # Recognisable tags claim their words first. What is left belongs to the others.
+        unclaimed = [tag for tag in tags if not _take(extra, normalize(tag).split())]
+        leaked.update(tag for tag in tags if tag not in unclaimed)
+        brackets = 0
+        while _take(extra, ["less", "than"]):
+            brackets += 1
+        while _take(extra, ["greater", "than"]):
+            pass
+        brackets -= sum(tag.startswith("<") for tag in tags if tag not in unclaimed)
+        extra = [word for word in extra if _phonetic(word) not in _INTERJECTIONS]
+        for tag in unclaimed:
+            if normalize(tag) in _SUPPORTED:
+                continue
+            if extra:
+                extra.pop(0)
+            elif tag.startswith("<") and brackets > 0:
+                brackets -= 1
+            else:
+                continue
+            leaked.add(tag)
+    return {tag for tag in leaked if normalize(tag) not in _SUPPORTED}
+
+
+def detect_leaked_tags(raw_text: str, transcript: str) -> list[str]:
+    """Tags of a script that were read aloud instead of performed, in script order.
+
+    Any tag counts if its words occur more often in the transcript than in the script,
+    so a script that really says "happy" is not flagged. The voice reads unsupported tags
+    out loud, so for those any extra words in the tag's place count as well.
+    Angle brackets can be read out too, as "less than ... greater than".
+    """
+    tags = extract_tags(raw_text)
+    expected = _join_spelled_letters(normalize(strip_tags(raw_text)).split())
     heard = _join_spelled_letters(normalize(transcript).split())
 
     def leaked(words: list[str]) -> bool:
         return _count(heard, words) > _count(expected, words)
 
-    result = [tag for tag in dict.fromkeys(tags) if (w := normalize(tag).split()) and leaked(w)]
+    by_position = _leaked_by_position(raw_text, transcript)
+    result = [
+        tag for tag in dict.fromkeys(tags) if tag in by_position or leaked(normalize(tag).split())
+    ]
     if any(tag.startswith("<") for tag in tags) and not any(t.startswith("<") for t in result):
         result += [phrase for phrase in ("less than", "greater than") if leaked(phrase.split())]
     return result

@@ -191,6 +191,17 @@ PRESETS = [
     },
 ]
 PRESET_IDS = {preset["id"] for preset in PRESETS}
+PROBE_TEXTS = {preset["text"] for preset in PRESETS if preset["category"] == "tag_leak_probe"}
+
+
+def sweep_presets() -> list[dict]:
+    """The controlled baseline: the first expressive preset of every language."""
+    first: dict[str, dict] = {}
+    for preset in PRESETS:
+        if preset["category"] == "expressive":
+            first.setdefault(preset["language_code"], preset)
+    return [first[language["code"]] for language in LANGUAGES]
+
 
 CATALOG = {
     "languages": LANGUAGES,

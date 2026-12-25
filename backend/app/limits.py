@@ -1,18 +1,20 @@
-"""Per-IP rate limits and body size limits for the endpoints that cost money.
+"""Rate limits, a daily cap and body size limits for the endpoints that cost money.
 
-Counts live in memory, so run a single worker process.
+Per-IP counts live in memory, so run a single worker process. The daily count is in the
+database, so a restart does not hand out a new budget. Both count requests, not credits.
 """
 
 import ipaddress
 import math
 import time
 from collections import deque
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
 
-from . import config
+from . import config, store
 
 PAID_PATHS = {
     "/api/synthesize", "/api/stress-test", "/api/translate", "/api/direct-script",
@@ -62,6 +64,24 @@ def retry_after(ip: str, now: float) -> int:
     return 0
 
 
+def refusal(ip: str) -> tuple[str, int] | None:
+    """Why a paid call may not go ahead and the seconds to wait, or None once it is counted."""
+    wait = retry_after(ip, time.monotonic())
+    if wait:
+        unit = f"{wait} seconds" if wait <= 90 else f"{math.ceil(wait / 60)} minutes"
+        return f"Too many requests. Try again in {unit}.", wait
+    now = datetime.now(UTC)
+    limit = config.global_daily_limit()
+    if limit and not store.count_paid_call(now.date().isoformat(), limit):
+        seconds_today = now.hour * 3600 + now.minute * 60 + now.second
+        return (
+            "Today's shared budget for live Sarvam calls is used up. You can still explore the "
+            "saved runs and their audio, and demo mode. Live calls return at 00:00 UTC.",
+            86400 - seconds_today,
+        )
+    return None
+
+
 class PaidEndpointGuard:
     def __init__(self, app):
         self.app = app
@@ -72,13 +92,10 @@ class PaidEndpointGuard:
 
         path = scope["path"]
         if path in PAID_PATHS or path.startswith(PAID_PREFIX):
-            wait = retry_after(client_ip(scope), time.monotonic())
-            if wait:
-                unit = f"{wait} seconds" if wait <= 90 else f"{math.ceil(wait / 60)} minutes"
+            if refused := refusal(client_ip(scope)):
+                detail, wait = refused
                 response = JSONResponse(
-                    {"detail": f"Too many requests. Try again in {unit}."},
-                    status_code=429,
-                    headers={"Retry-After": str(wait)},
+                    {"detail": detail}, status_code=429, headers={"Retry-After": str(wait)}
                 )
                 return await response(scope, receive, send)
 

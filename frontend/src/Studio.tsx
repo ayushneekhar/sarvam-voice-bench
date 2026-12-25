@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AudioLines,
   ChevronDown,
@@ -95,6 +95,25 @@ export function Select({
 export type Action = 'synthesize' | 'stress-test'
 export type Execute = (action: Action, script: Script) => void
 
+function MobileFold({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const wide = matchMedia('(min-width: 640px)')
+    const sync = () => {
+      ref.current!.open = wide.matches
+    }
+    sync()
+    wide.addEventListener('change', sync)
+    return () => wide.removeEventListener('change', sync)
+  }, [])
+  return (
+    <details ref={ref} className="mobile-fold">
+      <summary>{label}</summary>
+      {children}
+    </details>
+  )
+}
+
 export function Studio({
   catalog,
   script,
@@ -108,7 +127,7 @@ export function Studio({
   script: Script
   change: (script: Script) => void
   execute: Execute
-  clip: Clip
+  clip?: Clip & { input?: Script }
   live: boolean
   pending?: Action | 'connecting'
 }) {
@@ -164,13 +183,15 @@ export function Studio({
               </button>
             </div>
           </div>
-          <ScriptTools
-            catalog={catalog}
-            script={script}
-            change={change}
-            live={live}
-            blocked={!!pending}
-          />
+          <MobileFold label="Sarvam AI Tools">
+            <ScriptTools
+              catalog={catalog}
+              script={script}
+              change={change}
+              live={live}
+              blocked={!!pending}
+            />
+          </MobileFold>
           <div className="editor">
             <div className="script">
               <div ref={mirror} aria-hidden="true">
@@ -225,10 +246,12 @@ export function Studio({
               </code>
             </div>
           </div>
-          <div className="tag-tray">
-            <TagRow tags={catalog.emotion_tags} insert={insert} />
-            <TagRow tags={catalog.sound_tags} insert={insert} sound />
-          </div>
+          <MobileFold label="Emotions & sounds">
+            <div className="tag-tray">
+              <TagRow tags={catalog.emotion_tags} insert={insert} />
+              <TagRow tags={catalog.sound_tags} insert={insert} sound />
+            </div>
+          </MobileFold>
         </section>
         <section className="panel settings">
           <h2>
@@ -288,10 +311,29 @@ export function Studio({
                 </>
               )}
             </button>
+            {live && (
+              <small className="muted">
+                Stress-test runs are saved to the public bench history.
+              </small>
+            )}
           </div>
         </section>
       </div>
-      <Player key={clip.id} clip={clip} />
+      <div id="studio-output">
+        {clip?.input &&
+          (clip.input.text !== text ||
+            clip.input.language_code !== language_code ||
+            clip.input.speaker !== speaker) && (
+            <p role="status" className="amber mb-3">
+              Script changed — re-synthesize to update
+            </p>
+          )}
+        {clip ? (
+          <Player key={clip.id} clip={clip} />
+        ) : (
+          <p className="panel p-5 muted">Click Synthesize or Hear a real tag leak</p>
+        )}
+      </div>
     </>
   )
 }

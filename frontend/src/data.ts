@@ -36,6 +36,8 @@ export interface Synthesis extends Omit<Clip, 'src'> {
 export interface BenchmarkRun extends Omit<Script, 'text'> {
   id: string
   created_at: string
+  suite?: 'benchmark' | 'probe' | 'community'
+  adjusted_wer?: number
   raw_text: string
   expected_text: string
   asr_transcript: string
@@ -50,6 +52,9 @@ export interface BenchmarkRun extends Omit<Script, 'text'> {
   audio_url: string | null
 }
 export interface Benchmarks {
+  featured_leak_run?: BenchmarkRun | null
+  suite_counts?: Record<NonNullable<BenchmarkRun['suite']>, number>
+  all_summary?: Benchmarks['summary']
   runs: BenchmarkRun[]
   summary: {
     total_runs: number
@@ -105,7 +110,12 @@ const langs: Record<string, string> = {
   od: 'Odia',
 }
 export const languageName = (code: string) => langs[code.split('-')[0]] ?? code
-export const titleCase = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
+export const titleCase = (name: string) =>
+  name
+    .split('_')
+    .filter((part, i) => i !== 1 || !langs[part])
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' · ')
 export const example =
   "<happy> Guess what? We finally got the tickets to Mumbai!\n[LAUGH] I still can't believe it.\n<whisper> Don't tell Amma. It's a surprise."
 
@@ -177,7 +187,10 @@ interface CatalogResponse {
 
 export async function catalog(): Promise<Catalog> {
   const data = await api<CatalogResponse>('catalog')
-  const voices = data.voices.map((v) => ({ value: v.id, label: v.label || v.name }))
+  const voices = data.voices.map((v) => ({
+    value: v.id,
+    label: titleCase(v.label || v.name || v.id),
+  }))
   const languages = data.languages.map((l) => ({
     value: l.code,
     label: l.name,
@@ -205,7 +218,13 @@ export async function catalog(): Promise<Catalog> {
       presets.push({ ...sample, speaker: lang.defaultSpeaker || voices[0].value, preset_id: null })
     }
   }
-  return { voices, languages, emotion_tags: data.emotion_tags, sound_tags: data.sound_tags, presets }
+  return {
+    voices,
+    languages,
+    emotion_tags: data.emotion_tags,
+    sound_tags: data.sound_tags,
+    presets,
+  }
 }
 
 export class ApiError extends Error {
@@ -245,7 +264,7 @@ export const sampleClip: Clip = {
   id: 'sample',
   request_id: 'demo_8b7af241',
   src: '/sample.mp3',
-  latency_ms: 348,
+  latency_ms: 0,
   warnings: [],
   demo: true,
 }
@@ -253,7 +272,7 @@ export function clipFor(run: BenchmarkRun, demo: boolean): Clip {
   return {
     id: run.id,
     request_id: run.request_id,
-    src: run.audio_url || '',
+    src: run.audio_url || (demo ? '' : '/api/clips/' + encodeURIComponent(run.id) + '.wav'),
     latency_ms: run.tts_latency_ms,
     warnings: run.warnings,
     demo,
@@ -261,7 +280,8 @@ export function clipFor(run: BenchmarkRun, demo: boolean): Clip {
 }
 
 export function summarize(runs: BenchmarkRun[]): Benchmarks {
-  const average = (values: number[]) => values.reduce((total, n) => total + n, 0) / (values.length || 1)
+  const average = (values: number[]) =>
+    values.reduce((total, n) => total + n, 0) / (values.length || 1)
   const groups = Object.groupBy(runs, (run) => run.language_code)
   return {
     runs,

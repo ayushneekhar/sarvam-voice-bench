@@ -629,8 +629,8 @@ kbd {
   color: #93949e;
   font: 10px var(--font-mono);
   padding-top: 9px;
-  background: repeating-linear-gradient(to right, #38393e 0 1px, transparent 1px 1%) top left/100% 5px
-    no-repeat;
+  background: repeating-linear-gradient(to right, #38393e 0 1px, transparent 1px 1%) top left/100%
+    5px no-repeat;
 }
 .controls {
   padding: 8px 25px 13px;
@@ -1267,5 +1267,82 @@ td:last-child {
   }
   .highlighted {
     color: CanvasText;
+  }
+}
+
+.findings {
+  padding: 24px;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.findings h2:not(:first-child) {
+  margin-top: 12px;
+}
+.findings p {
+  color: #c1c1c8;
+  max-width: 74ch;
+}
+.mobile-fold summary {
+  display: none;
+}
+#studio-output {
+  scroll-margin-top: 16px;
+}
+.page-title {
+  flex-wrap: wrap;
+  row-gap: 14px;
+}
+@media (max-width: 880px) {
+  nav svg {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .mobile-fold summary {
+    display: list-item;
+    color: var(--gold);
+    cursor: pointer;
+    padding-block: 5px;
+  }
+  .mobile-fold[open] summary {
+    margin-bottom: 8px;
+  }
+  .page-title {
+    margin: 14px 0;
+  }
+  .page-title .browse {
+    display: none;
+  }
+  .composer,
+  .settings {
+    padding: 12px;
+    gap: 8px;
+  }
+  .studio-grid {
+    gap: 10px;
+  }
+  .script {
+    min-height: 120px;
+  }
+  .cue-list,
+  .settings h2 {
+    display: none;
+  }
+  .settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .field,
+  .field > span {
+    min-width: 0;
+  }
+  .actions {
+    gap: 8px;
+  }
+  nav button {
+    font-size: clamp(11px, 3.3vw, 13px);
+  }
+  .history .badge {
+    white-space: normal;
   }
 }

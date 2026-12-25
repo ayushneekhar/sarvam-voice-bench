@@ -25,6 +25,7 @@ export function simulate(script: Script, index = -1): BenchmarkRun {
   const id = 'demo_' + (index < 0 ? Date.now().toString(36) : '8b7af24' + index)
   return {
     ...script,
+    suite: index < 0 ? 'community' : leaked ? 'probe' : 'benchmark',
     id,
     request_id: id,
     created_at: new Date(Date.now() - (index + 1) * 185000).toISOString(),
@@ -35,7 +36,7 @@ export function simulate(script: Script, index = -1): BenchmarkRun {
     cer: compare([...expected], [...transcript]).rate,
     leaked_tags: leaked ? ['[SIGH]'] : [],
     tag_leak_detected: leaked,
-    tts_latency_ms: 348 + (index + 1) * 23,
+    tts_latency_ms: 350 + (index + 1) * 23,
     asr_latency_ms: 210 + index * 13,
     warnings: leaked ? ['The sound tag may have been spoken.'] : [],
     audio_url: script.text === example ? sampleClip.src : null,

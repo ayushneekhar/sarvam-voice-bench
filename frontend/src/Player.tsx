@@ -15,21 +15,35 @@ import {
 } from 'lucide-react'
 import type { Clip } from './data'
 
-export function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({
+  value,
+  label,
+  visible,
+}: {
+  value: string
+  label: string
+  visible?: boolean
+}) {
   const [state, setState] = useState('')
   async function copy() {
     try {
       await navigator.clipboard.writeText(value)
       setState('Copied')
     } catch {
-      setState('Select to copy')
+      setState('Copy failed')
+      if (visible) window.prompt('Copy bug report', value)
     }
     setTimeout(() => setState(''), 2000)
   }
   return (
-    <button className="quiet" onClick={copy} title={label + ' · ' + value} aria-label={label}>
+    <button
+      className={visible ? 'secondary compact' : 'quiet'}
+      onClick={copy}
+      title={label}
+      aria-label={label}
+    >
       {state === 'Copied' ? <Check className="mint" /> : <Copy />}
-      {state && <span role="status">{state}</span>}
+      {state ? <span role="status">{state}</span> : visible && label}
     </button>
   )
 }
@@ -50,7 +64,8 @@ export function Inspector({ clip }: { clip: Clip }) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <TriangleAlert /> {clip.warnings.length} {clip.warnings.length === 1 ? 'warning' : 'warnings'}{' '}
+        <TriangleAlert /> {clip.warnings.length}{' '}
+        {clip.warnings.length === 1 ? 'warning' : 'warnings'}{' '}
         <ChevronDown className={open ? 'rotate-180' : ''} />
       </button>
       {open && (
@@ -128,10 +143,12 @@ function Waveform({ src, progress }: { src: string; progress: number }) {
 }
 
 function time(s: number) {
-  return [Math.floor(s / 60), Math.floor(s % 60)].map((val) => String(val).padStart(2, '0')).join(':')
+  return [Math.floor(s / 60), Math.floor(s % 60)]
+    .map((val) => String(val).padStart(2, '0'))
+    .join(':')
 }
 
-export function Player({ clip }: { clip: Clip }) {
+export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
   const ref = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [elapsed, setElapsed] = useState(0)
@@ -162,13 +179,16 @@ export function Player({ clip }: { clip: Clip }) {
     <section className="panel player" aria-label="Audio output">
       <div className="flex items-center justify-between player-head">
         <h2>
-          <AudioLines /> Audio output {clip.demo && clip.src && <span className="label">Demo clip</span>}
+          <AudioLines /> Audio output{' '}
+          {clip.demo && clip.src && <span className="label">Demo clip</span>}
         </h2>
         <div className="flex items-center gap-4">
-          <span className="badge" title="Synthesis latency">
-            <Timer />
-            {Math.round(clip.latency_ms)} ms
-          </span>
+          {!clip.demo && (
+            <span className="badge" title="Synthesis latency">
+              <Timer />
+              {Math.round(clip.latency_ms)} ms
+            </span>
+          )}
           {clip.src && (
             <a
               className="quiet"
@@ -191,6 +211,7 @@ export function Player({ clip }: { clip: Clip }) {
           <audio
             ref={ref}
             src={clip.src}
+            autoPlay={autoPlay}
             preload="metadata"
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
@@ -209,7 +230,11 @@ export function Player({ clip }: { clip: Clip }) {
                 else ref.current!.play().catch(() => setError(true))
               }}
             >
-              {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" className="ml-0.5" />}
+              {playing ? (
+                <Pause fill="currentColor" />
+              ) : (
+                <Play fill="currentColor" className="ml-0.5" />
+              )}
             </button>
             <div className="timeline">
               <div className="wave">

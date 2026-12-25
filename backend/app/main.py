@@ -4,7 +4,7 @@ import asyncio
 import base64
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -87,7 +87,8 @@ class BenchmarkRun(BaseModel):
     raw_text: str
     expected_text: str
     asr_transcript: str
-    wer: float
+    wer: float  # can exceed 1.0 when the transcript has extra words
+    adjusted_wer: float  # without contraction and compound spelling differences
     cer: float
     tag_leak_detected: bool
     leaked_tags: list[str]
@@ -95,6 +96,7 @@ class BenchmarkRun(BaseModel):
     asr_latency_ms: int
     warnings: list[str]
     request_id: str | None
+    suite: Literal["benchmark", "probe", "community"]
     audio_url: str
 
 
@@ -112,7 +114,10 @@ class Summary(Aggregate):
 
 class Benchmarks(BaseModel):
     runs: list[BenchmarkRun]
-    summary: Summary
+    summary: Summary  # the benchmark suite, or every run while that suite is empty
+    all_summary: Summary
+    suite_counts: dict[str, int]
+    featured_leak_run: BenchmarkRun | None
 
 
 class TranslateRequest(BaseModel):
@@ -218,7 +223,6 @@ async def stress_test(body: StressTestRequest) -> BenchmarkRun:
     store.save_clip(run_id, speech.audio)
     heard = await sarvam.transcribe(speech.audio, expected, body.language_code, settings)
 
-    leaked = metrics.detect_leaked_tags(metrics.extract_tags(body.text), expected, heard.text)
     run = BenchmarkRun(
         id=run_id,
         created_at=datetime.now(UTC).isoformat(),
@@ -228,14 +232,12 @@ async def stress_test(body: StressTestRequest) -> BenchmarkRun:
         raw_text=body.text,
         expected_text=expected,
         asr_transcript=heard.text,
-        wer=metrics.wer(expected, heard.text),
-        cer=metrics.cer(expected, heard.text),
-        tag_leak_detected=bool(leaked),
-        leaked_tags=leaked,
+        **store.score(body.text, heard.text),
         tts_latency_ms=speech.latency_ms,
         asr_latency_ms=heard.latency_ms,
         warnings=speech.warnings,
         request_id=speech.request_id,
+        suite=store.suite_of(body.text),  # decided here, never by the request
         audio_url=f"/api/clips/{run_id}.wav",
     )
     store.save_run(run.model_dump())
@@ -321,7 +323,7 @@ async def extract_document(file: Annotated[UploadFile, File()]) -> DocumentRespo
 @app.get("/api/benchmarks")
 def benchmarks() -> Benchmarks:
     runs = store.list_runs()
-    return Benchmarks(runs=runs, summary=store.summarize(runs))
+    return Benchmarks(runs=runs, **store.overview(runs))
 
 
 @app.get("/api/clips/{clip_id}.wav")
@@ -335,6 +337,14 @@ def clip(clip_id: str) -> FileResponse:
 @app.api_route("/demo.mp4", methods=["GET", "HEAD"], include_in_schema=False)
 def demo_video() -> FileResponse:
     path = config.STATIC_DIR / "demo.mp4"
+    if not path.is_file():
+        raise HTTPException(404, "Not found")
+    return FileResponse(path, media_type="video/mp4")
+
+
+@app.api_route("/demo-v2.mp4", methods=["GET", "HEAD"], include_in_schema=False)
+def demo_video_v2() -> FileResponse:
+    path = config.STATIC_DIR / "demo-v2.mp4"
     if not path.is_file():
         raise HTTPException(404, "Not found")
     return FileResponse(path, media_type="video/mp4")

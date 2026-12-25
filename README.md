@@ -1,16 +1,18 @@
-# Sarvam Voice Lab
+# Catch what your voice model says by mistake.
 
-An expressive Indian voice studio and a speech round-trip stress bench on six Sarvam AI products, built for the **Sarvam Year-End Hackathon** (Dec 25–30).
+[Open Sarvam Voice Lab](https://bulbul.neekhar.dev) · [Watch the demo](https://bulbul.neekhar.dev/demo-v2.mp4)
 
-**Live demo: https://bulbul.neekhar.dev**
+Test six Sarvam products across 11 Indian languages. Choose **Hear a real tag leak** in Studio to replay the saved Bulbul clip and inspect its Saaras transcript for free.
 
-Get a script from a prompt, a recording or a document, translate it into any of 11 languages with its emotion tags intact, and hear it performed. Then send the audio back through speech recognition to measure what survived: word error rate, character error rate, and whether any tag was read out loud instead of performed.
+## Top 3 Beta Tester Findings
 
-```text
-<excited> यार, weekend का plan final हो गया! [LAUGH]
-<angry> लेकिन तुमने phone क्यों नहीं उठाया?
-<happy> चलो, अब जल्दी से cab book करो।
-```
+1. **Unsupported tags leaked with zero API warnings.** In a probe with `<calm>`, `<surprised>`, `[GASP]` and `[CHUCKLE]`, Saaras transcribed “less than calm, greater than”. The detector flagged both angle-bracket cues. Word error rate (WER) reached **87.5%**.
+2. **Six languages scored 0% WER.** The 11-language baseline averaged **3.3% WER** with no detected tag leaks. Each language had one short script.
+3. **Hinglish can sound right and score poorly.** A word written in Latin script and transcribed in Devanagari counts as a substitution. Check the audio and compare Saaras with Dictate, which edits speech into finished text.
+
+[Read the detailed findings](FINDINGS.md)
+
+Open a run and choose **Copy bug report** for a Markdown report with the clip, request ID, transcript and metrics. **Diagnose with Sarvam 105B** suggests a rewrite. **Apply fix & retest** runs it in the same voice and compares WER and leak counts. Live tests and retests use credits and save scripts, transcripts and audio to public history. Keep sensitive text out of tests.
 
 ## Six Sarvam products
 
@@ -22,17 +24,6 @@ Get a script from a prompt, a recording or a document, translate it into any of 
 | **Sarvam 105B** | *AI Script Director* writes or improves a tagged script. *Diagnose* explains why a run drifted or leaked tags and suggests a rewrite | `POST /api/direct-script`, `POST /api/analyze-run/{id}` |
 | **Dictate** | Turns a voice recording into clean, punctuated script text. The bench can compare it with Saaras on the same clip | `POST /api/dictate` |
 | **Document AI** | Reads the text of a PDF or image into the editor, split into parts that fit | `POST /api/extract-document` |
-
-## Languages
-
-Hindi, English (India), Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, Marathi, Punjabi and Odia, plus code-mixed Hinglish.
-
-## Features
-
-- **Expressive Studio.** A script editor with live tag highlighting and one-click insertion of emotions (`<happy>`, `<sad>`, `<angry>`, `<excited>`, `<whisper>`, `<fear>`, `<shout>`) and sounds (`[LAUGH]`, `[SIGH]`, `[COUGH]`, `[CRY]`, `[GIGGLE]`). Every script tool sits above the editor, and its result can be undone.
-- **WER & Tag-Leak Stress Bench.** Each run synthesizes the tagged script, transcribes the audio with Saaras, and scores the transcript against the script with the tags removed. A tag leak is a tag word the ASR heard that the script doesn't contain, for example "calm" in the transcript of `<calm> Welcome back`. Every run is saved with its clip, and the bench shows per-language averages and a word-level diff.
-- **Multilingual Showcase.** Ready-made scripts for all 11 languages and a probe script of unsupported tags for leak testing.
-- **Demo mode.** Without a backend or API key, the frontend runs on a bundled clip and sample results, so the UI can be explored offline.
 
 ## 11-language benchmark
 
@@ -56,6 +47,40 @@ One live round trip per language on 25 December 2026, using the showcase preset 
 These are single runs of short scripts (10 to 20 words), so one word moves WER by 5 to 10 points. The remaining errors are mostly spelling variants of the same speech, such as "neighbour" and "neighbor" or ਸਤ and ਸਤਿ. Latency was measured from one machine in India.
 
 Repeat the sweep against a running backend with `cd backend && .venv/bin/python scripts/sweep.py`. It uses paid API credits.
+
+## Quick Start
+
+Use Node 20.19+ and Python 3.12+. For a simulated demo, skip the backend and run only the frontend. For live speech, configure your Sarvam credentials locally.
+
+```bash
+git clone https://github.com/ayushneekhar/sarvam-voice-bench.git
+cd sarvam-voice-bench
+cp .env.example .env.local   # fill in the server settings locally
+```
+
+Backend:
+
+```bash
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8787
+```
+
+Frontend, in a second terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev   # http://localhost:5173, proxies /api to the backend
+```
+
+Tests:
+
+```bash
+cd backend && .venv/bin/pytest
+cd ../frontend && npm run typecheck && npm run build
+```
 
 ## Architecture
 
@@ -93,40 +118,6 @@ Besides the endpoints above there are `GET /api/health`, `GET /api/catalog`, `GE
 **Secrets.** The API key and the TTS model ID stay on the server. They are read from the gitignored `.env.local`, and upstream text is scrubbed of both before it is logged, stored or returned. A test scans every committable file to keep them out of the repo.
 
 **Uploads.** Recordings and documents go to Sarvam for processing and are not stored by this app. Synthesized clips and stress-test runs are stored, and every visitor can see the runs.
-
-## Quick start
-
-Requirements: Python 3.12+, Node 20.19+, and a Sarvam API key.
-
-```bash
-git clone https://github.com/ayushneekhar/sarvam-voice-bench.git
-cd sarvam-voice-bench
-cp .env.example .env.local   # then add your SARVAM_API_KEY and SARVAM_TTS_MODEL
-```
-
-Backend:
-
-```bash
-cd backend
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8787
-```
-
-Frontend, in a second terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev   # http://localhost:5173, proxies /api to the backend
-```
-
-Tests:
-
-```bash
-cd backend && .venv/bin/pytest
-cd frontend && npm run typecheck
-```
 
 ## Deployment
 
