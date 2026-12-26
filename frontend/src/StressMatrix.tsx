@@ -155,7 +155,7 @@ export function StressMatrix() {
               title={'Bulbul · ' + suite.title + ' · ' + c.category}
               context={[
                 'Case: ' + c.id,
-                'Synthesize the script with Bulbul v4 Pro and transcribe the clip with Saaras.',
+                'Synthesize the script with Bulbul and transcribe the clip with Saaras.',
                 c.note,
                 ...(suite.findings ?? [])
                   .filter((f) => f.probes.includes(c.id))

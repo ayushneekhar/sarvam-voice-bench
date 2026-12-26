@@ -282,7 +282,7 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
             <li>
               <code>02</code>
               <div>
-                Bulbul v4 Pro<p className="muted">Turns the tagged script into speech</p>
+                Bulbul<p className="muted">Turns the tagged script into speech</p>
               </div>
             </li>
             <li>
