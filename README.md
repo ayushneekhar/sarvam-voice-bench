@@ -218,15 +218,65 @@ Four failing scripts, synthesized again after the Shield (one take each, `GET /a
 
 ## Architecture
 
-```text
- prompt ──► Sarvam 105B ──┐
- voice ───► Dictate ──────┤
- PDF/image ► Document AI ─┼─► tagged script ──► Bulbul ──► audio ──► Saaras ──► WER, CER, tag leaks
-                          │      ▲    │                      │                         │
-                          │      └────┘                      └─► Dictate (compare)     ▼
-                          │      Mayura                                   Sarvam 105B diagnosis
-                          └◄───────────────────── suggested rewrite ◄──────────────────┘
+```mermaid
+flowchart TD
+    subgraph CLIENTS["Clients"]
+        UI["React 19 UI"]
+        CW["Sarvam Cowork agent (MCP client)"]
+    end
+
+    subgraph API["FastAPI"]
+        REST["REST API: /api/*"]
+        MCP["MCP server: /api/cowork/mcp"]
+    end
+
+    subgraph WRITE["Sarvam: write the script"]
+        LLM["Sarvam 105B"]
+        MAYURA["Mayura"]
+        DICTATE["Dictate"]
+        DOC["Document AI"]
+        AGENT["Voice Agents"]
+    end
+
+    SHIELD["Preflight Shield: removes markup in under 0.12 ms"]
+
+    TTS["Bulbul: text to speech"]
+    DUB["Content Studio: dubbing"]
+
+    subgraph CHECK["Listen and judge"]
+        DSP["Postflight DSP: silence, buzz, clipping"]
+        ASR["Saaras and Dictate: transcripts, WER, tag leaks"]
+        JUDGE["Prism and Token Factory: meaning, second opinion"]
+    end
+
+    DB[("SQLite runs + WAV clips")]
+    BUGS[("Saved evidence: 18 bugs")]
+    OUT["Live verdict + annotated waveforms"]
+
+    UI --> REST
+    CW --> MCP
+    REST --> WRITE
+    WRITE -->|"tagged script"| SHIELD
+    SHIELD -->|"clean script"| TTS
+    TTS -.->|"optional"| DUB
+    TTS -->|"audio"| CHECK
+    CHECK -->|"runs"| DB
+    CHECK --> OUT
+    DB --> OUT
+    MCP -->|"reads"| BUGS
+    BUGS --> OUT
+
+    classDef guard fill:#0f3d2e,stroke:#34d399,color:#ffffff
+    classDef sarvam fill:#3a2a12,stroke:#ffac4a,color:#ffffff
+    classDef store fill:#1f2937,stroke:#9ca3af,color:#ffffff
+    classDef verdict fill:#4a1a1d,stroke:#ff5a5f,color:#ffffff
+    class SHIELD,DSP guard
+    class CW,LLM,MAYURA,DICTATE,DOC,AGENT,TTS,DUB,ASR,JUDGE sarvam
+    class DB,BUGS store
+    class OUT verdict
 ```
+
+Amber is a Sarvam product, green is a check of our own. The UI also opens the saved evidence directly.
 
 After any of these steps, Prism scores the script, translation or transcript, Token Factory compares two texts by meaning, and Content Studio dubs the audio.
 
