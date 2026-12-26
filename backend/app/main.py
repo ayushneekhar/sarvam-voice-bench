@@ -12,13 +12,14 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from . import (
-    config, cowork, director, dubbing, findings, limits, metrics, quality, sarvam, store, uploads,
-    voice_agent,
+    config, cowork, director, dubbing, findings, limits, metrics, postflight, quality, sarvam,
+    showcase, store, uploads, voice_agent,
 )  # fmt: skip
 from .catalog import CATALOG, LANGUAGE_CODES, LANGUAGES, PRESET_IDS
 from .config import MAX_TEXT_CHARS, get_settings
 from .limits import PaidEndpointGuard
 from .script import split_parts
+from .shield import shield_text
 
 app = FastAPI(title="Sarvam Voice Bench", description="Stress tests for Sarvam's latest TTS model")
 # Added before CORS, so that a 429 still carries the CORS headers.
@@ -60,6 +61,7 @@ class SynthesizeRequest(BaseModel):
     text: ScriptText
     language_code: Language
     speaker: str = Field(pattern=r"^[a-z0-9_]{1,64}$")
+    shield: bool = True  # clean the script first. Turn it off to hear what the markup does
 
 
 class StressTestRequest(SynthesizeRequest):
@@ -73,6 +75,55 @@ class StressTestRequest(SynthesizeRequest):
         return value
 
 
+class ShieldFix(BaseModel):
+    rule: str  # markdown, html, closing_tag or unsupported_tag; too_long for a voice agent
+    before: str
+    after: str
+
+
+class ShieldWarning(BaseModel):
+    rule: str
+    message: str
+
+
+class ShieldResult(BaseModel):
+    original: str
+    cleaned: str  # what the voice was given
+    changed: bool
+    elapsed_ms: float
+    fixes: list[ShieldFix]
+    warnings: list[ShieldWarning]
+
+
+class ShieldPreviewRequest(BaseModel):
+    text: str = Field(max_length=4 * MAX_TEXT_CHARS)
+    language_code: Language = "en-IN"
+
+
+class DeadAirGap(BaseModel):
+    start_s: float
+    end_s: float
+    duration_ms: int
+
+
+class Region(BaseModel):
+    start_s: float
+    end_s: float
+    label: str
+    kind: Literal["buzz", "dead_air", "clip", "leak"]
+
+
+class Postflight(BaseModel):
+    status: Literal["pass", "warn", "fail"]
+    duration_s: float
+    rms_dbfs: float
+    peak_dbfs: float
+    clipped_samples: int
+    dead_air_gaps: list[DeadAirGap]
+    leading_buzz_s: float | None
+    regions: list[Region]
+
+
 class SynthesizeResponse(BaseModel):
     id: str
     audio_base64: str
@@ -81,6 +132,8 @@ class SynthesizeResponse(BaseModel):
     char_count: int
     warnings: list[str]
     request_id: str | None
+    shield_result: ShieldResult | None  # null if the Shield was turned off
+    postflight: Postflight | None  # null if the audio could not be read
 
 
 class BenchmarkRun(BaseModel):
@@ -89,7 +142,7 @@ class BenchmarkRun(BaseModel):
     language_code: str
     speaker: str
     preset_id: str | None
-    raw_text: str
+    raw_text: str  # as the voice got it, so after the Shield
     expected_text: str
     asr_transcript: str
     wer: float  # can exceed 1.0 when the transcript has extra words
@@ -103,6 +156,11 @@ class BenchmarkRun(BaseModel):
     request_id: str | None
     suite: Literal["benchmark", "probe", "community"]
     audio_url: str
+
+
+class StressTestResponse(BenchmarkRun):
+    shield_result: ShieldResult | None
+    postflight: Postflight | None
 
 
 class Aggregate(BaseModel):
@@ -254,6 +312,7 @@ class VoiceAgentRequest(BaseModel):
     message: str = Field(max_length=MAX_TEXT_CHARS)
     history: list[Turn] = Field(default=[], max_length=20)  # oldest first, without `message`
     engine: Literal["pipeline", "hosted"] = "pipeline"
+    shield: bool = True
 
     @field_validator("message")
     @classmethod
@@ -279,6 +338,8 @@ class VoiceAgentTurn(BaseModel):
     warnings: list[str]
     latencies_ms: dict[Literal["llm", "tts", "asr", "caller_wait", "total"], int]
     request_ids: dict[Literal["llm", "tts", "asr"], str | None]
+    shield_result: ShieldResult | None  # `original` is what the agent wrote
+    postflight: Postflight | None
 
 
 class DubResponse(BaseModel):
@@ -309,26 +370,57 @@ def catalog() -> dict:
     return CATALOG
 
 
+@app.post("/api/shield/preview")
+def shield_preview(body: ShieldPreviewRequest) -> ShieldResult:
+    """What the Shield would do to a script. Free: nothing leaves this server."""
+    return ShieldResult(**shield_text(body.text, body.language_code))
+
+
+@app.get("/api/shield/examples")
+def shield_examples() -> dict:
+    """Saved clips of the same script before and after the Shield."""
+    return showcase.shield_examples()
+
+
+def _shielded(body: SynthesizeRequest) -> tuple[str, ShieldResult | None]:
+    """The script for the voice, and what was done to it."""
+    if not body.shield:
+        return body.text, None
+    result = ShieldResult(**shield_text(body.text, body.language_code))
+    if not metrics.normalize(metrics.strip_tags(result.cleaned)):
+        raise HTTPException(422, "Nothing is left to speak once the markup is removed.")
+    return result.cleaned, result
+
+
+async def _postflight(wav: bytes) -> Postflight | None:
+    report = await asyncio.to_thread(postflight.check, wav)
+    return Postflight(**report) if report else None
+
+
 @app.post("/api/synthesize")
 async def synthesize(body: SynthesizeRequest) -> SynthesizeResponse:
-    speech = await sarvam.synthesize(body.text, body.language_code, body.speaker, get_settings())
+    text, shield_result = _shielded(body)
+    speech = await sarvam.synthesize(text, body.language_code, body.speaker, get_settings())
     clip_id = uuid.uuid4().hex
     store.save_clip(clip_id, speech.audio)
     return SynthesizeResponse(
         id=clip_id,
         audio_base64=base64.b64encode(speech.audio).decode(),
         latency_ms=speech.latency_ms,
-        char_count=len(body.text),
+        char_count=len(text),
         warnings=speech.warnings,
         request_id=speech.request_id,
+        shield_result=shield_result,
+        postflight=await _postflight(speech.audio),
     )
 
 
-async def round_trip(body: StressTestRequest) -> tuple[BenchmarkRun, sarvam.Transcript]:
-    """Say it, hear it, score it and save it."""
+async def round_trip(body: StressTestRequest) -> tuple[StressTestResponse, sarvam.Transcript]:
+    """Clean it, say it, hear it, score it and save it."""
     settings = get_settings()
-    expected = metrics.strip_tags(body.text)
-    speech = await sarvam.synthesize(body.text, body.language_code, body.speaker, settings)
+    text, shield_result = _shielded(body)
+    expected = metrics.strip_tags(text)
+    speech = await sarvam.synthesize(text, body.language_code, body.speaker, settings)
     run_id = uuid.uuid4().hex
     store.save_clip(run_id, speech.audio)
     heard = await sarvam.transcribe(speech.audio, expected, body.language_code, settings)
@@ -339,23 +431,26 @@ async def round_trip(body: StressTestRequest) -> tuple[BenchmarkRun, sarvam.Tran
         language_code=body.language_code,
         speaker=body.speaker,
         preset_id=body.preset_id,
-        raw_text=body.text,
+        raw_text=text,
         expected_text=expected,
         asr_transcript=heard.text,
-        **store.score(body.text, heard.text),
+        **store.score(text, heard.text),
         tts_latency_ms=speech.latency_ms,
         asr_latency_ms=heard.latency_ms,
         warnings=speech.warnings,
         request_id=speech.request_id,
-        suite=store.suite_of(body.text),  # decided here, never by the request
+        suite=store.suite_of(text),  # decided here, never by the request
         audio_url=f"/api/clips/{run_id}.wav",
     )
     store.save_run(run.model_dump())
-    return run, heard
+    checked = await _postflight(speech.audio)
+    return StressTestResponse(
+        **run.model_dump(), shield_result=shield_result, postflight=checked
+    ), heard
 
 
 @app.post("/api/stress-test")
-async def stress_test(body: StressTestRequest) -> BenchmarkRun:
+async def stress_test(body: StressTestRequest) -> StressTestResponse:
     run, _ = await round_trip(body)
     return run
 
@@ -370,16 +465,23 @@ def voice_agent_personas() -> dict:
     }
 
 
+@app.get("/api/voice-agent/seeded")
+def voice_agent_seeded() -> dict:
+    """A saved conversation, so that the tab can open with one. Free."""
+    return showcase.seeded_conversation()
+
+
 @app.post("/api/voice-agent/turn")
 async def voice_agent_turn(body: VoiceAgentRequest) -> VoiceAgentTurn:
     persona = voice_agent.PERSONAS[body.persona_id]
     history = [turn.model_dump() for turn in body.history]
-    script, dropped, answer = await voice_agent.reply(
-        persona, body.language, body.message, history, body.engine, get_settings()
+    script, dropped, answer, shield_result = await voice_agent.reply(
+        persona, body.language, body.message, history, body.engine, get_settings(), body.shield
     )
     speaker = voice_agent.speaker_for(persona, body.language)
     run, heard = await round_trip(
-        StressTestRequest(text=script, language_code=body.language, speaker=speaker)
+        # The Shield has already seen the reply, with everything that the agent wrote.
+        StressTestRequest(text=script, language_code=body.language, speaker=speaker, shield=False)
     )
     wait = answer.latency_ms + run.tts_latency_ms
     return VoiceAgentTurn(
@@ -406,6 +508,8 @@ async def voice_agent_turn(body: VoiceAgentRequest) -> VoiceAgentTurn:
             "total": wait + run.asr_latency_ms,
         },
         request_ids={"llm": answer.request_id, "tts": run.request_id, "asr": heard.request_id},
+        shield_result=shield_result,
+        postflight=run.postflight,
     )
 
 
@@ -519,8 +623,25 @@ def findings_matrix() -> dict:
     return findings.matrix()
 
 
+@app.get("/api/findings/bugs")
+def findings_bugs() -> dict:
+    """The numbered bug list, with clips, waveform markers and disagreement chains."""
+    return findings.bugs()
+
+
+@app.get("/api/findings/languages")
+def findings_languages() -> dict:
+    return findings.languages()
+
+
 class Markdown(Response):
     media_type = "text/markdown"
+
+
+@app.get("/api/findings/export.md", response_class=Markdown)
+def findings_export() -> Markdown:
+    name = 'attachment; filename="sarvam-voice-lab-bugs.md"'
+    return Markdown(findings.dossier(), headers={"Content-Disposition": name})
 
 
 @app.get("/api/cowork/manifest", operation_id="get_manifest")
@@ -564,6 +685,7 @@ async def cowork_audit(request: Request, body: cowork.AuditRequest | None = None
                 language_code=probe.language_code,
                 speaker=probe.speaker,
                 preset_id=probe.probe_id,
+                shield=False,  # the point is to see whether the voice still reads the tag
             )
         )
         result.live_check = cowork.live_check(probe.probe_id, run.model_dump())

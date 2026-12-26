@@ -4,7 +4,9 @@ Beta tester report, 25 and 26 December 2026. Each test synthesizes a tagged scri
 
 ## Summary
 
-**Supported tags, mixed-script code-switching, OTPs, and Indian amounts and dates work very well. Unsupported tags, closing sound tags and markup are read out loud, and order codes and UPI IDs can come out with the wrong letters. The API does not name any of these problems.**
+**Supported tags, mixed-script code-switching, OTPs, and Indian amounts and dates work very well. Unsupported tags, closing sound tags and markup are read out loud, and order codes and UPI IDs can come out with the wrong letters. A Gujarati year can turn into another date on its way through three products. The API does not name any of these problems.**
+
+There are 18 numbered bugs: 5 high, 11 medium and 2 low, in 5 products (Bulbul, Saaras, Dictate, Mayura and Prism). They rest on 76 saved clips. `GET /api/findings/bugs` serves the same list with clips and waveform markers.
 
 | Controlled baseline (11 languages, 1 run each) | Result |
 | --- | --- |
@@ -27,6 +29,27 @@ Beta tester report, 25 and 26 December 2026. Each test synthesizes a tagged scri
 | 9 | Medium | Day 2: numbers are read in the language of `language_code`, not of the sentence |
 | 10 | Medium | Day 2: Saaras `verbatim` writes Hindi numbers as English ones |
 | 11 | Medium | Day 2: Mayura deletes the voice's tags |
+| 12 | High | Day 2: the Gujarati year ૨૦૨૬ becomes the date 2-02-26, and Prism passes it |
+| 13 | Medium | Day 2: "What?!" starts with over a second of buzz, at 0% WER |
+| 14 | Medium | Day 2: "We won!" came back as "V1!" in one of three identical runs |
+| 15 | Medium | Day 2: Dictate writes every English word of a Hinglish sentence in Devanagari |
+| 16 | Medium | Day 2: Dictate writes rupees as ₹ in Tamil but as a word in Gujarati |
+| 17 | Medium | Day 2: silence of over 600 ms inside a sentence, and peaks at full scale |
+| 18 | Medium | Day 2: Prism scores an exact Odia match far below one with an error |
+
+## The Shield: before and after
+
+The app now removes markup that the voice would read out (bugs 1, 4 and 8) before synthesis, and lists every edit in `shield_result`. We synthesized four failing scripts again after the Shield, in the same voices:
+
+| Script | WER before | WER after | Heard before | Request IDs, before and after |
+| --- | --- | --- | --- | --- |
+| Markdown and HTML (bug 8) | 92.9% | **0.0%** | "Hashtag hashtag your appointment… less than b greater than original…" | `20261226_f2abd6ff-8b33-42e9-81d4-17faccf17413`, `20261226_efbe5ba6-fa8c-48d1-a388-b213f2aff955` |
+| Closing `[/LAUGH]` (bug 4) | 25.0% | **0.0%** | "The baby is asleep. By La. Now we can talk." | `20261226_a1342cff-7c0d-4c5a-8678-f31fb7d71442`, `20261226_ffbf6812-8e13-417f-b84a-2e85a84005c7` |
+| Four unsupported tags (bug 1) | 87.5% | **0.0%** | "Less than calm, greater than welcome back…" | `20261225_485f357b-c8a9-42c2-9f0b-15244845c7bd`, `20261226_41f708d2-d9ee-4a35-a38a-0238c9ead6b2` |
+| `<break time="1s"/>` (bug 1) | 300.0% | **0.0%** | "Less than break time equals one's by greater than wait for it." | `20261226_a5efdc9d-3461-40ee-aa77-0b35dcdf3286`, `20261226_806b86b5-a88d-4ddc-956c-38968aa61a96` |
+
+- **Limits.** One take each. The Shield removes the pause that `<break>` asked for, it does not perform it. The new Markdown clip has a 648 ms gap (bug 17), which only the audio check shows.
+- **What it cannot fix.** It only warns about bugs 2, 6, 7, 9 and 12. The audio check after synthesis (Postflight) covers bugs 13 and 17. The other eight need a change at Sarvam or in the workflow.
 
 **Limits.** The baseline is one run of a 10 to 20 word script per language, so one word moves WER by 5 to 10 points. Round-trip WER mixes TTS errors, ASR errors and spelling differences. No native speakers rated the audio.
 
@@ -48,6 +71,8 @@ A script with four unsupported tags came back with all four read out loud, and `
 - **The brackets are spoken too.** `<calm>` becomes "less than calm greater than". `[GASP]` and `[CHUCKLE]` were garbled ("H S P", "Chakale"), so searching a transcript for the tag word misses them.
 - **The API can already warn about tags.** For `<excited>` it returns `'excited' tag was resolved to '<happy>'`. Tags it does not know get no such message.
 - **Other tags.** In manual checks the voice also read out `<neutral>`, `<serious>`, `<sarcastic>`, `<cheerful>`, `<gentle>`, `[PAUSE]`, `[SCREAM]` and others. The full list is in `backend/app/catalog.py`. Only the run above is saved with its clip.
+
+- **Also with SSML and Hindi tags.** `<break time="1s"/>Wait for it.` was heard as "Less than break time equals one's by greater than wait for it" (300% WER, `20261226_a5efdc9d-3461-40ee-aa77-0b35dcdf3286`), and `<खुश>आप आ गए!` as "लेस देन खुश ग्रेटर देन आप आ गए" (`20261226_99ee19f5-99a3-4278-a1f8-7762826d38c7`). Another beta tester had reported both cases, and [our replay](docs/VALIDATION_EXTERNAL.md) confirmed them.
 
 **Reproduce** (`pip install sarvamai`; uses paid credits):
 
@@ -134,11 +159,12 @@ Ten new scripts for tag stacking, code-switching and numbers, plus four voice ag
 | --- | --- | --- | --- |
 | `…The baby is asleep. [LAUGH] [/LAUGH] Now we can talk.` | `aparna_en_companion` | "The baby is asleep. **By LA.** Now we can talk." | `20261226_8e36b7cf-bac6-4d4b-a960-c0725faf9a83` |
 | `The baby is asleep. [/LAUGH] Now we can talk.` | `aditi_en_stories` | "The baby is asleep. **By La.** Now we can talk." | `20261226_a1342cff-7c0d-4c5a-8678-f31fb7d71442` |
+| `[/LAUGH] That was close.` | `aparna_en_companion` | "**Bye. L.A.** That was close." | `20261226_16ebc63b-2210-44e5-b720-f6bb73b4e4f6` |
 | `…But the new one is bright. [SIGH] [/SIGH] Let us unpack.` | `aparna_en_companion` | "but the new one is bright. **By** Let us unpack." | `20261226_067e7290-b89d-4833-add9-1440b1c71322` |
 
-- **Expected:** ignored like `</whisper>`, or named in `warnings`. **Actual:** 3 of 3 clips leaked, and `warnings` was `[]`.
+- **Expected:** ignored like `</whisper>`, or named in `warnings`. **Actual:** 4 of 4 clips leaked, and `warnings` was `[]`.
 - **It will happen in agents.** Sarvam's `sarvam-105b-conversations` wrote `[/happy]` in one test call (`20261226_1ab3ad45-6987-46c2-880c-0274d93ab5a8`), and `</excited>` in a voice agent turn although its prompt says never to close a tag (`20261226_feb2f931-65fe-413e-aaa4-318bb3dbf911`). Neither reached the voice in our app.
-- **WER hides it.** The third clip scores only 7.1% WER. Our Day 1 detector missed all three, because it took "asleep by la" for a garbled "asleep". That is fixed, and the three transcripts are now tests.
+- **WER hides it.** The `[/SIGH]` clip scores only 7.1% WER. Our Day 1 detector missed the first three clips we made, because it took "asleep by la" for a garbled "asleep". That is fixed, and the three transcripts are now tests.
 
 **Workaround.** Remove closing tags before synthesis: `re.sub(r"\[\s*/[^\]]*\]", " ", text)`.
 
@@ -233,9 +259,11 @@ LLMs write Markdown unless told not to. Some of it is removed, and some is read 
 | `## Your appointment` | **Yes** | "**Hashtag hashtag** your appointment" |
 | `<b>original</b>` | **Yes** | "**less than b greater than** original **less than by b greater than**" |
 | `<>` | **Yes** | "**Less than greater than**" |
+| `_Please_` | **Yes** | "**underscore** please **underscore**" |
+| `<b>bold</b> <i>italic</i> <s>strike</s>` | **Yes** | All six tags, at 471% WER |
 | `**Important:**`, `*ten minutes*`, `- Passport`, `[]` | No | |
 
-- **Request IDs:** `20261226_f2abd6ff-8b33-42e9-81d4-17faccf17413` for the Markdown clip (92.9% WER) and `20261226_bb21b487-7aaf-4e07-b80b-ba15466c5846` for `<>`. One clip each. Whisper heard the markup too.
+- **Request IDs:** `20261226_f2abd6ff-8b33-42e9-81d4-17faccf17413` for the Markdown clip (92.9% WER) and `20261226_bb21b487-7aaf-4e07-b80b-ba15466c5846` for `<>`. `20261226_f0295ae3-b7a0-487d-999e-e25fa8e74079` has the underscores and `20261226_4769928f-6272-4221-9e46-540b6f25a180` the six tags. One clip each. Whisper heard the markup too.
 - **The warning does not help.** For the Markdown clip the API said only `Some of the audio could not be quality-checked, so it may contain mistakes.` For `<>` it said nothing.
 - `<b>` fails like the unknown tags of Bug 1. The heading is a separate case.
 
@@ -288,6 +316,125 @@ Tagged scripts are the voice's own input format, but Mayura with default setting
 
 **Suggested fix.** A `preserve_tags` option, or tags that survive by default.
 
+## Day 2: prosody, native scripts and three products in a row
+
+Two more suites, and a replay of cases that another tester reported, added 34 clips to the matrix: [prosody and boundaries](docs/STRESS_ASTRA.md) (17), [eight scripts and native numerals](docs/STRESS_NEON.md) (12) and [the external cases](docs/VALIDATION_EXTERNAL.md) (5).
+
+## Bug 12 (High): the Gujarati year ૨૦૨૬ becomes the date 2-02-26, and Prism passes it
+
+Each product adds to the error, and the last one, which is there to catch it, does not.
+
+Script: `તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.` ("Your bill is ₹12,450, to be paid by 2026…")
+
+| Step | Output | |
+| --- | --- | --- |
+| Script | `૨૦૨૬` (2026) | |
+| Bulbul | "બે શૂન્ય બે છ", two zero two six | Read digit by digit |
+| Dictate | `2-02-26` | A date, with a digit that nobody said |
+| Prism | 94.2% that the meaning was kept, 2.8% that it was rewritten | Missed |
+
+- **Expected:** "બે હજાર છવ્વીસ". The Hindi and Bengali years `२०२६` and `২০২৬` were read as years, and so were the other two numbers of this script.
+- **Request ID:** `20261226_d61db17d-76e4-4ef0-961a-9e3f272be706`, one clip, voice `pooja_gu_conversational`.
+
+**Workaround.** Write Gujarati years in words. Compare numbers and dates with code, not with Prism. The Shield warns about four-digit Gujarati numbers.
+
+**Suggested fix.** Read four-digit Gujarati years as the Hindi and Bengali ones are read. In Dictate, never write more digits than were spoken. Teach Prism pairs such as `2026` and `2-02-26`.
+
+## Bug 13 (Medium): "What?!" starts with over a second of buzz
+
+The clip for `What?!` opens with a drawn-out "vvvv". Saaras places the word at 1.371 s of a 2.08 s clip, and the transcript is right, so **WER is 0%**.
+
+- **Expected:** one short exclamation that starts at once. **Actual:** the sound before the word measures −22.7 dBFS and has no quiet moment. Five other punctuation clips start within 26 ms.
+- **Request ID:** `20261226_a562d1b6-aaec-438d-a7a8-7b1612fc2734`, one clip, voice `aparna_en_companion`. We do not know if the punctuation caused it.
+
+**Workaround.** Check the audio of one-word replies, or use a longer phrase such as "What happened?".
+
+**Suggested fix.** Check for extreme phoneme durations before returning the audio.
+
+## Bug 14 (Medium): "We won!" came back as "V1!"
+
+Script: `<shout> अरे वाह! We won! [LAUGH] <whisper> किसी को मत बताना।` (`hi-IN`, `ishita_enhi_companion`), three identical requests:
+
+| Run | Heard | WER | Request ID |
+| --- | --- | --- | --- |
+| 1 | "अरे वाह! **V1!** किसी को मत बताना।" | 25.0% | `20261226_39ea47bb-c84f-4bd0-b26b-75837424dbfa` |
+| 2 | "अरे वाह! We won! किसी को मत बताना।" | 0.0% | `20261226_b2f1a76f-eba8-4a9e-89f3-0aa279c12d6b` |
+| 3 | "अरे वाह! We won! किसी को मत बताना।" | 0.0% | `20261226_36c161e1-b76e-4b48-bcc4-e07334bf5068` |
+
+The clip of run 1 sounds close to "vee one", so the fault may be in the voice, the recognizer or both.
+
+**Workaround.** Use a longer phrase such as "We won the match!", and check identifiers before acting on them.
+
+**Suggested fix.** Test mixed-language decoding on near-homophones, and return alternatives when unsure.
+
+## Bug 15 (Medium): Dictate writes the English words of a Hinglish sentence in Devanagari
+
+The same clip (`mix-hinglish`) through both recognizers:
+
+| | Output | WER (adjusted) | Prism: meaning kept |
+| --- | --- | --- | --- |
+| Saaras, `codemix` | `कल का stand-up skip कर दो, client ने deadline extend कर दी है। Manager को मत बताना।` | 11.8% (0.0%) | 97.4% |
+| Dictate | `कल का स्टैंड अप स्किप कर दो। क्लाइंट ने डेडलाइन एक्सटेंड कर दी है। मैनेजर को मत बताना।` | 41.2% (41.2%) | 97.1% |
+
+All six English words changed script, and one sentence became two. A search for "client" or "deadline" finds nothing. Prism gave only 5.5% that the text was rewritten. Request ID: `20261226_24ecfbae-a774-4e2d-a2ee-3b99a407eb04`.
+
+**Workaround.** Use Saaras with `mode="codemix"` for mixed speech.
+
+**Suggested fix.** Give Dictate a script option with `native` and `codemix`, like Saaras.
+
+## Bug 16 (Medium): Dictate writes rupees in two ways
+
+| Language | Script | Dictate | Request ID |
+| --- | --- | --- | --- |
+| Tamil | `௧௨,௪௫௦ ரூபாய்`, `350 ரூபாய்` | `₹12,450`, `₹350` | `20261226_57e11dd9-b1f5-41b8-a0c1-185b5f3fa192` |
+| Gujarati | `૧૨,૪૫૦ રૂપિયા`, `350 રૂપિયા` | `12,450 રૂપિયા`, `350 રૂપિયા` | `20261226_d61db17d-76e4-4ef0-961a-9e3f272be706` |
+
+**Expected:** one rule for all languages. **Actual:** Tamil loses the spoken word and gains ₹, Gujarati keeps the word. The amounts are right in both.
+
+**Workaround.** Bring `₹N` and "N rupees" to one form before comparing.
+
+**Suggested fix.** Use one currency format across languages, or document each.
+
+## Bug 17 (Medium): long silence inside a sentence, and peaks at full scale
+
+**6 of 76 saved clips have a gap of over 600 ms** between two sounds, below −45 dBFS. Much of each gap is exact digital zero. On a phone call it sounds like a dropped line, and a voice activity detector may end the turn.
+
+| Clip | Gap | Longest run of zeros | WER | Request ID |
+| --- | --- | --- | --- | --- |
+| Marathi, `mr-forest-story` | 718 ms at 7.613 s | 551 ms | 0.0% | `20261225_48a80331-a192-46a0-83b9-517c87a607fe` |
+| Hinglish, `simran_enhi_companion` | 709 ms at 2.903 s | 496 ms | 0.0% | `20261226_f1826ea9-b86e-4c74-b69a-fd06704ab30f` |
+| Bengali, `bn-festival` | 678 ms at 9.898 s | 559 ms | 6.2% | `20261225_26abcb96-cf8a-49d0-b9a8-c7290e5af783` |
+| Kannada, `neon-expr-kn` | 669 ms at 7.722 s | 503 ms | 6.2% | `20261226_1c17a12c-eae6-477b-af91-72be0f00dfda` |
+| English, `markdown-en` | 658 ms at 14.098 s | 549 ms | 92.9% | `20261226_f2abd6ff-8b33-42e9-81d4-17faccf17413` |
+| Bengali, `neon-expr-bn` | 639 ms at 10.506 s | 494 ms | 0.0% | `20261226_278afd2e-7e0b-455f-87f8-faa7b04c05ca` |
+
+- **Expected:** pauses of 400 ms or less with some room tone, and peaks below −1 dBFS.
+- **Peaks.** 28 of the 76 clips touch full scale. No run of samples was long enough to hear, so this is a risk and not a defect: encoding for a phone line or as Opus can turn such peaks into audible clipping.
+
+**Workaround.** Shorten silence over 450 ms, and leave headroom before encoding. `app/postflight.py` finds both, and buzz as in Bug 13.
+
+**Suggested fix.** Cap the pause around tags such as `[SIGH]`, and limit peaks to −1 dBTP.
+
+## Bug 18 (Medium): Prism scores an exact Odia match far below one with an error
+
+| Text judged | WER | Prism: meaning kept |
+| --- | --- | --- |
+| Saaras: two words joined into one | 10.0% (0.0% adjusted) | 94.5% |
+| Dictate: every word right, `!` became `।` | **0.0%** | **68.7%** |
+
+The better text scores 25.9 points lower, and not far above the 60% limit under which our app asks for a review. One clip: `20261226_744950a1-1e10-4d81-91be-193e4d6644ad`.
+
+**Workaround.** Pass exact matches by CER first, and do not use a strict Prism limit for Odia.
+
+**Suggested fix.** Calibrate Prism on Odia, and test that punctuation does not move the score.
+
+## What held up in the prosody and script suites
+
+- **Supported tags in 8 more scripts.** None of 40 tags was read out, in 8 languages with 5 tags each.
+- **Hindi, Bengali and Tamil numerals** were all read correctly, `௧௨,௪௫௦` included.
+- **500 characters** came back without a lost word, in 33 seconds of audio.
+- **Punctuation.** `(number 12951)`, `—all ₹5,000—` and `DO NOT` kept every digit and the negation.
+
 ## What held up in the torture probes
 
 - **OTPs and phone numbers** were read digit by digit in all 7 clips that have an OTP, in English, Hindi, Tamil and Bengali. None became "four lakh eighty two thousand".
@@ -322,5 +469,5 @@ Speech synthesis is over 80% of the wait. A real call should stream it, which we
 
 - **WER is not capped.** Extra words can push it past 100%. The API returns adjusted WER next to it, never in place of it.
 - **Supported tags** count as leaked if their words, or something that sounds like them, occur more often in the transcript than in the script.
-- **Unsupported tags** also count as leaked if the transcript has extra words exactly where the tag stood. That is what catches "H S P". An unrelated ASR insertion in that spot would be counted too. Closing tags are treated as unsupported. Other markup, such as `##` and `<>`, is only checked in the torture probes.
+- **Unsupported tags** also count as leaked if the transcript has extra words exactly where the tag stood. That is what catches "H S P". An unrelated ASR insertion in that spot would be counted too. Closing tags are treated as unsupported. Other markup, such as `##` and `<>`, is only checked in the saved probes.
 - **Suites are kept apart.** Headline numbers use only the 11 baseline runs. Probe runs and visitor runs are reported separately.

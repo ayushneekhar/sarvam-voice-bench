@@ -12,8 +12,9 @@ from datetime import UTC, datetime
 
 from . import metrics, sarvam
 from .catalog import EMOTION_TAGS, LANGUAGES, SOUND_TAGS
-from .config import Settings
-from .script import clean_script
+from .config import MAX_TEXT_CHARS, Settings
+from .script import split_parts
+from .shield import shield_text
 
 _BY_CODE = {language["code"]: language for language in LANGUAGES}
 
@@ -110,9 +111,18 @@ def _leftovers(raw: str, script: str) -> list[str]:
 
 
 async def reply(
-    persona: dict, language: str, message: str, history: list[dict], engine: str, settings: Settings
-) -> tuple[str, list[str], sarvam.Completion]:
-    """The agent's next line, ready for the voice, and the tags that were taken out of it."""
+    persona: dict,
+    language: str,
+    message: str,
+    history: list[dict],
+    engine: str,
+    settings: Settings,
+    shield: bool = True,
+) -> tuple[str, list[str], sarvam.Completion, dict | None]:
+    """The agent's next line, the tags that were taken out of it, and what the Shield did.
+
+    Without the Shield, the voice gets the line as the agent wrote it, up to the length limit.
+    """
     if engine == "hosted":
         # A session starts empty, so what was said before travels with the message.
         lines = [f"{turn['role']}: {turn['content']}" for turn in history]
@@ -123,7 +133,16 @@ async def reply(
         answer = await sarvam.agent_reply(
             [system, *history, {"role": "user", "content": message}], settings
         )
-    script = clean_script(answer.text)
+    raw = answer.text.strip()
+    result = shield_text(raw, language) if shield else None
+    script = result["cleaned"] if result else raw
+    if len(script) > MAX_TEXT_CHARS:
+        kept = split_parts(script)[0]
+        if result:  # a cut is an edit as well
+            cut = script[len(kept) :].strip()
+            result["fixes"].append({"rule": "too_long", "before": cut, "after": ""})
+            result |= {"cleaned": kept, "changed": True}
+        script = kept
     if not metrics.normalize(metrics.strip_tags(script)):
         raise sarvam.SarvamError(502, "The voice agent gave no reply. Please try again.")
-    return script, _leftovers(answer.text, script), answer
+    return script, _leftovers(raw, script), answer, result

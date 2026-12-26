@@ -22,8 +22,8 @@ PAID_PATHS = {
     "/api/dub", "/api/voice-agent/turn", "/api/token-factory/compare",
 }  # fmt: skip
 PAID_PREFIX = "/api/analyze-run/"
-# These answer from saved data. The audit calls charge() itself when a live check is asked for.
-FREE_POST_PATHS = {"/api/cowork/audit", "/api/cowork/mcp"}
+# These answer from saved data or on this machine. The audit calls charge() itself when a live check is asked for.
+FREE_POST_PATHS = {"/api/cowork/audit", "/api/cowork/mcp", "/api/shield/preview"}
 UPLOAD_PATHS = {"/api/dictate", "/api/extract-document", "/api/dub"}
 MAX_JSON_BYTES = 64 * 1024
 

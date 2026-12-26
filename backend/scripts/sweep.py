@@ -24,7 +24,8 @@ def main(base_url: str, promote: bool) -> None:
         rows = []
         for language, preset in zip(catalog["languages"], sweep_presets()):
             body = {key: preset[key] for key in ("text", "language_code", "speaker")}
-            response = client.post("/api/stress-test", json={**body, "preset_id": preset["id"]})
+            body |= {"preset_id": preset["id"], "shield": False}  # the baseline is sent as written
+            response = client.post("/api/stress-test", json=body)
             if response.is_error:
                 sys.exit(f"{language['name']}: HTTP {response.status_code} {response.text}")
             run = response.json()

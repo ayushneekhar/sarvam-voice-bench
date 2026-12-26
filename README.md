@@ -164,7 +164,29 @@ The first three rows are ten scripts in `catalog.py`. The others are the torture
 | Long scripts | 2 | 0 | 3.9% (3.9%) | No word lost in 27 seconds |
 | Mayura to speech | 2 | 0 | 6.8% (6.8%) | Values survive, but Mayura deletes both tags |
 
-`GET /api/findings/matrix` serves both days as data: categories with their runs, and findings with request IDs. A run's `audio_url` is null if its clip is not on that server. Repeat the probes with `cd backend && .venv/bin/python scripts/day2_probe.py` (one Bulbul and two Saaras calls each, paid), or `scripts/day2_torture_probe.py` (one of each, with a limit on calls).
+Two later suites cover prosody, very short and long scripts, repeated requests, five tags in each of 8 languages, and native numerals. A replay of another tester's cases is included too. All 18 bugs are in [FINDINGS.md](FINDINGS.md).
+
+`GET /api/findings/matrix` serves all 76 saved clips as data: categories with their runs, and findings with request IDs. `GET /api/findings/bugs` serves the bug list with waveform markers and disagreement chains, `/api/findings/languages` the results by language, and `/api/findings/export.md` one Markdown report to download. A run's `audio_url` is null if its clip is not on that server. Repeat the probes with `cd backend && .venv/bin/python scripts/day2_probe.py` (one Bulbul and two Saaras calls each, paid), or `scripts/day2_torture_probe.py` (one of each, with a limit on calls).
+
+## Shield and Postflight
+
+**Shield** cleans a script before synthesis. It removes Markdown, HTML, closing sound tags and tags that the voice does not know, and warns about codes, UPI IDs, stacked emotions, a wrong language code and Gujarati years. It is a set of regular expressions, takes about 0.1 ms, and lists every edit in `shield_result`. It is on for `/api/synthesize`, `/api/stress-test` and `/api/voice-agent/turn`. **Send `"shield": false` to hear what the markup does.** The frontend has the same rules, and both are tested against [`shared/shield_cases.json`](shared/shield_cases.json).
+
+```bash
+curl -s localhost:8787/api/shield/preview -H 'Content-Type: application/json' \
+  -d '{"text": "## Hi <b>there</b> [/LAUGH]"}'   # free, calls nothing
+```
+
+**Postflight** checks the audio of every new clip for faults that WER cannot see: silence of over 600 ms inside the script, a buzz before the first word, clipping, and loudness. The report is in `postflight`, with regions to mark on the waveform.
+
+Four failing scripts, synthesized again after the Shield (one take each, `GET /api/shield/examples`):
+
+| Script | WER before | WER after |
+| --- | --- | --- |
+| Markdown and HTML | 92.9% | 0.0% |
+| Closing `[/LAUGH]` | 25.0% | 0.0% |
+| Four unsupported tags | 87.5% | 0.0% |
+| `<break time="1s"/>` | 300.0% | 0.0%, but without the pause |
 
 ## 11-language benchmark
 
@@ -213,7 +235,11 @@ backend/   FastAPI on 127.0.0.1:8787, also serves frontend/dist when it is built
    ├─ app/quality.py   Prism questions and verdicts, cosine similarity, second opinions
    ├─ app/voice_agent.py  personas and the reply step of a voice agent turn
    ├─ app/cowork.py    the voice QA audit, and the MCP server behind the Cowork connector
-   ├─ app/findings.py  the findings matrix, from the saved runs in evidence_day1.json and _day2.json
+   ├─ app/shield.py    cleans a script before synthesis, and lists every edit
+   ├─ app/postflight.py  checks the audio for silence, buzz and clipping (NumPy)
+   ├─ app/findings.py  the matrix, bug list and report, from the saved runs in evidence_*.json
+   ├─ app/bug_catalog.py  the text of the 18 bugs
+   ├─ app/showcase.py  saved before and after pairs, and a saved voice agent conversation
    ├─ app/dubbing.py   dubbing jobs: polling, saving and expiry
    ├─ app/script.py    tag protection for translation, cleaning and splitting of scripts
    ├─ app/uploads.py   type, size, page and length checks on uploads
@@ -224,6 +250,7 @@ backend/   FastAPI on 127.0.0.1:8787, also serves frontend/dist when it is built
    ├─ app/catalog.py   languages, voices, tags and preset scripts
    ├─ app/torture.py   the torture probes: markup, codes, wrong language codes, long scripts
    └─ app/config.py    settings from .env.local, scrubbing of upstream messages
+shared/    test cases for the Shield, used by the backend and the frontend
 cowork/    SKILL.md and openapi.json for Sarvam Cowork
 ```
 
