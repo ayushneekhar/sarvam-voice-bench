@@ -1742,16 +1742,47 @@ def test_frontend_is_served(client):
     (dist / "assets" / "app-1.js").write_text("js")
     (dist.parent / "private.txt").write_text("private")
 
-    for path in ("/", "/index.html", "/some/page", "/%2e%2e/private.txt"):
+    assert client.get("/%2e%2e/private.txt").status_code == 404
+    for path in ("/", "/index.html", "/some/page"):
         response = client.get(path)
         assert response.text == "<title>app</title>", path
         assert response.headers["cache-control"] == "no-cache"
     asset = client.get("/assets/app-1.js")
     assert asset.text == "js" and "immutable" in asset.headers["cache-control"]
     assert client.head("/").status_code == 200
-    for path in ("/assets/gone.js", "/api", "/api/nope", "/demo.mp4"):
+    for path in ("/assets/gone.js", "/api", "/api/nope", "/demo.mp4", "/gone.png"):
         assert client.get(path).status_code == 404, path
     assert client.get("/api/health").json()["ok"]
+
+
+@pytest.mark.parametrize(
+    ("name", "mime"),
+    [
+        ("og-card.png", "image/png"),
+        ("apple-touch-icon.png", "image/png"),
+        ("favicon.svg", "image/svg+xml"),
+        ("site.webmanifest", "application/manifest+json"),
+        ("robots.txt", "text/plain; charset=utf-8"),
+    ],
+)
+def test_public_files_are_not_swallowed_by_the_app(client, name, mime):
+    public = config.BACKEND_DIR.parent / "frontend" / "public" / name
+    config.FRONTEND_DIST.mkdir(parents=True)
+    (config.FRONTEND_DIST / "index.html").write_text("<title>app</title>")
+    (config.FRONTEND_DIST / name).write_bytes(public.read_bytes())
+    for response in (client.get(f"/{name}"), client.head(f"/{name}")):
+        assert response.status_code == 200
+        assert response.headers["content-type"] == mime
+        assert response.headers["cache-control"] == "public, max-age=3600"
+
+
+def test_social_card_matches_its_meta_tags():
+    frontend = config.BACKEND_DIR.parent / "frontend"
+    card = (frontend / "public" / "og-card.png").read_bytes()
+    assert (int.from_bytes(card[16:20]), int.from_bytes(card[20:24])) == (1200, 630)
+    html = (frontend / "index.html").read_text()
+    for name in ("og:image", "twitter:image"):
+        assert f'"{name}" content="{config.PUBLIC_URL}/og-card.png"' in html
 
 
 def test_demo_video(client):

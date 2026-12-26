@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-
   AudioWaveform,
   CircleHelp,
   Cpu,
   FlaskConical,
+  Github,
   Headphones,
-
+  Play,
+  Plug,
   RefreshCw,
   X,
 } from 'lucide-react'
@@ -35,6 +36,7 @@ import { Findings } from './Findings'
 import { Products } from './Products'
 import { preflight } from './shield'
 import { Showcase } from './Showcase'
+import { ErrorBoundary } from './ErrorBoundary'
 import type { DubJob } from './Dub'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/jetbrains-mono'
@@ -47,6 +49,8 @@ const tabs = [
   { path: '#/voice-agent', name: 'Voice Agent', icon: Headphones, title: 'Voice Agent Lab' },
   { path: '#/products', name: 'Products', icon: Cpu, title: '11 Sarvam products' },
 ]
+
+const repo = 'https://github.com/ayushneekhar/sarvam-voice-bench'
 
 function route() {
   const bug = location.hash.match(/^#\/bug\/(\d+)$/)
@@ -228,7 +232,7 @@ function App() {
       <header>
         <div className="shell topbar">
           <button className="brand" onClick={() => navigate(0)}>
-            <img src="/mark.svg" alt="" />
+            <img src="/favicon.svg" alt="" />
             Sarvam Voice Lab
           </button>
           <nav aria-label="Workspace">
@@ -244,6 +248,8 @@ function App() {
             ))}
           </nav>
           <div className="flex items-center gap-5">
+            <a className="quiet top-link" href="/demo-v3.mp4" target="_blank" rel="noreferrer" aria-label="Watch the 60s film" title="Watch the 60s film"><Play /></a>
+            <a className="quiet top-link" href={repo} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub"><Github /></a>
             <button className={'status ' + (live ? 'online' : '')} onClick={() => setHelp(true)}>
               <i />
               {mode}
@@ -271,6 +277,7 @@ function App() {
             </button>
           </div>
         )}
+        <ErrorBoundary>
         {page === 0 && <Findings id={id}><Bench data={history} inspect={inspect} /></Findings>}
         {page === 1 && <>
           <Studio
@@ -306,7 +313,19 @@ function App() {
         )}
         {page === 2 && mode === 'Connecting' && <p role="status">Connecting…</p>}
         {page === 3 && <Products open={openProduct}/>}
+        </ErrorBoundary>
       </main>
+      <footer className="shell site-footer">
+        <span>Sarvam Voice Lab · Beta Testers Track</span>
+        <nav aria-label="More">
+          <a className="quiet" href="/demo-v3.mp4" target="_blank" rel="noreferrer"><Play /> Watch 60s Film</a>
+          <a className="quiet" href={repo} target="_blank" rel="noreferrer"><Github /> GitHub</a>
+          <button className="quiet" onClick={() => {
+            navigate(3)
+            focusProduct('cowork')
+          }}><Plug /> Cowork MCP</button>
+        </nav>
+      </footer>
       {run && (
         <RunDetail
           key={run.id}
@@ -421,4 +440,4 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<ErrorBoundary><App /></ErrorBoundary>)

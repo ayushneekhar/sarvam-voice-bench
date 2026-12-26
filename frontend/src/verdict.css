@@ -161,3 +161,34 @@ main.shell {padding-bottom: 54px}
 .observation {margin:8px 0 16px; color:#c5c6cc}
 .verdict-head h1 {text-wrap:balance}
 .notes .player + .diff {margin-top:12px}
+.verdict-actions {display:flex;flex-direction:column;gap:8px;flex:none}
+.film,.verdict-actions .secondary {justify-content:center}
+.film {display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:9px;background:var(--gold);color:#1b1206;font-size:13px;font-weight:600;white-space:nowrap}
+.film:hover {background:#ffc077}
+.film svg {width:13px;height:13px}
+.detail h1,.bug-row strong {text-wrap:balance}
+.drop {margin-left:5px;color:var(--mint);font:11px var(--font-mono)}
+.drop s {color:#ff918e;text-decoration:none}
+.pairs .before strong {color:#ff918e}
+.pairs .after strong {color:var(--mint)}
+.pairs .badge,.pairs code {font-size:11px}
+.pairs .player + div {margin-top:10px;gap:6px}
+@media(min-width:761px){.settings {align-self:start;position:sticky;top:16px}}
+@media(min-width:761px){
+  .chain {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:18px}
+  .chain li,.chain li:last-child {flex-direction:column;gap:10px;padding:0}
+  .chain li:not(:last-child):before {width:auto;height:1px;left:36px;right:-10px;top:13px;bottom:auto}
+}
+@media(max-width:760px){
+  .verdict-actions {flex-flow:row wrap}
+}
+.crash {display:grid;gap:14px;max-width:620px;margin:60px auto;padding:28px}
+.crash a {display:inline-flex;align-items:center;padding-inline:14px}
+.top-link svg {width:18px;height:18px}
+.site-footer {justify-content:space-between;gap:12px 24px;margin:0 auto;padding:20px 0 30px;border-top:1px solid var(--edge);font-size:13px;color:var(--sub)}
+.site-footer nav {display:flex;flex-wrap:wrap;gap:8px 22px;height:auto;width:auto;margin:0;order:0;font-size:13px}
+.site-footer nav :is(a,button) {display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0;border:0;color:var(--sub);font-size:13px;font-weight:400}
+.site-footer nav :is(a,button):hover {color:var(--gold)}
+.site-footer nav svg {display:block;width:15px}
+@media(max-width:940px){.top-link {display:none}}
+@media(max-width:760px){.site-footer {flex-direction:column;align-items:flex-start}}

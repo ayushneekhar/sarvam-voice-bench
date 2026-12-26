@@ -1,57 +1,58 @@
-# Catch what your voice model says by mistake.
+<div align="center">
 
-**[Open the live demo](https://bulbul.neekhar.dev)** · [Watch the video](https://bulbul.neekhar.dev/demo-v2.mp4) · [Read the findings](FINDINGS.md) · [Get the Cowork skill](cowork/SKILL.md)
+<img src="docs/logo.svg" width="96" height="96" alt="Sarvam Voice Lab logo">
 
-Sarvam Voice Lab uses 11 Sarvam products to test speech in 11 Indian languages. It speaks a tagged script, transcribes the clip, and shows every word and tag that went wrong. Choose **Hear a real tag leak** in Studio to replay the saved Bulbul clip and inspect its Saaras transcript for free.
+# Sarvam Voice Lab
 
-## Top Beta Tester Findings
+**Hear the bug. See why WER missed it. Stop it before it ships.**
 
-1. **Unsupported tags leaked with zero API warnings.** In a probe with `<calm>`, `<surprised>`, `[GASP]` and `[CHUCKLE]`, Saaras heard “less than calm, greater than” and “H S P”. All 4 tags were spoken, and word error rate (WER) reached **87.5%**.
-2. **Six languages scored 0% WER.** The 11-language baseline averaged **3.3% WER** with no detected tag leaks. Each language had one short script.
-3. **Closing sound tags leak too (Day 2).** `[/LAUGH]` was spoken as “By LA” in 2 of 2 clips and `[/SIGH]` as “By”, with no API warning, while `</whisper>` stayed silent. `sarvam-105b-conversations` wrote closing tags twice (`[/happy]`, `</excited>`), once although its prompt forbids them, so a voice agent can run into this.
-4. **Order codes and UPI IDs come out with wrong letters (Day 2).** `IND-2026-049` was spelled “I D N” or “I D A” in 4 of 5 clips, across 3 voices. One clip ended `demo@okicici` with an extra C. The digits were always right, and there was no API warning.
-5. **Markdown and HTML are spoken (Day 2).** `## Your appointment` became “hashtag hashtag your appointment”, and `<b>` became “less than b greater than”. LLMs write both, so strip them before synthesis.
-6. **Numbers follow the language code, and Saaras can hide it (Day 2).** An English sentence sent as `hi-IN` said ₹12,450 in Hindi. Saaras wrote it in English, so the clip scored 0% WER. A local Whisper model caught it.
-7. **A perfect payment receipt scored 96% WER (Day 2).** All 14 amounts, dates and abbreviations were spoken correctly in English and Hindi. Saaras wrote the English ones as words, so WER measured spelling, not speech.
-8. **Code-switching works in mixed script (Day 2).** Hinglish, Tanglish and Benglish scored 0% adjusted WER. Romanized Hinglish scores poorly instead, because Saaras writes the Hindi words in Devanagari. Check the audio and compare Saaras with Dictate, which edits speech into finished text.
+[**Open live app →**](https://bulbul.neekhar.dev) · [Watch 60s film](https://bulbul.neekhar.dev/demo-v3.mp4) · [Try it in 60 seconds](#try-it-in-60-seconds) · [18 Verified Bugs](#18-verified-bugs) · [How all 11 Sarvam products are used](#how-sarvam-is-used) · [Architecture](#architecture)
 
-Open a run and choose **Copy bug report** for a Markdown report with the clip, request ID, transcript and metrics. **Diagnose with Sarvam 105B** suggests a rewrite. **Apply fix & retest** runs it in the same voice and compares WER and leak counts. **Second opinion (Token Factory)** asks an open-weight model to judge the same run and shows whether it agrees with Sarvam 105B. Live tests and retests use credits and save scripts, transcripts and audio to public history. Keep sensitive text out of tests.
+[![11 Sarvam products](https://img.shields.io/badge/Sarvam_products-11-34d399?style=flat-square&labelColor=0b0f0e)](#how-sarvam-is-used)
+[![18 verified bugs](https://img.shields.io/badge/verified_bugs-18-ff5a5f?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
+[![329 tests passing](https://img.shields.io/badge/tests-329_passing-34d399?style=flat-square&labelColor=0b0f0e)](backend/tests)
+[![Preflight Shield under 0.12 ms](https://img.shields.io/badge/Preflight_Shield-%3C0.12_ms-34d399?style=flat-square&labelColor=0b0f0e)](#shield-and-postflight)
+[![Beta Testers Track](https://img.shields.io/badge/track-Beta_Testers-ffac4a?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
+[![Live](https://img.shields.io/badge/live-bulbul.neekhar.dev-34d399?style=flat-square&labelColor=0b0f0e)](https://bulbul.neekhar.dev)
 
-## Set it up in a minute
+<a href="https://bulbul.neekhar.dev"><img src="docs/screenshots/verdict-home.png" alt="Findings home: 18 bugs in 6 products by severity, with three playable recordings and the bug list"></a>
 
-You need Python 3.12+ and Node 20.19+. Dubbing also needs `ffmpeg` on the server.
+</div>
 
-**1. Get the code and add your key.** Set `SARVAM_API_KEY` and `SARVAM_TTS_MODEL` in `.env.local`. Git ignores that file.
+A voice clip can score a perfect 0% word error rate (WER) and still open with 1.37 seconds of buzz. Sarvam Voice Lab speaks a script with **Bulbul**, transcribes it with **Saaras**, checks the audio signal itself, and asks other Sarvam products what they heard. It found **18 bugs** across 11 Indian languages, and a **Shield** that runs before synthesis now removes three of them.
 
-```bash
-git clone https://github.com/ayushneekhar/sarvam-voice-bench.git
-cd sarvam-voice-bench
-cp .env.example .env.local
-```
+## Try it in 60 seconds
 
-**2. Build the page and start the server.**
+No sign-up, no key, no credits. Everything below replays saved recordings.
 
-```bash
-(cd frontend && npm ci && npm run build)
-cd backend
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8787
-```
+1. **Hear a bug that WER scores as perfect.** Open [bug #13](https://bulbul.neekhar.dev/#/bug/13) and press play. The red region is 1.37 s of buzz before "What?!", at 0% WER.
+2. **Watch three products miss one date.** Open [bug #12](https://bulbul.neekhar.dev/#/bug/12). The year `૨૦૨૬` is spoken digit by digit, Dictate writes `2-02-26`, and Prism gives it a 94% chance of keeping the meaning.
+3. **Set off the Shield.** Open [Studio](https://bulbul.neekhar.dev/#/studio), choose **Markdown** next to *Try a trap*, then **Hear before / after**. WER drops from 92.9% to 0%.
+4. **Watch the [60-second film](https://bulbul.neekhar.dev/demo-v3.mp4)**, or open [Products](https://bulbul.neekhar.dev/#/products) to try all 11.
 
-**3. Open http://localhost:8787** and choose **Synthesize**.
+## See it
 
-**No key?** Run only `cd frontend && npm ci && npm run dev` and open http://localhost:5173 for a simulated demo. The same command is the development server: it sends `/api` to the backend on port 8787.
+**The waveform shows what the transcript hides.** The transcript is right, so WER is 0%. The audio check marks the buzz at 0–1.37 s.
 
-Run the tests, which never call Sarvam:
+[![Bug 13: a waveform with the first 1.37 seconds shaded red, above matching expected and heard text](docs/screenshots/annotated-waveform.png)](https://bulbul.neekhar.dev/#/bug/13)
 
-```bash
-cd backend && .venv/bin/pytest
-cd ../frontend && npm run typecheck && npm run build
-```
+**The Shield fixes the script, and Postflight checks the sound.** Four failing scripts went to 0% WER. In the Markdown clip, Postflight still flags a 648 ms gap that WER cannot see.
 
-## All 11 Sarvam products
+[![Studio: Preflight with 4 fixes, and before and after recordings at 92.9% and 0% WER with Postflight results](docs/screenshots/shield-proof.png)](https://bulbul.neekhar.dev/#/studio)
 
-Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in the function named here. One `SARVAM_API_KEY` covers products 1 to 10 (including the live `sarvam-105b-conversations` Voice Agents pipeline), while optional hosted Samvaad credentials enable the hosted Voice Agents engine and **Cowork** agents connect inbound over HTTPS via the live remote MCP server (`POST /api/cowork/mcp`) and `cowork/SKILL.md`.
+**One wrong year passes through three products.** The disagreement chain shows where it broke, and that the last check let it through.
+
+[![Bug 12: Script, Bulbul, Dictate and Prism in a row, with the output of each](docs/screenshots/disagreement-chain.png)](https://bulbul.neekhar.dev/#/bug/12)
+
+<details>
+<summary><b>On a phone</b></summary>
+<br>
+<img src="docs/screenshots/mobile-home.png" width="300" alt="The findings home on a 390 pixel wide phone">
+</details>
+
+## How Sarvam is used
+
+**11 Sarvam products, each with a job in the app.** Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in the function named here. One `SARVAM_API_KEY` covers products 1 to 10 (including the live `sarvam-105b-conversations` Voice Agents pipeline), while optional hosted Samvaad credentials enable the hosted Voice Agents engine and **Cowork** agents connect inbound over HTTPS via the live remote MCP server (`POST /api/cowork/mcp`) and `cowork/SKILL.md`.
 
 | # | Product | What it does here | Try it | Endpoint | Code |
 | --- | --- | --- | --- | --- | --- |
@@ -64,8 +65,8 @@ Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in 
 | 7 | **Sarvam Prism** (Decisions API, `sarvam-prism`) | *Quality Gate* gives the probability that a script sounds natural, that its tags fit, and that each emotion tag suits its words, in one forward pass. It also judges whether a translation or a transcript kept the meaning | Studio → *Quality Gate*, or open a run → *Check meaning* | `POST /api/prism/evaluate` | `decide()`, questions in `quality.py` |
 | 8 | **Token Factory** (`/v2/embeddings` and `/v2/chat/completions`) | *Embeddings* (`embeddinggemma-2`): semantic similarity of script and transcript, or of source and translation, shown beside WER. *Second opinion*: an open-weight model (`gemma4`, `qwen38-27b` or `deepseekv4.1-flash-1214`) and Sarvam 105B judge the same run separately | Open a run → *Second opinion (Token Factory)* or *Check meaning*, or *Quality Gate* after a translation | `POST /api/semantic-similarity`, `POST /api/token-factory/compare` | `embed()`, `token_factory_judge()` |
 | 9 | **Content Studio** (Dubbing API) | Dubs a Studio clip or an uploaded audio or video clip into another language in the same voice, shows live progress, and plays both side by side | Studio → *Dub clip* | `POST /api/dub`, `GET /api/dub/{id}` | `start_dub()`, `dub_progress()`, jobs in `dubbing.py` |
-| 10 | **Voice Agents** (Samvaad) | *Expressive Voice Agent Stress Tester*: a persona answers in tagged speech, and every line is transcribed again and checked for WER, tag leaks and latency. See [how it works](#voice-agents) for what is live and what needs a key | *Voice Agent* tab | `GET /api/voice-agent/personas`, `POST /api/voice-agent/turn` | `agent_reply()`, `hosted_agent_reply()`, personas in `voice_agent.py` |
-| 11 | **Cowork** | *Cowork Connector*: a Cowork agent runs the voice QA audit every day, checks for tag leaks and drafts bug reports. See [how to connect it](#cowork) | Findings → *Cowork Connector* | `POST /api/cowork/mcp`, `POST /api/cowork/audit` | `cowork.py`, [`cowork/SKILL.md`](cowork/SKILL.md) |
+| 10 | **Voice Agents** (Samvaad) | *Expressive Voice Agent Stress Tester*: a persona answers in tagged speech, and every line is transcribed again and checked for WER, tag leaks and latency. See [how it works](#voice-agents) for what is live and what needs a key | [*Voice Agent*](https://bulbul.neekhar.dev/#/voice-agent) tab | `GET /api/voice-agent/personas`, `POST /api/voice-agent/turn` | `agent_reply()`, `hosted_agent_reply()`, personas in `voice_agent.py` |
+| 11 | **Cowork** | *Cowork Connector*: a Cowork agent runs the voice QA audit every day, checks for tag leaks and drafts bug reports. See [how to connect it](#cowork) | [Products](https://bulbul.neekhar.dev/#/products) → *Connect Cowork* | `POST /api/cowork/mcp`, `POST /api/cowork/audit` | [`cowork.py`](backend/app/cowork.py), [`cowork/SKILL.md`](cowork/SKILL.md), [`cowork/openapi.json`](cowork/openapi.json) |
 
 ### Voice Agents
 
@@ -148,29 +149,54 @@ WER counts words, so it punishes a Hinglish word written in the other script as 
 - **Pills.** Green is 60% or more, amber 40 to 60%, red below 40%. Prism's probabilities vary slightly between identical requests.
 - **Sound tags** such as `[LAUGH]` count in *Tags fit* but get no pill of their own. When asked about a single sound, Prism did not tell a fitting laugh from one at a funeral.
 
-## Day 2 stress probes
+## 18 Verified Bugs
 
-The first three rows are ten scripts in `catalog.py`. The others are the torture probes in `torture.py`, which score a `verbatim` transcript against the script in spoken words. All ran live on 26 December 2026:
+5 high, 11 medium and 2 low. Each one has a saved clip, the request IDs, a workaround and a suggested fix, both in the app and in **[FINDINGS.md](FINDINGS.md)**. Several rest on a single clip, and FINDINGS.md says which.
 
-| Category | Probes | Tag leaks | Average WER (adjusted) | Result |
+| # | Severity | Bug | Product | Our cover |
 | --- | --- | --- | --- | --- |
-| Tag stacking | 5 | 3 | 11.3% (11.3%) | Closing sound tags leak. Two emotion tags in a row keep only the last |
-| Code-switching | 3 | 0 | 3.9% (0.0%) | Hinglish, Tanglish and Benglish in mixed script were all recognised |
-| Numbers and currency | 2 | 0 | 51.6% (42.0%) | 14 of 14 values spoken correctly. The WER is a difference in writing |
-| Markup from an LLM | 3 | 2 | 38.0% (38.0%) | `##`, `<b>` and `<>` are spoken. `**`, wrong case and unclosed tags are handled |
-| OTPs, UPI IDs and codes | 4 | 0 | 6.2% (6.2%) | OTPs, phone numbers and GSTIN are right. `IND` is misspelled |
-| Same script, other voices | 3 | 0 | 4.8% (4.8%) | 2 of 3 clips have a wrong code |
-| Wrong language code | 2 | 0 | 16.0% (16.0%) | The words are fine, the numbers change language |
-| Long scripts | 2 | 0 | 3.9% (3.9%) | No word lost in 27 seconds |
-| Mayura to speech | 2 | 0 | 6.8% (6.8%) | Values survive, but Mayura deletes both tags |
+| [1](https://bulbul.neekhar.dev/#/bug/1) | 🔴 High | Unsupported tags are spoken without a warning | Bulbul | Fixes |
+| [4](https://bulbul.neekhar.dev/#/bug/4) | 🔴 High | Closing sound tags are spoken without a warning | Bulbul | Fixes |
+| [7](https://bulbul.neekhar.dev/#/bug/7) | 🔴 High | Letters in order codes and UPI IDs are swapped or added | Bulbul | Warns |
+| [8](https://bulbul.neekhar.dev/#/bug/8) | 🔴 High | Markdown headings, HTML tags and empty brackets are spoken | Bulbul | Fixes |
+| [12](https://bulbul.neekhar.dev/#/bug/12) | 🔴 High | The year ૨૦૨૬ becomes the date 2-02-26, and the quality check passes it | Bulbul, Dictate, Prism | Warns |
+| [2](https://bulbul.neekhar.dev/#/bug/2) | 🟠 Medium | Romanized Hinglish does not match Saaras' Devanagari | Saaras | Warns |
+| [5](https://bulbul.neekhar.dev/#/bug/5) | 🟠 Medium | Saaras writes Hindi numbers as digits but often leaves English ones as words | Saaras | Upstream |
+| [9](https://bulbul.neekhar.dev/#/bug/9) | 🟠 Medium | Numbers are read in the language of the code, not of the sentence | Bulbul | Warns |
+| [10](https://bulbul.neekhar.dev/#/bug/10) | 🟠 Medium | Verbatim mode writes Hindi numbers as English ones | Saaras | Upstream |
+| [11](https://bulbul.neekhar.dev/#/bug/11) | 🟠 Medium | Mayura deletes the voice's tags | Mayura | Upstream |
+| [13](https://bulbul.neekhar.dev/#/bug/13) | 🟠 Medium | “What?!” starts with over a second of buzz | Bulbul | Postflight |
+| [14](https://bulbul.neekhar.dev/#/bug/14) | 🟠 Medium | “We won!” came back as “V1!” in one of three identical runs | Bulbul, Saaras | Upstream |
+| [15](https://bulbul.neekhar.dev/#/bug/15) | 🟠 Medium | Dictate writes every English word of a Hinglish sentence in Devanagari | Dictate, Prism | Upstream |
+| [16](https://bulbul.neekhar.dev/#/bug/16) | 🟠 Medium | Dictate writes rupees as ₹ in Tamil but as a word in Gujarati | Dictate | Upstream |
+| [17](https://bulbul.neekhar.dev/#/bug/17) | 🟠 Medium | Long digital silence inside a sentence, and peaks at full scale | Bulbul | Postflight |
+| [18](https://bulbul.neekhar.dev/#/bug/18) | 🟠 Medium | Prism scores an exact Odia match far below one with an error | Prism | Upstream |
+| [3](https://bulbul.neekhar.dev/#/bug/3) | 🔵 Low | Punjabi spelling variants count as word errors | Saaras | Upstream |
+| [6](https://bulbul.neekhar.dev/#/bug/6) | 🔵 Low | Of two emotion tags in a row, only the last one counts | Bulbul | Warns |
 
-Two later suites cover prosody, very short and long scripts, repeated requests, five tags in each of 8 languages, and native numerals. A replay of another tester's cases is included too. All 18 bugs are in [FINDINGS.md](FINDINGS.md).
+*Our cover*: **Fixes** and **Warns** are the Shield, before synthesis. **Postflight** checks the audio afterwards. **Upstream** needs a change at Sarvam or in the workflow.
 
-`GET /api/findings/matrix` serves all 76 saved clips as data: categories with their runs, and findings with request IDs. `GET /api/findings/bugs` serves the bug list with waveform markers and disagreement chains, `/api/findings/languages` the results by language, and `/api/findings/export.md` one Markdown report to download. A run's `audio_url` is null if its clip is not on that server. Repeat the probes with `cd backend && .venv/bin/python scripts/day2_probe.py` (one Bulbul and two Saaras calls each, paid), or `scripts/day2_torture_probe.py` (one of each, with a limit on calls).
+**What works well:** the 11-language baseline averaged 3.3% WER with no tag read out, and 6 languages scored 0%. Mixed-script Hinglish, Tanglish and Benglish scored 0% adjusted WER.
+
+### `bulbul:v3` vs. Sarvam's latest TTS model
+
+Nine scripts, the same text for both models, one take each:
+
+| | `bulbul:v3` | Latest TTS | |
+| --- | --- | --- | --- |
+| Average adjusted WER | 61.3% | **28.4%** | −32.9 points |
+| Tags read out loud | 15 | **4** | |
+| Average REST latency | 2,312 ms | **1,794 ms** | −22.4% |
+| Onset of "What?!" | **25 ms** | 1,371 ms of buzz | Regression |
+| Clips that touch full scale | **0 of 9** | 3 of 9 | Regression |
+
+**Streaming cuts the wait for speech by 87.8%.** Over three voice agent turns, the first playable audio of the latest model arrived after **213 ms** from `POST /text-to-speech/stream`, against 1,744 ms for REST. With the language model's time added, the caller waits 0.54 s instead of 2.07 s. The WebSocket endpoint rejects the latest model with error 400, while `bulbul:v3` answers there in 33 ms on an open connection. This is a benchmark: the app itself still uses REST.
+
+Every script, request ID and recommendation is in **[docs/BASELINE_VS_LATEST.md](docs/BASELINE_VS_LATEST.md)**.
 
 ## Shield and Postflight
 
-**Shield** cleans a script before synthesis. It removes Markdown, HTML, closing sound tags and tags that the voice does not know, and warns about codes, UPI IDs, stacked emotions, a wrong language code and Gujarati years. It is a set of regular expressions, takes about 0.1 ms, and lists every edit in `shield_result`. It is on for `/api/synthesize`, `/api/stress-test` and `/api/voice-agent/turn`. **Send `"shield": false` to hear what the markup does.** The frontend has the same rules, and both are tested against [`shared/shield_cases.json`](shared/shield_cases.json).
+**Shield** cleans a script before synthesis. It removes Markdown, HTML, closing sound tags and tags that the voice does not know, and warns about codes, UPI IDs, stacked emotions, a wrong language code and Gujarati years. It is a set of regular expressions and lists every edit in `shield_result`. It is on for `/api/synthesize`, `/api/stress-test` and `/api/voice-agent/turn`. **Send `"shield": false` to hear what the markup does.** The frontend has the same rules, and both are tested against [`shared/shield_cases.json`](shared/shield_cases.json).
 
 ```bash
 curl -s localhost:8787/api/shield/preview -H 'Content-Type: application/json' \
@@ -178,6 +204,8 @@ curl -s localhost:8787/api/shield/preview -H 'Content-Type: application/json' \
 ```
 
 **Postflight** checks the audio of every new clip for faults that WER cannot see: silence of over 600 ms inside the script, a buzz before the first word, clipping, and loudness. The report is in `postflight`, with regions to mark on the waveform.
+
+**Speed.** Under 0.12 ms on each of the four scripts below (99th percentile of 2,000 runs on our server, median 0.02 to 0.05 ms). A 500-character script full of Markdown takes about 0.24 ms.
 
 Four failing scripts, synthesized again after the Shield (one take each, `GET /api/shield/examples`):
 
@@ -187,29 +215,6 @@ Four failing scripts, synthesized again after the Shield (one take each, `GET /a
 | Closing `[/LAUGH]` | 25.0% | 0.0% |
 | Four unsupported tags | 87.5% | 0.0% |
 | `<break time="1s"/>` | 300.0% | 0.0%, but without the pause |
-
-## 11-language benchmark
-
-One live round trip per language on 25 December 2026, using the showcase preset named in the table:
-
-| Language | Preset | WER | CER | Tag leaks | TTS latency | ASR latency |
-| --- | --- | --- | --- | --- | --- | --- |
-| Hindi | `hi-secret` | 5.3% | 1.7% | 0 | 1.65 s | 0.36 s |
-| English (India) | `en-midnight-cat` | 5.6% | 1.3% | 0 | 1.70 s | 0.37 s |
-| Bengali | `bn-festival` | 6.2% | 1.4% | 0 | 1.71 s | 0.37 s |
-| Tamil | `ta-journey` | 6.2% | 2.0% | 0 | 1.75 s | 0.38 s |
-| Telugu | `te-sleeping-baby` | 0.0% | 0.0% | 0 | 1.71 s | 0.39 s |
-| Gujarati | `gu-guests` | 0.0% | 0.0% | 0 | 1.32 s | 0.38 s |
-| Kannada | `kn-village-fair` | 0.0% | 0.0% | 0 | 1.39 s | 0.37 s |
-| Malayalam | `ml-feast` | 0.0% | 0.0% | 0 | 1.29 s | 0.32 s |
-| Marathi | `mr-forest-story` | 0.0% | 0.0% | 0 | 2.27 s | 0.37 s |
-| Punjabi | `pa-mela` | 13.3% | 4.1% | 0 | 1.26 s | 0.34 s |
-| Odia | `od-pitha` | 0.0% | 0.0% | 0 | 1.36 s | 0.40 s |
-| **Average** | | **3.3%** | **1.0%** | **0 total** | **1.58 s** | **0.37 s** |
-
-These are single runs of short scripts (10 to 20 words), so one word moves WER by 5 to 10 points. The remaining errors are mostly spelling variants of the same speech, such as "neighbour" and "neighbor" or ਸਤ and ਸਤਿ. Latency was measured from one machine in India.
-
-Repeat the sweep against a running backend with `cd backend && .venv/bin/python scripts/sweep.py`. It uses paid API credits.
 
 ## Architecture
 
@@ -264,6 +269,85 @@ Besides the endpoints above there are `GET /api/health`, `GET /api/catalog`, `GE
 
 **Uploads.** Recordings, clips and documents go to Sarvam for processing and are not stored by this app. Dubbed audio is stored under an unguessable ID, and deleted when the first new dub starts after 24 hours. Synthesized clips and stress-test runs are stored, and every visitor can see the runs.
 
+## 11-language benchmark
+
+One live round trip per language on 25 December 2026, using the showcase preset named in the table:
+
+| Language | Preset | WER | CER | Tag leaks | TTS latency | ASR latency |
+| --- | --- | --- | --- | --- | --- | --- |
+| Hindi | `hi-secret` | 5.3% | 1.7% | 0 | 1.65 s | 0.36 s |
+| English (India) | `en-midnight-cat` | 5.6% | 1.3% | 0 | 1.70 s | 0.37 s |
+| Bengali | `bn-festival` | 6.2% | 1.4% | 0 | 1.71 s | 0.37 s |
+| Tamil | `ta-journey` | 6.2% | 2.0% | 0 | 1.75 s | 0.38 s |
+| Telugu | `te-sleeping-baby` | 0.0% | 0.0% | 0 | 1.71 s | 0.39 s |
+| Gujarati | `gu-guests` | 0.0% | 0.0% | 0 | 1.32 s | 0.38 s |
+| Kannada | `kn-village-fair` | 0.0% | 0.0% | 0 | 1.39 s | 0.37 s |
+| Malayalam | `ml-feast` | 0.0% | 0.0% | 0 | 1.29 s | 0.32 s |
+| Marathi | `mr-forest-story` | 0.0% | 0.0% | 0 | 2.27 s | 0.37 s |
+| Punjabi | `pa-mela` | 13.3% | 4.1% | 0 | 1.26 s | 0.34 s |
+| Odia | `od-pitha` | 0.0% | 0.0% | 0 | 1.36 s | 0.40 s |
+| **Average** | | **3.3%** | **1.0%** | **0 total** | **1.58 s** | **0.37 s** |
+
+These are single runs of short scripts (10 to 20 words), so one word moves WER by 5 to 10 points. The remaining errors are mostly spelling variants of the same speech, such as "neighbour" and "neighbor" or ਸਤ and ਸਤਿ. Latency was measured from one machine in India.
+
+Repeat the sweep against a running backend with `cd backend && .venv/bin/python scripts/sweep.py`. It uses paid API credits.
+
+## Day 2 stress probes
+
+The first three rows are ten scripts in `catalog.py`. The others are the torture probes in `torture.py`, which score a `verbatim` transcript against the script in spoken words. All ran live on 26 December 2026:
+
+| Category | Probes | Tag leaks | Average WER (adjusted) | Result |
+| --- | --- | --- | --- | --- |
+| Tag stacking | 5 | 3 | 11.3% (11.3%) | Closing sound tags leak. Two emotion tags in a row keep only the last |
+| Code-switching | 3 | 0 | 3.9% (0.0%) | Hinglish, Tanglish and Benglish in mixed script were all recognised |
+| Numbers and currency | 2 | 0 | 51.6% (42.0%) | 14 of 14 values spoken correctly. The WER is a difference in writing |
+| Markup from an LLM | 3 | 2 | 38.0% (38.0%) | `##`, `<b>` and `<>` are spoken. `**`, wrong case and unclosed tags are handled |
+| OTPs, UPI IDs and codes | 4 | 0 | 6.2% (6.2%) | OTPs, phone numbers and GSTIN are right. `IND` is misspelled |
+| Same script, other voices | 3 | 0 | 4.8% (4.8%) | 2 of 3 clips have a wrong code |
+| Wrong language code | 2 | 0 | 16.0% (16.0%) | The words are fine, the numbers change language |
+| Long scripts | 2 | 0 | 3.9% (3.9%) | No word lost in 27 seconds |
+| Mayura to speech | 2 | 0 | 6.8% (6.8%) | Values survive, but Mayura deletes both tags |
+
+Two later suites cover prosody, very short and long scripts, repeated requests, five tags in each of 8 languages, and native numerals. A replay of another tester's cases is included too. All 18 bugs are in [FINDINGS.md](FINDINGS.md).
+
+`GET /api/findings/matrix` serves all 76 saved clips as data: categories with their runs, and findings with request IDs. `GET /api/findings/bugs` serves the bug list with waveform markers and disagreement chains, `/api/findings/languages` the results by language, and `/api/findings/export.md` one Markdown report to download. A run's `audio_url` is null if its clip is not on that server. Repeat the probes with `cd backend && .venv/bin/python scripts/day2_probe.py` (one Bulbul and two Saaras calls each, paid), or `scripts/day2_torture_probe.py` (one of each, with a limit on calls).
+
+### Working with a run
+
+Open a run and choose **Copy bug report** for a Markdown report with the clip, request ID, transcript and metrics. **Diagnose with Sarvam 105B** suggests a rewrite. **Apply fix & retest** runs it in the same voice and compares WER and leak counts. **Second opinion (Token Factory)** asks an open-weight model to judge the same run and shows whether it agrees with Sarvam 105B. Live tests and retests use credits and save scripts, transcripts and audio to public history. Keep sensitive text out of tests.
+
+## Run it yourself
+
+You need Python 3.12+ and Node 20.19+. Dubbing also needs `ffmpeg` on the server.
+
+**1. Get the code and add your key.** Set `SARVAM_API_KEY` and `SARVAM_TTS_MODEL` in `.env.local`. Git ignores that file.
+
+```bash
+git clone https://github.com/ayushneekhar/sarvam-voice-bench.git
+cd sarvam-voice-bench
+cp .env.example .env.local
+```
+
+**2. Build the page and start the server.**
+
+```bash
+(cd frontend && npm ci && npm run build)
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8787
+```
+
+**3. Open http://localhost:8787** and choose **Synthesize**.
+
+**No key?** Run only `cd frontend && npm ci && npm run dev` and open http://localhost:5173 for a simulated demo. The same command is the development server: it sends `/api` to the backend on port 8787.
+
+Run the tests, which never call Sarvam:
+
+```bash
+cd backend && .venv/bin/pytest
+cd ../frontend && npm run typecheck && npm run build
+```
+
 ## Deployment
 
 Build the frontend, and the backend serves the whole app on one port:
@@ -275,4 +359,4 @@ cd ../backend && .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8787
 
 - Endpoints that cost money share a limit of 20 requests per minute and 60 per hour for each IP. Change it with `RATE_LIMIT_PER_MINUTE` and `RATE_LIMIT_PER_HOUR` in `.env.local`; 0 turns a limit off. `GLOBAL_DAILY_LIMIT` (250) caps paid calls per UTC day for all visitors together, and `DUBBING_DAILY_LIMIT` (10) caps dubbing jobs within it. Counts per IP are kept in memory, so run one worker.
 - Behind a Cloudflare Tunnel on the same machine, visitors are told apart by `CF-Connecting-IP`. The header is ignored on connections from anywhere else.
-- An optional `backend/static/demo.mp4` is served at `/demo.mp4`.
+- Optional videos in `backend/static/` are served at `/demo-v3.mp4`, `/demo-v2.mp4`, `/demo.mp4` and `/checkpoint2.mp4`.

@@ -16,6 +16,11 @@ import {
 import type { Clip } from './data'
 import type { Postflight, Region } from './evidence'
 
+// Keeps dates such as 2-02-26 on one line.
+export function Unbroken({text}: {text: string}) {
+  return text.split(/(\d+(?:-\d+)+)/).map((part, i) => i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part)
+}
+
 export function CopyButton({
   value,
   label,
@@ -299,7 +304,7 @@ export function Player({ clip, autoPlay, regions = clip.postflight?.regions ?? e
               </div>
               <div className="ruler">
                 {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <span key={i}>{time((duration * i) / 5)}</span>
+                  <span key={i}>{duration < 20 ? ((duration * i) / 5).toFixed(1) + 's' : time((duration * i) / 5)}</span>
                 ))}
               </div>
             </div>

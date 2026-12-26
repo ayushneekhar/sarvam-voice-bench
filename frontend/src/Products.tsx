@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Cowork } from './Cowork'
 import { demoDocument } from './demo'
+import { Unbroken } from './Player'
 
 // Published results from FINDINGS.md, the meaning checks and the multilingual audit.
 // Only format and duration are public for the private, expiring dub.
@@ -22,7 +23,7 @@ export function Products({open}: {open: (target: string) => void}) {
     <div className="products">
       {products.map(([name,target,action,result],i) => <article className="panel" key={target}>
         <h2><code>{String(i+1).padStart(2,'0')}</code>{name}</h2>
-        <p>{result}</p>
+        <p><Unbroken text={result}/></p>
         <button className="quiet" onClick={() => open(target)}>{action} <ArrowUpRight/></button>
       </article>)}
     </div>

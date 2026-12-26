@@ -77,6 +77,10 @@ export interface Examples {
     after_audio_url: string | null
     before_wer: number
     after_wer: number
+    before_qa?: Postflight | null
+    after_qa?: Postflight | null
+    before_regions?: Region[]
+    after_regions?: Region[]
     fixes: Fix[]
   }[]
 }
@@ -112,6 +116,8 @@ interface Take {
   script: string
   audio_url: string | null
   wer: number
+  waveform_regions?: Region[]
+  postflight?: Postflight | null
 }
 export interface SavedExamples {
   examples: {
