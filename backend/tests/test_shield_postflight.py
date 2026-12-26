@@ -2,7 +2,7 @@
 
 import io
 import json
-import statistics
+import time
 import wave
 
 import numpy as np
@@ -66,10 +66,18 @@ def test_shield_keeps_supported_tags(tag):
 def test_shield_is_fast():
     longest = "**a **" * 84, "<" * 500, "[" * 500, "_a" * 250, "*a " * 166, "A1-" * 166
     texts = [case["text"] for case in CASES] + [text[:500] for text in longest]
-    slowest = max(
-        statistics.median(shield_text(text)["elapsed_ms"] for _ in range(25)) for text in texts
-    )
-    assert slowest < 0.5
+
+    def cost(work, *args) -> float:
+        started = time.thread_time()
+        work(*args)
+        return time.thread_time() - started
+
+    # Compared with a fixed amount of work, because a busy or
+    # throttled machine slows both down. A pattern that backtracks costs many times more.
+    best = [min(pair) for pair in zip(*(
+        [cost(sum, range(20_000)), *(cost(shield_text, text) for text in texts)] for _ in range(40)
+    ))]  # fmt: skip
+    assert max(best[1:]) < 1.5 * best[0]
 
 
 def test_shield_preview_is_free(client, upstream):
