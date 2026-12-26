@@ -4,7 +4,7 @@ Beta tester report, 25 and 26 December 2026. Each test synthesizes a tagged scri
 
 ## Summary
 
-**Supported tags, mixed-script code-switching, and Indian amounts and dates work very well. Unsupported tags and closing sound tags are read out loud, and the API says nothing about it.**
+**Supported tags, mixed-script code-switching, OTPs, and Indian amounts and dates work very well. Unsupported tags, closing sound tags and markup are read out loud, and order codes and UPI IDs can come out with the wrong letters. The API does not name any of these problems.**
 
 | Controlled baseline (11 languages, 1 run each) | Result |
 | --- | --- |
@@ -22,6 +22,11 @@ Beta tester report, 25 and 26 December 2026. Each test synthesizes a tagged scri
 | 4 | High | Day 2: closing sound tags such as `[/LAUGH]` are spoken, with no API warning |
 | 5 | Medium | Day 2: Saaras writes Hindi numbers as digits but often leaves English ones as words |
 | 6 | Low | Day 2: of two emotion tags in a row, only the last one counts |
+| 7 | High | Day 2: letters in order codes and UPI IDs are swapped or added |
+| 8 | High | Day 2: Markdown headings, HTML tags and `<>` are spoken |
+| 9 | Medium | Day 2: numbers are read in the language of `language_code`, not of the sentence |
+| 10 | Medium | Day 2: Saaras `verbatim` writes Hindi numbers as English ones |
+| 11 | Medium | Day 2: Mayura deletes the voice's tags |
 
 **Limits.** The baseline is one run of a 10 to 20 word script per language, so one word moves WER by 5 to 10 points. Round-trip WER mixes TTS errors, ASR errors and spelling differences. No native speakers rated the audio.
 
@@ -170,6 +175,128 @@ The same kind of receipt, spoken correctly in both languages:
 - **Code-switching.** Hinglish, Tanglish and Benglish in mixed script scored 0% adjusted WER, with suffixes on English words such as `beach-க்கு` and `office-এ`. The only raw error was "standup" against "stand-up". This confirms the workaround for Bug 2.
 - **Sound tags in a row.** `[LAUGH] [SIGH]` and `[COUGH] [LAUGH] [SIGH]` were not read out. The pauses hold bursts of sound rather than silence, but a transcript cannot show whether every sound was performed. When the same sound repeats, the API merges it and says so.
 
+## Day 2: torture probes (26 December 2026)
+
+Sixteen more clips for what an LLM or a multilingual call really sends: markup, OTPs and codes, the wrong language code, long scripts and translated scripts. They took 35 live calls. The scripts are `TORTURE_PROBES` in `backend/app/torture.py`.
+
+- **WER here compares speech with speech.** Each script has a reference in spoken words ("four eight two…"), which is compared with a `verbatim` transcript. After the run we changed the references to spell abbreviations and UPI IDs letter by letter, as the voice does.
+- **Second listener.** We also ran Whisper `small.en` on our own machine over the English clips, to separate faults of the voice from faults of Saaras. No native speaker has checked these clips.
+
+| Probe | Voice | WER | Problem | TTS request ID |
+| --- | --- | --- | --- | --- |
+| `case-tags-en` | `aparna_en_companion` | 0.0% | None | `20261226_1ceeca27-a840-4032-a157-135344580032` |
+| `malformed-tags-en` | `aparna_en_companion` | 21.1% | `<>` spoken | `20261226_bb21b487-7aaf-4e07-b80b-ba15466c5846` |
+| `markdown-en` | `aparna_en_companion` | 92.9% | `##`, `<b>`, `</b>` spoken | `20261226_f2abd6ff-8b33-42e9-81d4-17faccf17413` |
+| `contact-en` | `aparna_en_companion` | 5.4% | `IND` wrong | `20261226_06ba0e55-2883-4644-83ae-d69433e20a28` |
+| `contact-en-male` | `shubh_en_narration_gentle` | 5.4% | `IND` wrong | `20261226_d718863f-8ad8-4c47-9fa2-087b4977cbf5` |
+| `contact-en-female` | `ishita_enhi_customer_expressive` | 7.1% | `IND` and UPI ID wrong | `20261226_770727df-e3e8-4ddf-a8c7-cd7c8b6baacf` |
+| `contact-en-female-repeat` | `ishita_enhi_customer_expressive` | 1.8% | None | `20261226_08663eff-7346-43c5-a934-bd5f199191e5` |
+| `codes-en` | `aparna_en_companion` | 8.1% | `IND` wrong | `20261226_0a37c720-1297-4b91-9319-a6f2162a2c48` |
+| `acronyms-en` | `aparna_en_companion` | 11.1% | Paise read as "point five" | `20261226_54bd907d-3760-4eb6-9304-e88576737772` |
+| `otp-hi` | `shubh_hi_stories_mixed` | 0.0% | None | `20261226_4be18927-b0fb-4246-8b05-6302a3382601` |
+| `hindi-as-english` | `aparna_en_companion` | 32.0% | Numbers in English | `20261226_16518fa1-e6fe-42d4-a5a0-58373ba23a75` |
+| `english-as-hindi` | `shubh_hi_stories_mixed` | 0.0% | Numbers in Hindi, hidden by Saaras | `20261226_60ed95e2-70bf-4248-89a7-10ba196acc67` |
+| `long-en` | `aditi_en_stories` | 1.7% | None | `20261226_9b4fafc0-db62-42bd-aa52-7662c88ccfef` |
+| `long-hi` | `shubh_hi_stories_mixed` | 6.1% | None | `20261226_de77d331-6c5a-4d90-93d7-e326bba16291` |
+| `mayura-ta` | `gokul_ta_narration` | 9.1% | Tags lost in translation | `20261226_9007aca7-97c4-44f1-b7a2-6af7f4e0ae8b` |
+| `mayura-bn` | `roopa_bn_conversational` | 4.5% | Tags lost in translation | `20261226_6e766123-deeb-4d6b-bb28-94951402b456` |
+
+## Bug 7 (High): letters in order codes and UPI IDs are swapped or added
+
+The voice spells codes letter by letter, but not always with the right letters. A customer who writes down the order number or the UPI ID gets a wrong one, and `warnings` is `[]`.
+
+Script: `Your OTP is 482910. Do not share it. Call +91 98765 43210 or pay demo@okicici for order #IND-2026-049.` (`en-IN`)
+
+| Voice | `IND` heard as | UPI ID heard as | Request ID |
+| --- | --- | --- | --- |
+| `aparna_en_companion` | **I D N** | O K I C I C I | `20261226_06ba0e55-2883-4644-83ae-d69433e20a28` |
+| `shubh_en_narration_gentle` | **I D N** | O K I C I C I | `20261226_d718863f-8ad8-4c47-9fa2-087b4977cbf5` |
+| `ishita_enhi_customer_expressive` | **I D A** | O K I C I C I **C** | `20261226_770727df-e3e8-4ddf-a8c7-cd7c8b6baacf` |
+| the same voice and request again | I N D | O K I C I C I | `20261226_08663eff-7346-43c5-a934-bd5f199191e5` |
+| `aparna_en_companion`, `Your order IND-2026-049 has shipped…` | **I D N** | not in the script | `20261226_0a37c720-1297-4b91-9319-a6f2162a2c48` |
+
+- **`IND` was wrong in 4 of 5 clips**, with and without a `#` before it, and the UPI ID in 1 of 4. Saaras and Whisper heard the same letters in all 5 clips.
+- **It varies between identical requests**, so one good clip proves nothing.
+- **Digits were always right:** the OTP, the phone number, `2026` and `049`. So were `TRX-4471` and `MH 12 AB 3407`. We do not know which other letter groups are affected.
+- **`#` is read as "hashtag"**, also in front of an order number.
+
+**Workaround.** Send codes and UPI IDs by SMS or show them on screen. If they must be spoken, transcribe the clip and compare the letters before playing it.
+
+**Suggested fix.** Expand letter codes into letter names in the text normalizer, before the voice model, and test that the letters survive. Read `#` before a code as "number".
+
+## Bug 8 (High): Markdown and HTML are spoken
+
+LLMs write Markdown unless told not to. Some of it is removed, and some is read out:
+
+| Markup | Spoken? | Heard |
+| --- | --- | --- |
+| `## Your appointment` | **Yes** | "**Hashtag hashtag** your appointment" |
+| `<b>original</b>` | **Yes** | "**less than b greater than** original **less than by b greater than**" |
+| `<>` | **Yes** | "**Less than greater than**" |
+| `**Important:**`, `*ten minutes*`, `- Passport`, `[]` | No | |
+
+- **Request IDs:** `20261226_f2abd6ff-8b33-42e9-81d4-17faccf17413` for the Markdown clip (92.9% WER) and `20261226_bb21b487-7aaf-4e07-b80b-ba15466c5846` for `<>`. One clip each. Whisper heard the markup too.
+- **The warning does not help.** For the Markdown clip the API said only `Some of the audio could not be quality-checked, so it may contain mistakes.` For `<>` it said nothing.
+- `<b>` fails like the unknown tags of Bug 1. The heading is a separate case.
+
+**Workaround.** Convert LLM output to plain text before synthesis, for example `re.sub(r"^#+\s*|</?(?:b|i|u|em|strong|p|br)>|<>", "", text, flags=re.M)`. A pattern for all tags would also remove `<happy>`.
+
+**Suggested fix.** Remove Markdown and HTML in the text normalizer, or offer an option for it, and name what was removed in `warnings`.
+
+## Bug 9 (Medium): numbers follow `language_code`, not the sentence
+
+This happens in a voice agent when the caller changes language and the code stays the same. The words are read well, but the numbers change language:
+
+| Script | Code sent | Heard | Request ID |
+| --- | --- | --- | --- |
+| `…कुल ₹12,450 आपको 3 दिन में मिल जाएंगे।…` | `en-IN` | "कुल **ट्वेल्व थाउज़ेंड फोर हंड्रेड एंड फिफ्टी रुपीज़** आपको **थ्री** दिन में…" (Saaras) | `20261226_16518fa1-e6fe-42d4-a5a0-58373ba23a75` |
+| `…A total of ₹12,450 will reach you in 3 days.…` | `hi-IN` | "A total of **Bhara, Hazar, Charsa, Pachas, Rupes** will reach you in **teen** days" (Whisper) | `20261226_60ed95e2-70bf-4248-89a7-10ba196acc67` |
+
+The second one is worse: someone who speaks no Hindi does not learn the amount.
+
+**Workaround.** Detect the language of each reply and send that code, or write numbers as words.
+
+**Suggested fix.** Choose the language of a number from the words around it, or add a warning when the script and `language_code` do not match.
+
+## Bug 10 (Medium): Saaras `verbatim` writes Hindi numbers as English ones
+
+Saaras heard the second clip of Bug 9 as "A total of **twelve thousand four hundred fifty** rupees will reach you in **three** days" (`en-IN`, `verbatim`). The clip says "बारह हज़ार चार सौ पचास" and "तीन". It scored **0.0% WER**, so our bench would have passed it.
+
+- **Evidence.** Whisper `small.en` wrote "Bhara, Hazar, Charsa, Pachas" and "teen days". A multilingual Whisper, given only that part of the clip, wrote "बारा हजार चारसो पचास". On a clip with the amount in English (`numbers-en`), `small.en` wrote "Rs.12,450".
+- **Another mode does not show it either.** With `hi-IN` and `codemix`, Saaras wrote "₹12450" and "3 days" (`20261226_228f0427-5573-4d84-841f-0fc2cdf2e9ac`).
+- **Expected:** `verbatim` keeps the words that were said. **Limits:** one clip, not yet checked by a Hindi speaker.
+
+**Workaround.** Do not trust a round trip through Saaras alone for clips with mixed languages. Listen, or use a second ASR.
+
+**Suggested fix.** Keep the spoken language of numbers in `verbatim`, or return a language for each word.
+
+## Bug 11 (Medium): Mayura deletes the voice's tags
+
+Tagged scripts are the voice's own input format, but Mayura with default settings removes the tags without saying so.
+
+| | |
+| --- | --- |
+| Input | `<happy> Your UPI payment of ₹1,25,000 is successful. [LAUGH] Your OTP is 482910. Do not share it.` |
+| Tamil | `உங்களுடைய UPI பணம் ₹1,25,000 வெற்றிகரமாகச் செலுத்தப்பட்டுள்ளது. 482910 என்ற OTP. அதை யாரிடமும் பகிர வேண்டாம்.` |
+| Bengali | `আপনার UPI পেমেন্ট ₹1,25,000 সফল হয়েছে। আপনার OTP 482910। এটি শেয়ার করবেন না।` |
+| Lost | `<happy>` and `[LAUGH]`, in 2 of 2 translations |
+| Mayura request IDs | `20261226_6697df19-e9db-4af5-bf86-4a998f237a43` (Tamil), `20261226_9f020031-844b-4700-aa0b-448023ed4786` (Bengali) |
+
+`UPI`, the amount and the OTP survived the translation, and both voices then spoke all three correctly.
+
+**Workaround.** Replace tags with numbered markers before the call and put them back afterwards, as `translate()` in `backend/app/sarvam.py` does.
+
+**Suggested fix.** A `preserve_tags` option, or tags that survive by default.
+
+## What held up in the torture probes
+
+- **OTPs and phone numbers** were read digit by digit in all 7 clips that have an OTP, in English, Hindi, Tamil and Bengali. None became "four lakh eighty two thousand".
+- **Abbreviations.** KYC, GSTIN, BHK and EMI were spelled out, and PAN was said as a word.
+- **Tags in the wrong case** work: `<HAPPY>`, `[laugh]` and `<Whisper>` were not spoken.
+- **Unclosed tags** are repaired, with a clear warning: `'<happy' was resolved to '<happy>'`.
+- **Long scripts** of 27 and 26 seconds lost no words, in English and Hindi, and the loudness stayed level. In both, a burst of sound follows the last word, where the final `[LAUGH]` belongs. We did not rate the prosody.
+- **Two small things.** `₹1,25,000.50` became "point five rupees" instead of "fifty paise". In Tamil and Bengali, ₹ is read as the English "rupees" after a native number.
+
 ## Voice agent latency
 
 Four turns with the app's own pipeline: `sarvam-105b-conversations`, then Bulbul over REST.
@@ -188,12 +315,12 @@ Speech synthesis is over 80% of the wait. A real call should stream it, which we
 - **Voice Agents: a second kind of key.** The platform answers the model API key with 401 "Invalid API key format", and an agent needs an org ID, a workspace ID and an app ID. The public OpenAPI file has no call that creates an agent. *Suggestion:* accept one key everywhere, or say in the SDK quickstart where the key and the three IDs come from.
 
 - **Sarvam 105B: reasoning uses up `max_tokens`.** Reasoning goes into `reasoning_content` but counts towards `max_tokens`. With a budget of 800, our calls always ended before the answer started, leaving `content` empty. Short scripts used up to 1,800 tokens and run diagnoses up to 7,700. We set 10,000 with `reasoning_effort="low"`, and fall back to a JSON schema request, which skips the reasoning. *Suggestion:* a separate reasoning budget, or a clear warning when reasoning consumed all of it.
-- **Mayura: no way to protect inline tags.** A translated script must keep `<happy>` and `[LAUGH]` exactly as written. We swap tags for numbered markers (`⟦0⟧`), restore them afterwards, and translate piece by piece if a marker is lost, repeated or moved. *Suggestion:* a `preserve_tags` option, since tagged scripts are the TTS model's own input format.
+- **Mayura: no way to protect inline tags** (see Bug 11). We swap tags for numbered markers (`⟦0⟧`), restore them afterwards, and translate piece by piece if a marker is lost, repeated or moved. *Suggestion:* a `preserve_tags` option, since tagged scripts are the TTS model's own input format.
 - **Saaras: 30 second limit on the REST API.** A 500 character script can produce a longer clip. `backend/app/audio.py` splits WAVs at the quietest point before 28 seconds, then we join the transcripts. *Suggestion:* a chunking helper in the SDK, or an error that points to the batch API.
 
 ## How the scoring works
 
 - **WER is not capped.** Extra words can push it past 100%. The API returns adjusted WER next to it, never in place of it.
 - **Supported tags** count as leaked if their words, or something that sounds like them, occur more often in the transcript than in the script.
-- **Unsupported tags** also count as leaked if the transcript has extra words exactly where the tag stood. That is what catches "H S P". An unrelated ASR insertion in that spot would be counted too. Closing tags are treated as unsupported.
+- **Unsupported tags** also count as leaked if the transcript has extra words exactly where the tag stood. That is what catches "H S P". An unrelated ASR insertion in that spot would be counted too. Closing tags are treated as unsupported. Other markup, such as `##` and `<>`, is only checked in the torture probes.
 - **Suites are kept apart.** Headline numbers use only the 11 baseline runs. Probe runs and visitor runs are reported separately.

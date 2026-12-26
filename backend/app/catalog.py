@@ -7,6 +7,8 @@ Checked against the live API on 2026-12-25:
   about the unsupported ones.
 """
 
+from .torture import TORTURE_PROBES
+
 _LANGUAGES = [
     ("hi-IN", "Hindi", "हिन्दी", "shubh_hi_stories_mixed"),
     ("en-IN", "English (India)", "English", "aparna_en_companion"),
@@ -306,9 +308,10 @@ STRESS_PROBES = [
         },
     },
 ]  # fmt: skip
-PRESET_IDS = {preset["id"] for preset in PRESETS + STRESS_PROBES}
+ALL_PROBES = STRESS_PROBES + TORTURE_PROBES
+PRESET_IDS = {preset["id"] for preset in PRESETS + ALL_PROBES}
 PROBE_TEXTS = {
-    probe["text"] for probe in PRESETS + STRESS_PROBES if probe["category"] != "expressive"
+    probe["text"] for probe in PRESETS + ALL_PROBES if probe["category"] != "expressive"
 }
 
 

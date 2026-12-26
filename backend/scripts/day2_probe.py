@@ -9,7 +9,6 @@ pass that shows how numbers and abbreviations were said. Clips and runs go to ba
 
 import argparse
 import asyncio
-import json
 import sys
 from pathlib import Path
 
@@ -56,8 +55,7 @@ async def run_all(cases: list[dict], save: bool) -> None:
               f"CER {scores['cer']:.1%}, leaks {scores['leaked_tags']}, missed {missed}, "
               f"warnings {row['warnings']}")  # fmt: skip
     if save:
-        text = json.dumps(rows, ensure_ascii=False, indent=2)
-        findings.EVIDENCE["day2"].write_text(text + "\n")
+        findings.save_evidence(rows)
 
 
 if __name__ == "__main__":

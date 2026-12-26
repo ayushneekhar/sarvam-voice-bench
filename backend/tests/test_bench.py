@@ -18,7 +18,7 @@ from pypdf import PdfWriter
 
 from app import (
     audio, catalog, config, cowork, dubbing, findings, limits, metrics, quality, sarvam, script, store,
-    uploads, voice_agent,
+    torture, uploads, voice_agent,
 )  # fmt: skip
 from app.main import app
 
@@ -1394,6 +1394,7 @@ def test_findings_matrix(client):
     categories = {category["id"]: category for category in data["categories"]}
     assert list(categories) == [
         "language_baseline", "unsupported_tags", "tag_stacking", "code_switching", "numbers_currency",
+        "markup", "indian_entities", "cross_speaker", "language_mismatch", "long_form", "translation",
     ]  # fmt: skip
     baseline = categories["language_baseline"]
     assert {run["language_code"] for run in baseline["runs"]} == catalog.LANGUAGE_CODES
@@ -1401,13 +1402,44 @@ def test_findings_matrix(client):
 
     runs = {run["probe_id"]: run for c in categories.values() for run in c["runs"]}
     assert data["totals"]["runs"] == len(runs) == sum(len(c["runs"]) for c in categories.values())
-    for probe in catalog.STRESS_PROBES:  # the saved evidence is of the probes as they are now
+    for probe in catalog.ALL_PROBES:  # the saved evidence is of the probes as they are now
         assert runs[probe["id"]]["script"] == probe["text"]
     assert runs["closing-laugh-en"]["tag_leaks"] == ["[/LAUGH]"]
     assert runs["closing-laugh-en"]["status"] == "fail"
     assert (runs["numbers-en"]["wer"], runs["numbers-en"]["missed_entities"]) == (0.9615, [])
-    assert [f["number"] for f in data["findings"]] == [1, 2, 3, 4, 5, 6]
+    assert [f["number"] for f in data["findings"]] == list(range(1, 12))
     assert all(f["category"] in categories and all(f["request_ids"]) for f in data["findings"])
+
+
+def test_torture_probes_in_the_matrix(client):
+    data = client.get("/api/findings/matrix").json()
+    runs = {run["probe_id"]: run for c in data["categories"] for run in c["runs"]}
+    voices = {voice["id"] for voice in catalog.VOICES}
+    for probe in torture.TORTURE_PROBES:
+        assert probe["speaker"] in voices and probe["language_code"] in catalog.LANGUAGE_CODES
+
+    # Markup that is not a tag by the rules of TAG_RE counts as a leak too, if it was spoken.
+    assert runs["markdown-en"]["tag_leaks"] == ["<b>", "</b>", "##"]
+    assert runs["malformed-tags-en"]["tag_leaks"] == ["<>"]
+    assert runs["case-tags-en"]["status"] == "pass"
+    # A code read correctly is compared with its spoken form, so it does not cost WER.
+    assert runs["otp-hi"]["wer"] == 0 and runs["otp-hi"]["missed_entities"] == []
+    assert runs["contact-en"]["missed_entities"] == ["IND"]
+    assert runs["contact-en-female"]["missed_entities"] == ["demo@okicici", "IND"]
+    assert runs["contact-en-female-repeat"]["missed_entities"] == []
+    # Saaras hid this one, so the check uses the second transcript.
+    hidden = runs["english-as-hindi"]
+    assert (hidden["wer"], hidden["status"]) == (0, "fail")
+    assert hidden["missed_entities"] == ["₹12,450", "3 days"]
+    assert runs["mayura-ta"]["lost_tags"] == ["<happy>", "[LAUGH]"]
+
+
+def test_saving_evidence_keeps_the_other_probes(monkeypatch, tmp_path):
+    path = tmp_path / "day2.json"
+    path.write_text(json.dumps([{"probe_id": "a", "id": "1"}, {"probe_id": "b", "id": "2"}]))
+    monkeypatch.setitem(findings.EVIDENCE, "day2", path)
+    findings.save_evidence([{"probe_id": "a", "id": "3"}, {"probe_id": "c", "id": "4"}])
+    assert [row["id"] for row in json.loads(path.read_text())] == ["3", "2", "4"]
 
 
 def test_matrix_only_links_clips_that_exist(client):
@@ -1454,9 +1486,9 @@ def test_cowork_audit_is_free(client, upstream):
     assert data == {**client.post("/api/cowork/audit", json={}).json(), "generated_at": data["generated_at"]}
     assert data["verdict"] == "attention" and data["live_calls_configured"] is False
     assert data["baseline"] == {"languages": 11, "avg_wer": 0.0333, "runs_with_leaks": 0}
-    assert data["tag_leaks"]["runs_with_leaks"] == 4 and data["tag_leaks"]["tags_leaked"] == 7
-    assert [bug["number"] for bug in data["open_high_severity_bugs"]] == [1, 4]
-    assert data["open_bugs_by_severity"] == {"high": 2, "medium": 2, "low": 2}
+    assert data["tag_leaks"]["runs_with_leaks"] == 6 and data["tag_leaks"]["tags_leaked"] == 11
+    assert [bug["number"] for bug in data["open_high_severity_bugs"]] == [1, 4, 7, 8]
+    assert data["open_bugs_by_severity"] == {"high": 4, "medium": 5, "low": 2}
     assert all(check["last_leaks"] for check in data["recommended_checks"])
     assert data["recent"]["runs"] == 0 and data["live_check"] is None
     assert upstream.requests == []

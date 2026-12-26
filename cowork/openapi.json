@@ -219,7 +219,8 @@
               "en-leak-probe",
               "closing-tags-en",
               "closing-laugh-en",
-              "closing-sigh-en"
+              "closing-sigh-en",
+              "markdown-en"
             ],
             "title": "Probe Id",
             "description": "The probe to run when `live` is true.",

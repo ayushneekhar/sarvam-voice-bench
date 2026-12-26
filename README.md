@@ -9,8 +9,11 @@ Sarvam Voice Lab uses 11 Sarvam products to test speech in 11 Indian languages. 
 1. **Unsupported tags leaked with zero API warnings.** In a probe with `<calm>`, `<surprised>`, `[GASP]` and `[CHUCKLE]`, Saaras heard “less than calm, greater than” and “H S P”. All 4 tags were spoken, and word error rate (WER) reached **87.5%**.
 2. **Six languages scored 0% WER.** The 11-language baseline averaged **3.3% WER** with no detected tag leaks. Each language had one short script.
 3. **Closing sound tags leak too (Day 2).** `[/LAUGH]` was spoken as “By LA” in 2 of 2 clips and `[/SIGH]` as “By”, with no API warning, while `</whisper>` stayed silent. `sarvam-105b-conversations` wrote closing tags twice (`[/happy]`, `</excited>`), once although its prompt forbids them, so a voice agent can run into this.
-4. **A perfect payment receipt scored 96% WER (Day 2).** All 14 amounts, dates and abbreviations were spoken correctly in English and Hindi. Saaras wrote the English ones as words, so WER measured spelling, not speech.
-5. **Code-switching works in mixed script (Day 2).** Hinglish, Tanglish and Benglish scored 0% adjusted WER. Romanized Hinglish scores poorly instead, because Saaras writes the Hindi words in Devanagari. Check the audio and compare Saaras with Dictate, which edits speech into finished text.
+4. **Order codes and UPI IDs come out with wrong letters (Day 2).** `IND-2026-049` was spelled “I D N” or “I D A” in 4 of 5 clips, across 3 voices. One clip ended `demo@okicici` with an extra C. The digits were always right, and there was no API warning.
+5. **Markdown and HTML are spoken (Day 2).** `## Your appointment` became “hashtag hashtag your appointment”, and `<b>` became “less than b greater than”. LLMs write both, so strip them before synthesis.
+6. **Numbers follow the language code, and Saaras can hide it (Day 2).** An English sentence sent as `hi-IN` said ₹12,450 in Hindi. Saaras wrote it in English, so the clip scored 0% WER. A local Whisper model caught it.
+7. **A perfect payment receipt scored 96% WER (Day 2).** All 14 amounts, dates and abbreviations were spoken correctly in English and Hindi. Saaras wrote the English ones as words, so WER measured spelling, not speech.
+8. **Code-switching works in mixed script (Day 2).** Hinglish, Tanglish and Benglish scored 0% adjusted WER. Romanized Hinglish scores poorly instead, because Saaras writes the Hindi words in Devanagari. Check the audio and compare Saaras with Dictate, which edits speech into finished text.
 
 Open a run and choose **Copy bug report** for a Markdown report with the clip, request ID, transcript and metrics. **Diagnose with Sarvam 105B** suggests a rewrite. **Apply fix & retest** runs it in the same voice and compares WER and leak counts. **Second opinion (Token Factory)** asks an open-weight model to judge the same run and shows whether it agrees with Sarvam 105B. Live tests and retests use credits and save scripts, transcripts and audio to public history. Keep sensitive text out of tests.
 
@@ -147,15 +150,21 @@ WER counts words, so it punishes a Hinglish word written in the other script as 
 
 ## Day 2 stress probes
 
-Ten scripts in `catalog.py`, run live on 26 December 2026:
+The first three rows are ten scripts in `catalog.py`. The others are the torture probes in `torture.py`, which score a `verbatim` transcript against the script in spoken words. All ran live on 26 December 2026:
 
 | Category | Probes | Tag leaks | Average WER (adjusted) | Result |
 | --- | --- | --- | --- | --- |
 | Tag stacking | 5 | 3 | 11.3% (11.3%) | Closing sound tags leak. Two emotion tags in a row keep only the last |
 | Code-switching | 3 | 0 | 3.9% (0.0%) | Hinglish, Tanglish and Benglish in mixed script were all recognised |
 | Numbers and currency | 2 | 0 | 51.6% (42.0%) | 14 of 14 values spoken correctly. The WER is a difference in writing |
+| Markup from an LLM | 3 | 2 | 38.0% (38.0%) | `##`, `<b>` and `<>` are spoken. `**`, wrong case and unclosed tags are handled |
+| OTPs, UPI IDs and codes | 4 | 0 | 6.2% (6.2%) | OTPs, phone numbers and GSTIN are right. `IND` is misspelled |
+| Same script, other voices | 3 | 0 | 4.8% (4.8%) | 2 of 3 clips have a wrong code |
+| Wrong language code | 2 | 0 | 16.0% (16.0%) | The words are fine, the numbers change language |
+| Long scripts | 2 | 0 | 3.9% (3.9%) | No word lost in 27 seconds |
+| Mayura to speech | 2 | 0 | 6.8% (6.8%) | Values survive, but Mayura deletes both tags |
 
-`GET /api/findings/matrix` serves both days as data: categories with their runs, and findings with request IDs. A run's `audio_url` is null if its clip is not on that server. Repeat the probes with `cd backend && .venv/bin/python scripts/day2_probe.py` (one Bulbul and two Saaras calls each, paid).
+`GET /api/findings/matrix` serves both days as data: categories with their runs, and findings with request IDs. A run's `audio_url` is null if its clip is not on that server. Repeat the probes with `cd backend && .venv/bin/python scripts/day2_probe.py` (one Bulbul and two Saaras calls each, paid), or `scripts/day2_torture_probe.py` (one of each, with a limit on calls).
 
 ## 11-language benchmark
 
@@ -213,6 +222,7 @@ backend/   FastAPI on 127.0.0.1:8787, also serves frontend/dist when it is built
    ├─ app/audio.py     WAV joining, and splitting at quiet points for the 30 s ASR limit
    ├─ app/store.py     SQLite run history + WAV clips in backend/data/ (gitignored)
    ├─ app/catalog.py   languages, voices, tags and preset scripts
+   ├─ app/torture.py   the torture probes: markup, codes, wrong language codes, long scripts
    └─ app/config.py    settings from .env.local, scrubbing of upstream messages
 cowork/    SKILL.md and openapi.json for Sarvam Cowork
 ```

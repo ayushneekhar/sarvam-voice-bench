@@ -33,7 +33,12 @@ _RECENT_HOURS = 24
 
 def _regression_probes() -> list[str]:
     """The probes behind the high-severity bugs. These are the ones worth running again."""
-    return [p for f in findings.FINDINGS if f["severity"] == "high" for p in f["probes"]]
+    return [p for f in findings.FINDINGS if f["severity"] == "high" for p in _live_probes(f)]
+
+
+def _live_probes(finding: dict) -> list[str]:
+    """Those whose bug a live check can see: it looks for spoken tags."""
+    return finding.get("live_probes", finding["probes"])
 
 
 class AuditRequest(BaseModel):
@@ -167,7 +172,7 @@ def audit() -> Audit:
             pass_when="No tag is heard in the transcript, or `warnings` names every ignored tag.",
         )
         for finding in high
-        for probe in finding["probes"]
+        for probe in _live_probes(finding)
         for run in [by_probe[probe]]
     ]
     return Audit(

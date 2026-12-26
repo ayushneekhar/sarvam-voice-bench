@@ -358,6 +358,11 @@ function App() {
                 warnings.
               </p>
               {hear}
+              <h2>Order codes can change letters</h2>
+              <p>
+                In 4 of 5 clips, IND-2026-049 was spelled “I D N” or “I D A”. The digits were right
+                and the API gave no warning. Listen under “OTPs, UPI IDs and codes” above.
+              </p>
               <h2>Six exact matches in 11 languages</h2>
               <p>
                 The baseline averaged 3.3% word error rate with no detected tag leaks. Each language

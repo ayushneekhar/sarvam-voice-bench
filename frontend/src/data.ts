@@ -476,6 +476,7 @@ interface SavedMatrix {
       audio_url: string | null
       tts_latency_ms: number
       warnings: string[]
+      note?: string
     })[]
   }[]
   findings: SavedFinding[]
@@ -494,7 +495,9 @@ export async function probeSuites(): Promise<ProbeSuite[]> {
         day,
         title,
         summary: description,
-        findings: data.findings.filter((f) => f.category === id),
+        findings: data.findings.filter(
+          (f) => f.category === id || runs.some((run) => f.probes.includes(run.probe_id)),
+        ),
         metrics: {
           avg_wer: summary.avg_wer,
           avg_tts_ms: runs.reduce((sum, run) => sum + run.tts_latency_ms, 0) / (runs.length || 1),
@@ -505,7 +508,7 @@ export async function probeSuites(): Promise<ProbeSuite[]> {
           id: run.probe_id,
           category: run.title,
           language: run.language_code,
-          note: run.warnings.join(' · '),
+          note: [run.note, ...run.warnings].filter(Boolean).join(' · '),
           clip_url: run.audio_url ?? undefined,
         })),
       }

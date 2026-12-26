@@ -109,8 +109,9 @@ def _json(value: list[str]) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def score(raw_text: str, transcript: str) -> dict:
-    expected = metrics.strip_tags(raw_text)
+def score(raw_text: str, transcript: str, spoken: str | None = None) -> dict:
+    """`spoken` is the script in words, for probes that are compared with a verbatim transcript."""
+    expected = spoken or metrics.strip_tags(raw_text)
     leaked = metrics.detect_leaked_tags(raw_text, transcript)
     return {
         "wer": metrics.wer(expected, transcript),
