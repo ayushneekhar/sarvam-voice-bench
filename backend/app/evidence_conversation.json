@@ -1,0 +1,139 @@
+{
+  "title": "A failed UPI payment",
+  "persona_id": "support-agent",
+  "persona_name": "Support Agent",
+  "engine": "pipeline",
+  "language": "en-IN",
+  "speaker": "aparna_en_companion",
+  "note": "Recorded live on 26 December 2026. The agent did not know the date yet, so it made up dates in 2024. The WER comes from numbers that Saaras writes as words (bug 5).",
+  "turns": [
+    {
+      "message": "My UPI payment of ₹12,450 failed but the money is gone.",
+      "run_id": "199b2f4e548449829a0bfbd89649f6c3",
+      "created_at": "2026-12-26T04:12:57.336030+00:00",
+      "reply_script": "<sad> I am really sorry your ₹12,450 payment got stuck on 15/06/2024. [SIGH] Your amount will usually return within 3 working days, by 18/06/2024 IST. [COUGH] Please check your bank balance once more.",
+      "dropped_tags": [],
+      "transcript": "I am really sorry your twelve thousand four hundred and fifty rupees payment got stuck on 15th June 2024. Your amount will usually return within three working days by 18th June 2024 I S T. Please check your bank balance once more.",
+      "warnings": [],
+      "latencies_ms": {
+        "llm": 404,
+        "tts": 2719,
+        "asr": 575,
+        "caller_wait": 3123,
+        "total": 3698
+      },
+      "request_ids": {
+        "llm": "20261226_bd4c35d2-4220-49b7-ba77-fbd04ef1b307",
+        "tts": "20261226_2165d9a6-c42c-4bf4-a70f-07181850f911",
+        "asr": "20261226_22b82e12-ddae-422b-b387-9626695aa68c"
+      },
+      "postflight": {
+        "status": "pass",
+        "duration_s": 19.04,
+        "rms_dbfs": -16.46,
+        "peak_dbfs": -0.0,
+        "clipped_samples": 1,
+        "dead_air_gaps": [],
+        "leading_buzz_s": null,
+        "regions": [
+          {
+            "start_s": 0.046,
+            "end_s": 0.066,
+            "label": "1 sample at full scale",
+            "kind": "clip"
+          }
+        ]
+      }
+    },
+    {
+      "message": "When exactly will I get it?",
+      "run_id": "dbe4b6058d6d4b05b6ce6955726a7c73",
+      "created_at": "2026-12-26T04:13:00.495945+00:00",
+      "reply_script": "<excited> Your refund should land before 18/06/2024 at 06:00 PM IST. [GIGGLE] We will also send you an SMS the moment it hits your account. [SIGH] If it does not, please call us back.",
+      "dropped_tags": [],
+      "transcript": "Your refund should land before 18 June 2024 at 6 P M I S T. We will also send you an SMS the moment it hits your account. If it does not, please call us back.",
+      "warnings": [
+        "'excited' tag was resolved to '<happy>'",
+        "'GIGGLE' tag was resolved to '[LAUGH]'"
+      ],
+      "latencies_ms": {
+        "llm": 334,
+        "tts": 2271,
+        "asr": 505,
+        "caller_wait": 2605,
+        "total": 3110
+      },
+      "request_ids": {
+        "llm": "20261226_8c474934-a8e6-4e04-aafc-aa25e95fcd09",
+        "tts": "20261226_e5f254db-db0b-4e7d-aa1a-c247266865d7",
+        "asr": "20261226_9005ad3f-ac0c-46e6-8a03-ddd678f02310"
+      },
+      "postflight": {
+        "status": "pass",
+        "duration_s": 15.36,
+        "rms_dbfs": -16.25,
+        "peak_dbfs": -0.0,
+        "clipped_samples": 1,
+        "dead_air_gaps": [],
+        "leading_buzz_s": null,
+        "regions": [
+          {
+            "start_s": 6.048,
+            "end_s": 6.068,
+            "label": "1 sample at full scale",
+            "kind": "clip"
+          }
+        ]
+      }
+    }
+  ],
+  "cleaned_example": {
+    "message": "कल मेरा interview है और मैं बहुत nervous हूँ।",
+    "run_id": "104c3705439f46f48305e68d83ee52d2",
+    "created_at": "2026-12-26T04:13:02.586840+00:00",
+    "persona_id": "hinglish-coach",
+    "persona_name": "Hinglish Coach",
+    "language": "hi-IN",
+    "speaker": "ishita_enhi_companion",
+    "note": "A single turn from another call. The agent closed a tag although its prompt says never to, and this app took </excited> out before the voice. Its full text was not kept, so there is no before and after.",
+    "reply_script": "<happy> अरे tension मत ले, kal का interview एकदम झक्कास होगा! <excited> तू बस अपनी prep पे focus कर। [GIGGLE] [LAUGH]",
+    "dropped_tags": [
+      "</excited>"
+    ],
+    "transcript": "अरे, tension मत ले, कल का interview एकदम झक्कास होगा। तू बस अपनी prep पे focus कर।",
+    "warnings": [
+      "'excited' tag was resolved to '<happy>'",
+      "'GIGGLE' tag was resolved to '[LAUGH]'",
+      "'[LAUGH]' was repeated 2 times; merged into one"
+    ],
+    "latencies_ms": {
+      "llm": 283,
+      "tts": 1331,
+      "asr": 422,
+      "caller_wait": 1614,
+      "total": 2036
+    },
+    "request_ids": {
+      "llm": "20261226_feb2f931-65fe-413e-aaa4-318bb3dbf911",
+      "tts": "20261226_50f9debe-3910-41b2-8322-1f99e8c1438c",
+      "asr": "20261226_e879d7e2-dabb-4b3d-82f2-b0465260beef"
+    },
+    "postflight": {
+      "status": "pass",
+      "duration_s": 6.88,
+      "rms_dbfs": -15.54,
+      "peak_dbfs": 0.0,
+      "clipped_samples": 1,
+      "dead_air_gaps": [],
+      "leading_buzz_s": null,
+      "regions": [
+        {
+          "start_s": 3.179,
+          "end_s": 3.199,
+          "label": "1 sample at full scale",
+          "kind": "clip"
+        }
+      ]
+    }
+  }
+}

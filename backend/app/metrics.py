@@ -9,7 +9,8 @@ from functools import lru_cache
 from .catalog import EMOTION_TAGS, SOUND_TAGS
 
 # `<happy>`, `</happy>`, `[LAUGH]`, `[/LAUGH]`. A tag starts with a letter, so "x < 5" and "[1]" survive.
-TAG_RE = re.compile(r"<\s*/?\s*[^\W\d_][^<>\n]{0,39}>|\[\s*/?\s*[^\W\d_][^\[\]\n]{0,39}\]")
+# With a space after "<" it is a single word, so "a < b and c > d" survives too.
+TAG_RE = re.compile(r"</?[^\W\d_][^<>\n]{0,39}>|<\s*/?\s*[^\W\d_][^<>\s]{0,39}\s*>|\[\s*/?\s*[^\W\d_][^\[\]\n]{0,39}\]")
 
 
 def extract_tags(text: str) -> list[str]:

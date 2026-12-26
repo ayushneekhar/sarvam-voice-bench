@@ -1,0 +1,130 @@
+[
+  {
+    "probe_id": "shield-markdown",
+    "before_probe_id": "markdown-en",
+    "bug_id": 8,
+    "title": "Markdown and HTML",
+    "id": "767425156a5748ed8cefe9b1459115e8",
+    "created_at": "2026-12-26T09:53:07.111784+00:00",
+    "language_code": "en-IN",
+    "speaker": "aparna_en_companion",
+    "raw_text": "Your appointment\nImportant: please arrive ten minutes early. Bring the original documents.\nPassport\nPhoto",
+    "tts_latency_ms": 1355,
+    "warnings": [],
+    "request_id": "20261226_efbe5ba6-fa8c-48d1-a388-b213f2aff955",
+    "asr_transcript": "Your appointment important. Please arrive ten minutes early. Bring the original documents, passport, photo.",
+    "asr_latency_ms": 417,
+    "asr_request_id": "20261226_d552acbf-dd31-4b02-9574-a534f4c27aab",
+    "postflight": {
+      "status": "warn",
+      "duration_s": 9.52,
+      "rms_dbfs": -16.11,
+      "peak_dbfs": -0.32,
+      "clipped_samples": 0,
+      "dead_air_gaps": [
+        {
+          "start_s": 1.058,
+          "end_s": 1.706,
+          "duration_ms": 648
+        }
+      ],
+      "leading_buzz_s": null,
+      "regions": [
+        {
+          "start_s": 1.058,
+          "end_s": 1.706,
+          "label": "648 ms gap (532 ms digital zero)",
+          "kind": "dead_air"
+        }
+      ]
+    }
+  },
+  {
+    "probe_id": "shield-closing-tag",
+    "before_probe_id": "closing-laugh-en",
+    "bug_id": 4,
+    "title": "Closing sound tag",
+    "id": "75cc1c052d074b4eb6d996c4f3defc32",
+    "created_at": "2026-12-26T09:53:09.051597+00:00",
+    "language_code": "en-IN",
+    "speaker": "aditi_en_stories",
+    "raw_text": "The baby is asleep. Now we can talk.",
+    "tts_latency_ms": 714,
+    "warnings": [],
+    "request_id": "20261226_ffbf6812-8e13-417f-b84a-2e85a84005c7",
+    "asr_transcript": "The baby is asleep now we can talk.",
+    "asr_latency_ms": 308,
+    "asr_request_id": "20261226_f90d7b65-f969-414c-913c-f7dfaeaf59a5",
+    "postflight": {
+      "status": "pass",
+      "duration_s": 3.28,
+      "rms_dbfs": -14.81,
+      "peak_dbfs": -0.77,
+      "clipped_samples": 0,
+      "dead_air_gaps": [],
+      "leading_buzz_s": null,
+      "regions": []
+    }
+  },
+  {
+    "probe_id": "shield-unsupported-tags",
+    "before_probe_id": "en-leak-probe",
+    "bug_id": 1,
+    "title": "Tags the voice does not know",
+    "id": "3f0129277b2f4331bbe0fa97a1bd7080",
+    "created_at": "2026-12-26T09:53:10.094768+00:00",
+    "language_code": "en-IN",
+    "speaker": "aparna_en_companion",
+    "raw_text": "Welcome back, please take a seat. The lights went out. And then the music started again.",
+    "tts_latency_ms": 1060,
+    "warnings": [],
+    "request_id": "20261226_41f708d2-d9ee-4a35-a38a-0238c9ead6b2",
+    "asr_transcript": "Welcome back. Please take a seat. The lights went out and then the music started again.",
+    "asr_latency_ms": 372,
+    "asr_request_id": "20261226_1488ef09-af63-425e-b706-d588fd43d394",
+    "postflight": {
+      "status": "pass",
+      "duration_s": 5.84,
+      "rms_dbfs": -15.65,
+      "peak_dbfs": -0.0,
+      "clipped_samples": 1,
+      "dead_air_gaps": [],
+      "leading_buzz_s": null,
+      "regions": [
+        {
+          "start_s": 2.57,
+          "end_s": 2.59,
+          "label": "1 sample at full scale",
+          "kind": "clip"
+        }
+      ]
+    }
+  },
+  {
+    "probe_id": "shield-ssml-break",
+    "before_probe_id": "external-tag-ssml",
+    "bug_id": 1,
+    "title": "SSML break",
+    "id": "dc31b43af87d432ebebede38fbe95807",
+    "created_at": "2026-12-26T09:53:11.552018+00:00",
+    "language_code": "en-IN",
+    "speaker": "aparna_en_companion",
+    "raw_text": "Wait for it.",
+    "tts_latency_ms": 542,
+    "warnings": [],
+    "request_id": "20261226_806b86b5-a88d-4ddc-956c-38968aa61a96",
+    "asr_transcript": "Wait for it.",
+    "asr_latency_ms": 270,
+    "asr_request_id": "20261226_2746f0e9-64e7-47ce-9876-6ddae9ffaa94",
+    "postflight": {
+      "status": "pass",
+      "duration_s": 0.96,
+      "rms_dbfs": -15.45,
+      "peak_dbfs": -0.87,
+      "clipped_samples": 0,
+      "dead_air_gaps": [],
+      "leading_buzz_s": null,
+      "regions": []
+    }
+  }
+]

@@ -1,0 +1,607 @@
+{
+  "about": "The Preflight Shield's contract. The backend (backend/app/shield.py) and the frontend must both pass every case. `fixes` are in order. Warnings are compared by rule, so their wording can change.",
+  "fix_rules": [
+    "markdown",
+    "html",
+    "closing_tag",
+    "unsupported_tag"
+  ],
+  "warning_rules": [
+    "stacked_emotions",
+    "order_code",
+    "upi_id",
+    "language_mismatch",
+    "native_digits"
+  ],
+  "cases": [
+    {
+      "id": "markdown-and-html",
+      "language_code": "en-IN",
+      "text": "## Your appointment\n**Important:** please arrive *ten minutes* early. Bring the <b>original</b> documents.\n- Passport\n- Photo",
+      "cleaned": "Your appointment\nImportant: please arrive ten minutes early. Bring the original documents.\nPassport\nPhoto",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "markdown",
+          "before": "##",
+          "after": ""
+        },
+        {
+          "rule": "markdown",
+          "before": "-",
+          "after": ""
+        },
+        {
+          "rule": "markdown",
+          "before": "-",
+          "after": ""
+        },
+        {
+          "rule": "markdown",
+          "before": "**Important:**",
+          "after": "Important:"
+        },
+        {
+          "rule": "markdown",
+          "before": "*ten minutes*",
+          "after": "ten minutes"
+        },
+        {
+          "rule": "html",
+          "before": "<b>",
+          "after": ""
+        },
+        {
+          "rule": "html",
+          "before": "</b>",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "underscore-emphasis",
+      "language_code": "en-IN",
+      "text": "**Listen** to me. _Please_.",
+      "cleaned": "Listen to me. Please.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "markdown",
+          "before": "**Listen**",
+          "after": "Listen"
+        },
+        {
+          "rule": "markdown",
+          "before": "_Please_",
+          "after": "Please"
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "bold-italic-code",
+      "language_code": "en-IN",
+      "text": "***Really*** good, __yes__, ~~no~~ `code`.",
+      "cleaned": "Really good, yes, no code.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "markdown",
+          "before": "***Really***",
+          "after": "*Really*"
+        },
+        {
+          "rule": "markdown",
+          "before": "__yes__",
+          "after": "yes"
+        },
+        {
+          "rule": "markdown",
+          "before": "*Really*",
+          "after": "Really"
+        },
+        {
+          "rule": "markdown",
+          "before": "~~no~~",
+          "after": "no"
+        },
+        {
+          "rule": "markdown",
+          "before": "`code`",
+          "after": "code"
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "bullets-but-not-minus",
+      "language_code": "en-IN",
+      "text": "- One\n* Two\n• Three\n-5 degrees",
+      "cleaned": "One\nTwo\nThree\n-5 degrees",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "markdown",
+          "before": "-",
+          "after": ""
+        },
+        {
+          "rule": "markdown",
+          "before": "*",
+          "after": ""
+        },
+        {
+          "rule": "markdown",
+          "before": "•",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "rule-and-heading",
+      "language_code": "en-IN",
+      "text": "First.\n---\n# Second",
+      "cleaned": "First.\n\nSecond",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "markdown",
+          "before": "---",
+          "after": ""
+        },
+        {
+          "rule": "markdown",
+          "before": "#",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "markdown-link",
+      "language_code": "en-IN",
+      "text": "See [our site](https://example.com/help) now.",
+      "cleaned": "See our site now.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "markdown",
+          "before": "[our site](https://example.com/help)",
+          "after": "our site"
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "closing-sound-tag",
+      "language_code": "en-IN",
+      "text": "The baby is asleep. [/LAUGH] Now we can talk.",
+      "cleaned": "The baby is asleep. Now we can talk.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "closing_tag",
+          "before": "[/LAUGH]",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "closing-sigh",
+      "language_code": "en-IN",
+      "text": "The new one is bright. [SIGH] [/SIGH] Let us unpack.",
+      "cleaned": "The new one is bright. [SIGH] Let us unpack.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "closing_tag",
+          "before": "[/SIGH]",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "closing-emotion",
+      "language_code": "en-IN",
+      "text": "<excited> We won! </excited> Come home.",
+      "cleaned": "<excited> We won! Come home.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "closing_tag",
+          "before": "</excited>",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "unsupported-tags",
+      "language_code": "en-IN",
+      "text": "<calm> Welcome back, please take a seat. [GASP] The lights went out. [CHUCKLE] <surprised> And then the music started again.",
+      "cleaned": "Welcome back, please take a seat. The lights went out. And then the music started again.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "unsupported_tag",
+          "before": "<calm>",
+          "after": ""
+        },
+        {
+          "rule": "unsupported_tag",
+          "before": "<surprised>",
+          "after": ""
+        },
+        {
+          "rule": "unsupported_tag",
+          "before": "[GASP]",
+          "after": ""
+        },
+        {
+          "rule": "unsupported_tag",
+          "before": "[CHUCKLE]",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "ssml-break",
+      "language_code": "en-IN",
+      "text": "Hold on. <break time=\"3s\"/> Wait for it.",
+      "cleaned": "Hold on. Wait for it.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "unsupported_tag",
+          "before": "<break time=\"3s\"/>",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "ssml-prosody",
+      "language_code": "en-IN",
+      "text": "<speak><prosody rate=\"slow\">Hello there</prosody></speak>",
+      "cleaned": "Hello there",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "unsupported_tag",
+          "before": "<speak>",
+          "after": ""
+        },
+        {
+          "rule": "unsupported_tag",
+          "before": "<prosody rate=\"slow\">",
+          "after": ""
+        },
+        {
+          "rule": "closing_tag",
+          "before": "</prosody>",
+          "after": ""
+        },
+        {
+          "rule": "closing_tag",
+          "before": "</speak>",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "multi-word-tag",
+      "language_code": "en-IN",
+      "text": "[LONG PAUSE] Hello. [laughs softly] Bye.",
+      "cleaned": "Hello. Bye.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "unsupported_tag",
+          "before": "[LONG PAUSE]",
+          "after": ""
+        },
+        {
+          "rule": "unsupported_tag",
+          "before": "[laughs softly]",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "tag-in-devanagari",
+      "language_code": "hi-IN",
+      "text": "<खुश>आप आ गए!",
+      "cleaned": "आप आ गए!",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "unsupported_tag",
+          "before": "<खुश>",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "html-inline",
+      "language_code": "en-IN",
+      "text": "Bring <b>a</b>, or <i>b</i>!",
+      "cleaned": "Bring a, or b!",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "html",
+          "before": "<b>",
+          "after": ""
+        },
+        {
+          "rule": "html",
+          "before": "</b>",
+          "after": ""
+        },
+        {
+          "rule": "html",
+          "before": "<i>",
+          "after": ""
+        },
+        {
+          "rule": "html",
+          "before": "</i>",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "html-break",
+      "language_code": "en-IN",
+      "text": "Line one<br>line two<br/>",
+      "cleaned": "Line one line two",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "html",
+          "before": "<br>",
+          "after": ""
+        },
+        {
+          "rule": "html",
+          "before": "<br/>",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "empty-angle-brackets",
+      "language_code": "en-IN",
+      "text": "The train leaves at nine. <> Platform two is closed.",
+      "cleaned": "The train leaves at nine. Platform two is closed.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "html",
+          "before": "<>",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-supported-tags",
+      "language_code": "en-IN",
+      "text": "<happy> Hi. [LAUGH] <Whisper> Quiet now. [laugh]",
+      "cleaned": "<happy> Hi. [LAUGH] <Whisper> Quiet now. [laugh]",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-comparison",
+      "language_code": "en-IN",
+      "text": "a < b and c > d",
+      "cleaned": "a < b and c > d",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-tight-comparison",
+      "language_code": "en-IN",
+      "text": "if x<5 and y>3, or a <b and c> d",
+      "cleaned": "if x<5 and y>3, or a <b and c> d",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-comparison-chain",
+      "language_code": "en-IN",
+      "text": "a<b>c",
+      "cleaned": "a<b>c",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-multiplication",
+      "language_code": "en-IN",
+      "text": "2 * 3 * 4, a*b*c and 5 * 3 = 15",
+      "cleaned": "2 * 3 * 4, a*b*c and 5 * 3 = 15",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-snake-case",
+      "language_code": "en-IN",
+      "text": "Set max_retry_count to 2**3**4.",
+      "cleaned": "Set max_retry_count to 2**3**4.",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-square-brackets",
+      "language_code": "en-IN",
+      "text": "See note [1], the range [a, b], items[key] and [].",
+      "cleaned": "See note [1], the range [a, b], items[key] and [].",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-email-and-hash",
+      "language_code": "en-IN",
+      "text": "Mail <help@example.com>. We are #1 <3",
+      "cleaned": "Mail <help@example.com>. We are #1 <3",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-unclosed-tag",
+      "language_code": "en-IN",
+      "text": "<happy We should hurry. [LAUGH Bring your coat.",
+      "cleaned": "<happy We should hurry. [LAUGH Bring your coat.",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "keep-plain-hindi",
+      "language_code": "hi-IN",
+      "text": "<happy> आपका refund आ गया है। [SIGH] कल मिलते हैं।",
+      "cleaned": "<happy> आपका refund आ गया है। [SIGH] कल मिलते हैं।",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": []
+    },
+    {
+      "id": "warn-stacked-emotions",
+      "language_code": "en-IN",
+      "text": "<whisper> <excited> We won the final.",
+      "cleaned": "<whisper> <excited> We won the final.",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": [
+        "stacked_emotions"
+      ]
+    },
+    {
+      "id": "warn-order-code",
+      "language_code": "en-IN",
+      "text": "Your order is #IND-2026-049.",
+      "cleaned": "Your order is #IND-2026-049.",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": [
+        "order_code"
+      ]
+    },
+    {
+      "id": "warn-code-without-hash",
+      "language_code": "en-IN",
+      "text": "Ticket TRX-4471, not COVID-19 or a 2 BHK.",
+      "cleaned": "Ticket TRX-4471, not COVID-19 or a 2 BHK.",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": [
+        "order_code"
+      ]
+    },
+    {
+      "id": "warn-upi-id",
+      "language_code": "en-IN",
+      "text": "Pay demo@okicici, or mail help@example.com.",
+      "cleaned": "Pay demo@okicici, or mail help@example.com.",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": [
+        "upi_id"
+      ]
+    },
+    {
+      "id": "warn-devanagari-as-english",
+      "language_code": "en-IN",
+      "text": "आपका रिफंड ₹12,450 है।",
+      "cleaned": "आपका रिफंड ₹12,450 है।",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": [
+        "language_mismatch"
+      ]
+    },
+    {
+      "id": "warn-latin-as-hindi",
+      "language_code": "hi-IN",
+      "text": "Your refund of ₹12,450 will reach you in 3 days.",
+      "cleaned": "Your refund of ₹12,450 will reach you in 3 days.",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": [
+        "language_mismatch"
+      ]
+    },
+    {
+      "id": "warn-gujarati-year",
+      "language_code": "gu-IN",
+      "text": "બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે.",
+      "cleaned": "બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે.",
+      "changed": false,
+      "fixes": [],
+      "warning_rules": [
+        "native_digits"
+      ]
+    },
+    {
+      "id": "fix-and-warn",
+      "language_code": "en-IN",
+      "text": "**Order** #IND-2026-049 <calm> is ready.",
+      "cleaned": "Order #IND-2026-049 is ready.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "markdown",
+          "before": "**Order**",
+          "after": "Order"
+        },
+        {
+          "rule": "unsupported_tag",
+          "before": "<calm>",
+          "after": ""
+        }
+      ],
+      "warning_rules": [
+        "order_code"
+      ]
+    },
+    {
+      "id": "only-markup",
+      "language_code": "en-IN",
+      "text": "<calm> [/LAUGH]",
+      "cleaned": "",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "unsupported_tag",
+          "before": "<calm>",
+          "after": ""
+        },
+        {
+          "rule": "closing_tag",
+          "before": "[/LAUGH]",
+          "after": ""
+        }
+      ],
+      "warning_rules": []
+    }
+  ]
+}

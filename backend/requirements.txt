@@ -4,6 +4,7 @@ httpx==0.29.0
 python-dotenv==1.2.4
 python-multipart==0.0.37
 pypdf==7.4.2
+numpy==2.5.5
 # Sarvam's official Python SDK. Any stable 0.1.x release from 0.1.52 on works.
 sarvamai>=0.1.52,<0.2
 # Sarvam's official Voice Agents (Samvaad) SDK. Only the optional hosted engine needs it.
