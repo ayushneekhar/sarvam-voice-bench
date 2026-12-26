@@ -774,8 +774,8 @@ body:has(dialog[open]) {
   text-decoration: line-through;
 }
 .added {
-  background: #55d4b51f;
-  color: var(--mint);
+  background: #ff706b22;
+  color: #ff918e;
 }
 .fail {
   color: #ff977f;

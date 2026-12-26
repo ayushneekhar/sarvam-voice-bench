@@ -4,7 +4,6 @@ import {
   ChartNoAxesColumn,
   ChevronDown,
   ChevronRight,
-  CircleCheck,
   History,
   LoaderCircle,
   Mic,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react'
 import {
   api,
+  verdict,
   clipFor,
   judgeModels,
   languageName,
@@ -82,9 +82,8 @@ function Leak({ run }: { run: BenchmarkRun }) {
       {run.leaked_tags.length} {run.leaked_tags.length === 1 ? 'tag' : 'tags'} leaked
     </span>
   ) : (
-    <span className="badge">
-      <CircleCheck />
-      No tag leak
+    <span className={'badge ' + ({fail: 'fail', warn: 'review', pass: '', unknown: 'neutral'})[verdict(run)]}>
+      {({fail: 'Fault', warn: 'Review', pass: 'Pass', unknown: 'No leak detected'})[verdict(run)]}
     </span>
   )
 }
@@ -124,15 +123,15 @@ function report(r: BenchmarkRun, demo: boolean) {
 
 export function RunDetail({
   run,
-  featured,
   before,
+  shield,
   retested,
   demo,
   load,
   close,
 }: {
   run: BenchmarkRun
-  featured: boolean
+  shield: boolean
   before?: BenchmarkRun
   retested: (next: BenchmarkRun) => void
   demo: boolean
@@ -221,9 +220,7 @@ export function RunDetail({
   return (
     <Dialog
       title={
-        featured
-          ? 'Saved tag leak · Free replay'
-          : demo
+        demo
             ? 'Simulated stress test'
             : 'Stress test results'
       }
@@ -251,11 +248,11 @@ export function RunDetail({
       <div className="my-3">
         <CopyButton visible label="Copy bug report" value={report(run, demo)} />
       </div>
-      {featured && <Player clip={clipFor(run, false)} autoPlay />}
+      <Player clip={clipFor(run, demo)} />
       <div className="diff">
         <h3>Original script</h3>
         <p>
-          <Highlight text={run.raw_text} />
+          {run.raw_text}
         </p>
         <h3>Expected spoken text</h3>
         {transcript(left, removed, 'removed')}
@@ -364,7 +361,7 @@ export function RunDetail({
                       }
                       const next = demo
                         ? simulate(script)
-                        : await api<BenchmarkRun>('stress-test', script)
+                        : await api<BenchmarkRun>('stress-test', {...script, shield})
                       if (active.current) retested(next)
                     })
                   }
@@ -388,7 +385,7 @@ export function RunDetail({
           {w}
         </p>
       ))}
-      {!featured && <Player clip={clipFor(run, demo)} />}
+
     </Dialog>
   )
 }
@@ -452,7 +449,7 @@ export function Bench({
         {metrics.map(([label, value], i) => (
           <div key={label}>
             <h3>{label}</h3>
-            <code className={i === 3 ? 'mint' : ''}>{s.total_runs || !i ? value : '—'}</code>
+            <code>{s.total_runs || !i ? value : '—'}</code>
           </div>
         ))}
       </section>

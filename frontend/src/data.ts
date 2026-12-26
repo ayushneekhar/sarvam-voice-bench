@@ -1,3 +1,4 @@
+import type { AudioChecks, Status } from './evidence'
 export interface Script {
   text: string
   language_code: string
@@ -20,7 +21,7 @@ export interface Catalog {
   sound_tags: string[]
   presets: Preset[]
 }
-export interface Clip {
+export interface Clip extends AudioChecks {
   id: string
   request_id: string
   warnings: string[]
@@ -33,7 +34,7 @@ export interface Synthesis extends Omit<Clip, 'src'> {
   mime_type: string
   char_count: number
 }
-export interface BenchmarkRun extends Omit<Script, 'text'> {
+export interface BenchmarkRun extends EvidenceStatus, Omit<Script, 'text'> {
   id: string
   created_at: string
   suite?: 'benchmark' | 'probe' | 'community'
@@ -291,7 +292,18 @@ export class ApiError extends Error {
 export const reason = (error: unknown) =>
   (error instanceof ApiError && error.detail) || 'The request failed. Please try again.'
 
+// Older deployments expose the matrix but no dossier or Shield. Discover optional
+// routes once, so the fallback never needs to probe missing URLs on those servers.
+let schema: Promise<Record<string, unknown> | undefined> | undefined
+export async function supported(path: string) {
+  schema ??= fetch('/openapi.json', {signal: AbortSignal.timeout(3000)})
+    .then(r => r.json()).then(data => data.paths).catch(() => undefined)
+  const paths = await schema
+  return !paths || Object.hasOwn(paths, '/api/' + path)
+}
+
 export async function api<T>(path: string, body?: object): Promise<T> {
+  if (['findings/bugs','findings/languages','shield/examples','voice-agent/seeded'].includes(path) && !await supported(path)) throw new ApiError('404')
   const form = body instanceof FormData
   const response = await fetch('/api/' + path, {
     signal: AbortSignal.timeout(body ? 90000 : 8000),
@@ -316,6 +328,14 @@ export const sampleClip: Clip = {
   id: 'sample',
   request_id: 'demo_8b7af241',
   src: '/sample.mp3',
+  // Postflight measured on the fixed sample decoded to mono 24 kHz PCM.
+  postflight: {
+    status: 'warn', peak_dbfs: -9.75, clipped_samples: 0, dead_air_gaps: 2,
+    regions: [
+      {start_s:5.98,end_s:6.68,label:'700 ms gap',kind:'dead_air'},
+      {start_s:6.97,end_s:8.32,label:'1350 ms gap',kind:'dead_air'},
+    ],
+  },
   latency_ms: 0,
   warnings: [],
   demo: true,
@@ -327,6 +347,7 @@ export function clipFor(run: BenchmarkRun, demo: boolean): Clip {
     src: run.audio_url || (demo ? '' : '/api/clips/' + encodeURIComponent(run.id) + '.wav'),
     latency_ms: run.tts_latency_ms,
     warnings: run.warnings,
+    postflight: run.postflight,
     demo,
   }
 }
@@ -363,13 +384,33 @@ export interface Persona {
 }
 
 export interface TurnRequest {
+  shield?: boolean
   persona_id: string
   language: string
   message: string
   history: { role: 'user' | 'assistant'; text: string }[]
 }
 
-export interface RoundTrip {
+interface EvidenceStatus extends AudioChecks {
+  status?: Status
+  missed_entities?: string[]
+  lost_tags?: string[]
+  whisper_transcript?: string | null
+  warnings?: string[]
+  bug_ids?: number[]
+  high_severity_bug?: boolean
+}
+
+export function verdict(r: EvidenceStatus & { wer: number; tag_leaks?: string[]; tag_leak_detected?: boolean }): Status | 'unknown' {
+  if (r.status === 'fail' || r.high_severity_bug || r.tag_leak_detected || r.tag_leaks?.length ||
+      r.missed_entities?.length || r.lost_tags?.length || r.postflight?.status === 'fail') return 'fail'
+  if (r.status === 'warn' || r.warnings?.length || r.bug_ids?.length ||
+      r.postflight?.status === 'warn' || r.shield_result?.warnings?.length) return 'warn'
+  if (r.status === 'pass') return 'pass'
+  return r.wer > 0 ? 'warn' : 'unknown'
+}
+
+export interface RoundTrip extends EvidenceStatus {
   expected_text?: string
   speaker?: string
   transcript: string
@@ -378,6 +419,9 @@ export interface RoundTrip {
 }
 
 export interface AgentReply extends RoundTrip {
+  llm_raw?: string
+  shield_removed?: string[]
+  spoken_script?: string
   reply_script: string
   audio_url: string
   latencies_ms: Record<'llm' | 'tts' | 'asr' | 'total', number>
@@ -452,6 +496,8 @@ export function agentTurn(request: TurnRequest, pipeline: boolean, hosted: boole
 }
 
 interface SavedFinding {
+  number?: number
+  severity?: string
   category: string
   title: string
   expected: string
@@ -484,8 +530,29 @@ interface SavedMatrix {
 
 // Both the compact suite response and the saved evidence archive feed the same view.
 export async function probeSuites(): Promise<ProbeSuite[]> {
-  const data = await api<{ suites: ProbeSuite[] } | SavedMatrix>('findings/matrix')
-  if ('suites' in data) return data.suites
+  let data: { suites: ProbeSuite[] } | SavedMatrix
+  try {
+    data = await api<{ suites: ProbeSuite[] } | SavedMatrix>('findings/matrix')
+    if ('categories' in data && !data.categories.length) throw Error()
+    if ('categories' in data && !await supported('findings/bugs')) {
+      // Keep recordings from a pre-upgrade server, supplementing its smaller matrix.
+      const archive = (await import('./saved/matrix.json')).default as SavedMatrix
+      const audio = new Map(data.categories.flatMap(c => c.runs.map(r => [r.request_id, r.audio_url] as const)))
+      data = {...archive, categories: archive.categories.map(c => ({...c, runs: c.runs.map(r => ({
+        ...r, audio_url: audio.get(r.request_id) || r.audio_url,
+      }))}))}
+    }
+  } catch {
+    data = (await import('./saved/matrix.json')).default as SavedMatrix
+  }
+  if ('suites' in data) return data.suites.map(suite => ({
+    ...suite,
+    cases: suite.cases.map(c => {
+      const links = suite.findings?.filter(f => f.probes.includes(c.id)) ?? []
+      return {...c, bug_ids: c.bug_ids ?? links.flatMap(f => f.number ? [f.number] : []),
+        high_severity_bug: c.high_severity_bug || links.some(f => f.severity === 'high')}
+    }),
+  }))
   return data.categories
     .sort((a, b) => b.day - a.day)
     .map((category) => {
@@ -505,6 +572,8 @@ export async function probeSuites(): Promise<ProbeSuite[]> {
         },
         cases: runs.map((run) => ({
           ...run,
+          high_severity_bug: data.findings.some(f => f.severity === 'high' && f.probes.includes(run.probe_id)),
+          bug_ids: data.findings.flatMap((f) => f.number && f.probes.includes(run.probe_id) ? [f.number] : []),
           id: run.probe_id,
           category: run.title,
           language: run.language_code,

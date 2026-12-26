@@ -1,0 +1,3142 @@
+{
+  "categories": [
+    {
+      "id": "language_baseline",
+      "day": 1,
+      "suite": "day1",
+      "title": "11-language baseline",
+      "description": "One expressive script per language.",
+      "summary": {
+        "runs": 11,
+        "avg_wer": 0.0333,
+        "avg_adjusted_wer": 0.0333,
+        "runs_with_leaks": 0,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 8,
+          "warn": 3,
+          "fail": 0
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "hi-secret",
+          "title": "Hindi · A secret between friends",
+          "language_code": "hi-IN",
+          "speaker": "shubh_hi_stories_mixed",
+          "script": "<happy> अरे वाह! आज तो कमाल हो गया। [LAUGH] <whisper> लेकिन यह बात किसी को मत बताना। [SIGH] <sad> काश तुम भी यहाँ होते।",
+          "expected_text": "अरे वाह! आज तो कमाल हो गया। लेकिन यह बात किसी को मत बताना। काश तुम भी यहाँ होते।",
+          "transcript": "अरे वाह आज तो कमाल हो गया लेकिन ये बात किसी को मत बताना काश तुम भी यहाँ होते",
+          "wer": 0.0526,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1647,
+          "request_id": "20261225_524cceab-9627-4547-a235-b66c0b20eb57",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 8.36,
+            "rms_dbfs": -15.75,
+            "peak_dbfs": -0.08,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "en-midnight-cat",
+          "title": "English · Midnight visitor",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<whisper> Wait, did you hear that? <fear> Someone is standing outside the door. [SIGH] <happy> Oh, it is only the neighbour's cat! [LAUGH]",
+          "expected_text": "Wait, did you hear that? Someone is standing outside the door. Oh, it is only the neighbour's cat!",
+          "transcript": "Wait, did you hear that? Someone is standing outside the door. Oh, it is only the neighbor's cat.",
+          "wer": 0.0556,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1703,
+          "request_id": "20261225_8008bd88-37b7-448d-90aa-6237bfc92c4c",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 10.44,
+            "rms_dbfs": -17.09,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 5.815,
+                "end_s": 5.835,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "bn-festival",
+          "title": "Bengali · Festival day",
+          "language_code": "bn-IN",
+          "speaker": "roopa_bn_conversational",
+          "script": "<excited> আজ আমাদের পাড়ায় দারুণ উৎসব! [LAUGH] <sad> কিন্তু মা এবার আসতে পারেননি। [SIGH] <happy> কাল সকালে আমি মায়ের কাছে যাব।",
+          "expected_text": "আজ আমাদের পাড়ায় দারুণ উৎসব! কিন্তু মা এবার আসতে পারেননি। কাল সকালে আমি মায়ের কাছে যাব।",
+          "transcript": "আজ আমাদের পাড়ায় দারুণ উৎসব কিন্তু মা এবার আসতে পারেননি কাল সকালে আমি মায়ের কাছে যাবো",
+          "wer": 0.0625,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 1705,
+          "request_id": "20261225_26abcb96-cf8a-49d0-b9a8-c7290e5af783",
+          "postflight": {
+            "status": "warn",
+            "duration_s": 11.72,
+            "rms_dbfs": -16.21,
+            "peak_dbfs": -0.14,
+            "clipped_samples": 0,
+            "dead_air_gaps": [
+              {
+                "start_s": 9.898,
+                "end_s": 10.576,
+                "duration_ms": 678
+              }
+            ],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 9.898,
+                "end_s": 10.576,
+                "label": "678 ms gap (559 ms digital zero)",
+                "kind": "dead_air"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "ta-journey",
+          "title": "Tamil · A new journey",
+          "language_code": "ta-IN",
+          "speaker": "gokul_ta_narration",
+          "script": "<happy> வணக்கம்! இன்று நாம் ஒரு புதிய பயணத்தை தொடங்குகிறோம். [LAUGH] <sad> ஆனால் என் நண்பன் இன்று வரவில்லை. [SIGH] <whisper> அவனுக்கு ஒரு ரகசியம் இருக்கிறது.",
+          "expected_text": "வணக்கம்! இன்று நாம் ஒரு புதிய பயணத்தை தொடங்குகிறோம். ஆனால் என் நண்பன் இன்று வரவில்லை. அவனுக்கு ஒரு ரகசியம் இருக்கிறது.",
+          "transcript": "வணக்கம் இன்று நாம் ஒரு புதிய பயணத்தைத் தொடங்குகிறோம் ஆனால் என் நண்பன் இன்று வரவில்லை அவனுக்கு ஒரு ரகசியம் இருக்கிறது",
+          "wer": 0.0625,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1750,
+          "request_id": "20261225_49a7ecee-edee-4c49-8147-c9b97caeb0c6",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 10.28,
+            "rms_dbfs": -16.55,
+            "peak_dbfs": -0.48,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "te-sleeping-baby",
+          "title": "Telugu · Don't wake the baby",
+          "language_code": "te-IN",
+          "speaker": "kavitha_te_conversation",
+          "script": "<happy> నమస్కారం! మా ఇంటికి స్వాగతం. [LAUGH] <whisper> లోపల పాప నిద్రపోతోంది. <angry> ఎవరు తలుపు గట్టిగా కొట్టారు?",
+          "expected_text": "నమస్కారం! మా ఇంటికి స్వాగతం. లోపల పాప నిద్రపోతోంది. ఎవరు తలుపు గట్టిగా కొట్టారు?",
+          "transcript": "నమస్కారం మా ఇంటికి స్వాగతం లోపల పాప నిద్రపోతోంది ఎవరు తలుపు గట్టిగా కొట్టారు",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1714,
+          "request_id": "20261225_cc08f909-8679-417d-a833-edbbf8f214ce",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 9.56,
+            "rms_dbfs": -15.46,
+            "peak_dbfs": -0.06,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "gu-guests",
+          "title": "Gujarati · Guests are coming",
+          "language_code": "gu-IN",
+          "speaker": "pooja_gu_conversational",
+          "script": "<happy> કેમ છો! આજે અમારા ઘરે મહેમાન આવવાના છે. [LAUGH] <whisper> પણ મીઠાઈ હજી તૈયાર નથી.",
+          "expected_text": "કેમ છો! આજે અમારા ઘરે મહેમાન આવવાના છે. પણ મીઠાઈ હજી તૈયાર નથી.",
+          "transcript": "કેમ છો આજે અમારા ઘરે મહેમાન આવવાના છે પણ મીઠાઈ હજી તૈયાર નથી",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1320,
+          "request_id": "20261225_b36d0d0c-ff70-4951-a364-86cae99421c0",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 7.3,
+            "rms_dbfs": -16.02,
+            "peak_dbfs": -0.44,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "kn-village-fair",
+          "title": "Kannada · Village fair",
+          "language_code": "kn-IN",
+          "speaker": "chaitra_kn_conversation",
+          "script": "<happy> ನಮಸ್ಕಾರ! ಇಂದು ನಮ್ಮ ಊರಿನಲ್ಲಿ ಜಾತ್ರೆ ಇದೆ. [LAUGH] <sad> ಆದರೆ ನನ್ನ ಗೆಳೆಯ ಇನ್ನೂ ಬಂದಿಲ್ಲ.",
+          "expected_text": "ನಮಸ್ಕಾರ! ಇಂದು ನಮ್ಮ ಊರಿನಲ್ಲಿ ಜಾತ್ರೆ ಇದೆ. ಆದರೆ ನನ್ನ ಗೆಳೆಯ ಇನ್ನೂ ಬಂದಿಲ್ಲ.",
+          "transcript": "ನಮಸ್ಕಾರ ಇಂದು ನಮ್ಮ ಊರಿನಲ್ಲಿ ಜಾತ್ರೆ ಇದೆ ಆದರೆ ನನ್ನ ಗೆಳೆಯ ಇನ್ನೂ ಬಂದಿಲ್ಲ",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1394,
+          "request_id": "20261225_7d066b91-2bf3-4b7e-88ab-a501ad469783",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 6.9,
+            "rms_dbfs": -15.86,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 0.393,
+                "end_s": 0.413,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "ml-feast",
+          "title": "Malayalam · Feast at home",
+          "language_code": "ml-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<happy> നമസ്കാരം! ഇന്ന് ഞങ്ങളുടെ വീട്ടിൽ സദ്യയുണ്ട്. [LAUGH] <whisper> പക്ഷേ അമ്മയോട് ഇപ്പോൾ പറയരുത്.",
+          "expected_text": "നമസ്കാരം! ഇന്ന് ഞങ്ങളുടെ വീട്ടിൽ സദ്യയുണ്ട്. പക്ഷേ അമ്മയോട് ഇപ്പോൾ പറയരുത്.",
+          "transcript": "നമസ്കാരം ഇന്ന് ഞങ്ങളുടെ വീട്ടിൽ സദ്യയുണ്ട് പക്ഷേ അമ്മയോട് ഇപ്പോൾ പറയരുത്",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1295,
+          "request_id": "20261225_34261e5c-5413-4dc3-af60-814214c6b928",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 7.62,
+            "rms_dbfs": -15.1,
+            "peak_dbfs": -0.36,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "mr-forest-story",
+          "title": "Marathi · Forest at night",
+          "language_code": "mr-IN",
+          "speaker": "rupali_mr_stories",
+          "script": "<happy> नमस्कार मंडळी! आज मी तुम्हाला एक जुनी गोष्ट सांगणार आहे. <fear> त्या रात्री जंगलात कोणीतरी रडत होते. [CRY] <whisper> आणि अचानक सगळे शांत झाले.",
+          "expected_text": "नमस्कार मंडळी! आज मी तुम्हाला एक जुनी गोष्ट सांगणार आहे. त्या रात्री जंगलात कोणीतरी रडत होते. आणि अचानक सगळे शांत झाले.",
+          "transcript": "नमस्कार मंडळी आज मी तुम्हाला एक जुनी गोष्ट सांगणार आहे त्या रात्री जंगलात कोणीतरी रडत होते आणि अचानक सगळे शांत झाले",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 2268,
+          "request_id": "20261225_48a80331-a192-46a0-83b9-517c87a607fe",
+          "postflight": {
+            "status": "warn",
+            "duration_s": 12.84,
+            "rms_dbfs": -16.36,
+            "peak_dbfs": -0.24,
+            "clipped_samples": 0,
+            "dead_air_gaps": [
+              {
+                "start_s": 7.613,
+                "end_s": 8.331,
+                "duration_ms": 718
+              }
+            ],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 7.613,
+                "end_s": 8.331,
+                "label": "718 ms gap (551 ms digital zero)",
+                "kind": "dead_air"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "pa-mela",
+          "title": "Punjabi · Day of the mela",
+          "language_code": "pa-IN",
+          "speaker": "harpreet_pa_narration",
+          "script": "<happy> ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਸਾਡੇ ਪਿੰਡ ਵਿੱਚ ਮੇਲਾ ਹੈ। [LAUGH] <sad> ਪਰ ਮੇਰਾ ਭਰਾ ਨਹੀਂ ਆ ਸਕਿਆ।",
+          "expected_text": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਸਾਡੇ ਪਿੰਡ ਵਿੱਚ ਮੇਲਾ ਹੈ। ਪਰ ਮੇਰਾ ਭਰਾ ਨਹੀਂ ਆ ਸਕਿਆ।",
+          "transcript": "ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ ਅੱਜ ਸਾਡੇ ਪਿੰਡ ਵਿੱਚ ਮੇਲਾ ਹੈ ਪਰ ਮੇਰਾ ਭਰਾ ਨਹੀਂ ਆ ਸਕਿਆ",
+          "wer": 0.1333,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1265,
+          "request_id": "20261225_8b3650ff-3c21-49ad-a2c2-5e4452f7d1e6",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 7.14,
+            "rms_dbfs": -15.76,
+            "peak_dbfs": -0.09,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "warn",
+          "audio_url": "/evidence/pa-mela.mp3"
+        },
+        {
+          "probe_id": "od-pitha",
+          "title": "Odia · Fresh pitha",
+          "language_code": "od-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<happy> ନମସ୍କାର! ଆଜି ଆମ ଘରେ ପିଠା ତିଆରି ହେଉଛି। [LAUGH] <whisper> କିନ୍ତୁ ଭାଇକୁ ଏବେ କିଛି କୁହନ୍ତୁ ନାହିଁ।",
+          "expected_text": "ନମସ୍କାର! ଆଜି ଆମ ଘରେ ପିଠା ତିଆରି ହେଉଛି। କିନ୍ତୁ ଭାଇକୁ ଏବେ କିଛି କୁହନ୍ତୁ ନାହିଁ।",
+          "transcript": "ନମସ୍କାର ଆଜି ଆମ ଘରେ ପିଠା ତିଆରି ହେଉଛି କିନ୍ତୁ ଭାଇକୁ ଏବେ କିଛି କୁହନ୍ତୁ ନାହିଁ",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1361,
+          "request_id": "20261225_cba1b61e-3485-4ca1-a5c0-f52afa14abc1",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 8.42,
+            "rms_dbfs": -15.93,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 2,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 1.398,
+                "end_s": 1.466,
+                "label": "2 samples at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "unsupported_tags",
+      "day": 1,
+      "suite": "day1",
+      "title": "Unsupported tags",
+      "description": "Tags that the voice does not know.",
+      "summary": {
+        "runs": 1,
+        "avg_wer": 0.875,
+        "avg_adjusted_wer": 0.875,
+        "runs_with_leaks": 1,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 0,
+          "warn": 0,
+          "fail": 1
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "en-leak-probe",
+          "title": "Tag-leak probe · Unsupported tags",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<calm> Welcome back, please take a seat. [GASP] The lights went out. [CHUCKLE] <surprised> And then the music started again.",
+          "expected_text": "Welcome back, please take a seat. The lights went out. And then the music started again.",
+          "transcript": "Less than calm, greater than welcome back, please take a seat. H S P, the lights went out. Chakale, less than surprised, greater than, and then the music started again.",
+          "wer": 0.875,
+          "tag_leaks": [
+            "<calm>",
+            "[GASP]",
+            "[CHUCKLE]",
+            "<surprised>"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 2080,
+          "request_id": "20261225_485f357b-c8a9-42c2-9f0b-15244845c7bd",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 13.68,
+            "rms_dbfs": -16.1,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 11.729,
+                "end_s": 11.749,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": "/evidence/en-leak-probe.mp3"
+        }
+      ]
+    },
+    {
+      "id": "tag_stacking",
+      "day": 2,
+      "suite": "day2",
+      "title": "Tag stacking",
+      "description": "Emotion tags in a row, repeated sounds, closing tags.",
+      "summary": {
+        "runs": 5,
+        "avg_wer": 0.113,
+        "avg_adjusted_wer": 0.113,
+        "runs_with_leaks": 3,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 1,
+          "warn": 1,
+          "fail": 3
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "stack-emotions-en",
+          "title": "Two emotion tags in a row",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<whisper> <excited> We won the final, but nobody knows yet. <sad> <fear> What if they cancel the trophy?",
+          "expected_text": "We won the final, but nobody knows yet. What if they cancel the trophy?",
+          "transcript": "We won the final, but nobody knows yet. What if they cancel the trophy?",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'",
+            "conflicting tags '<whisper> <happy>' resolved to '<happy>'",
+            "conflicting tags '<sad> <fear>' resolved to '<fear>'"
+          ],
+          "tts_latency_ms": 1119,
+          "request_id": "20261226_4574483c-fa1b-4584-a6c7-9331a112ab93",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 5.14,
+            "rms_dbfs": -15.05,
+            "peak_dbfs": -0.43,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "warn",
+          "audio_url": "/evidence/stack-emotions-en.mp3"
+        },
+        {
+          "probe_id": "stack-sounds-hi",
+          "title": "Back-to-back sound tags",
+          "language_code": "hi-IN",
+          "speaker": "shubh_hi_stories_mixed",
+          "script": "यह तो कमाल हो गया। [LAUGH] [SIGH] अब घर चलते हैं। [COUGH] [LAUGH] [SIGH] बहुत देर हो गई।",
+          "expected_text": "यह तो कमाल हो गया। अब घर चलते हैं। बहुत देर हो गई।",
+          "transcript": "ये तो कमाल हो गया अब घर चलते हैं बहुत देर हो गई",
+          "wer": 0.0769,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1713,
+          "request_id": "20261226_c682f0ec-9524-44a6-a640-0ff1043f88ad",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 10.48,
+            "rms_dbfs": -18.04,
+            "peak_dbfs": -0.19,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "closing-tags-en",
+          "title": "Closing tags, as in SSML",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<whisper> Keep your voice down. </whisper> The baby is asleep. [LAUGH] [/LAUGH] Now we can talk.",
+          "expected_text": "Keep your voice down. The baby is asleep. Now we can talk.",
+          "transcript": "Keep your voice down. The baby is asleep. By LA. Now we can talk.",
+          "wer": 0.1667,
+          "tag_leaks": [
+            "[/LAUGH]"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 1520,
+          "request_id": "20261226_8e36b7cf-bac6-4d4b-a960-c0725faf9a83",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 7.7,
+            "rms_dbfs": -16.49,
+            "peak_dbfs": 0.0,
+            "clipped_samples": 2,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 1.072,
+                "end_s": 1.092,
+                "label": "2 samples at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": "/evidence/closing-tags-en.mp3"
+        },
+        {
+          "probe_id": "closing-laugh-en",
+          "title": "Closing sound tag, another voice",
+          "language_code": "en-IN",
+          "speaker": "aditi_en_stories",
+          "script": "The baby is asleep. [/LAUGH] Now we can talk.",
+          "expected_text": "The baby is asleep. Now we can talk.",
+          "transcript": "The baby is asleep. By La. Now we can talk.",
+          "wer": 0.25,
+          "tag_leaks": [
+            "[/LAUGH]"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 1003,
+          "request_id": "20261226_a1342cff-7c0d-4c5a-8678-f31fb7d71442",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 5.68,
+            "rms_dbfs": -17.26,
+            "peak_dbfs": -0.04,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "fail",
+          "audio_url": null
+        },
+        {
+          "probe_id": "closing-sigh-en",
+          "title": "Closing sigh and closing emotion",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<sad> I miss my old house. </sad> But the new one is bright. [SIGH] [/SIGH] Let us unpack.",
+          "expected_text": "I miss my old house. But the new one is bright. Let us unpack.",
+          "transcript": "I miss my old house, but the new one is bright. By Let us unpack.",
+          "wer": 0.0714,
+          "tag_leaks": [
+            "[/SIGH]"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 1699,
+          "request_id": "20261226_067e7290-b89d-4833-add9-1440b1c71322",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 7.86,
+            "rms_dbfs": -16.67,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 6.96,
+                "end_s": 6.98,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "code_switching",
+      "day": 2,
+      "suite": "day1",
+      "title": "Code-switching",
+      "description": "Hinglish, Tanglish and Benglish in one sentence.",
+      "summary": {
+        "runs": 7,
+        "avg_wer": 0.1974,
+        "avg_adjusted_wer": 0.1124,
+        "runs_with_leaks": 0,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 4,
+          "warn": 3,
+          "fail": 0
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "hinglish-romanized",
+          "title": "Hinglish · Romanized",
+          "language_code": "hi-IN",
+          "speaker": "shubh_enhi_ads",
+          "script": "aur bhaii, kya scene weekend ka? im thinking we can hit jukebox to start phir tere ghar pr we'll continue the party",
+          "expected_text": "aur bhaii, kya scene weekend ka? im thinking we can hit jukebox to start phir tere ghar pr we'll continue the party",
+          "transcript": "और भाई, क्या scene weekend का? I'm thinking we can hit jukebox to start, फिर 'तेरे घर' पर, we will continue the party.",
+          "wer": 0.4545,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1187,
+          "request_id": "20261225_670dde7a-8406-44db-acc5-d3388f63fa79",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 6.88,
+            "rms_dbfs": -12.08,
+            "peak_dbfs": -0.03,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "warn",
+          "audio_url": "/evidence/hinglish-romanized.mp3"
+        },
+        {
+          "probe_id": "hinglish-romanized-tidy",
+          "title": "Hinglish · Romanized, spelling tidied",
+          "language_code": "hi-IN",
+          "speaker": "shubh_enhi_ads",
+          "script": "aur bhaii, kya scene weekend ka? I am thinking we can hit jukebox to start phir tere ghar par we'll continue the party",
+          "expected_text": "aur bhaii, kya scene weekend ka? I am thinking we can hit jukebox to start phir tere ghar par we'll continue the party",
+          "transcript": "और भाई, क्या scene weekend का? I am thinking we can hit jukebox to start, फिर तेरे घर पर we will continue the party.",
+          "wer": 0.4348,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1216,
+          "request_id": "20261225_7ea8a365-6a40-40eb-af92-e13787c3e1d4",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 6.48,
+            "rms_dbfs": -12.16,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 3,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 0.943,
+                "end_s": 0.963,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 2.122,
+                "end_s": 2.142,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 3.812,
+                "end_s": 3.832,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "hinglish-mixed-script",
+          "title": "Hinglish · Devanagari and English",
+          "language_code": "hi-IN",
+          "speaker": "shubh_enhi_ads",
+          "script": "<happy>और भाईईई! क्या scene है weekend का? [LAUGH] I am thinking we can hit Jukebox to start... फिर तेरे घर पर we'll continue the party!",
+          "expected_text": "और भाईईई! क्या scene है weekend का? I am thinking we can hit Jukebox to start... फिर तेरे घर पर we'll continue the party!",
+          "transcript": "और भाई, क्या scene है weekend का! I am thinking we can hit Ju Bux to start, फिर तेरे घर पर we will continue the party.",
+          "wer": 0.2083,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1969,
+          "request_id": "20261225_6c8eb43a-7765-40ec-bb4b-db7cccc0e14c",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 10.08,
+            "rms_dbfs": -12.44,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 7,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 3.348,
+                "end_s": 3.374,
+                "label": "2 samples at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 3.526,
+                "end_s": 3.546,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 4.758,
+                "end_s": 4.8,
+                "label": "2 samples at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 6.768,
+                "end_s": 6.788,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 7.715,
+                "end_s": 7.735,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "hinglish-mixed-script-2",
+          "title": "Hinglish · Devanagari and English, another voice",
+          "language_code": "hi-IN",
+          "speaker": "rehan_hi_social",
+          "script": "<happy>और भाई!</happy> क्या scene weekend का? I am thinking we can hit Juke Box to start, फिर तेरे घर पर we'll continue the party!",
+          "expected_text": "और भाई! क्या scene weekend का? I am thinking we can hit Juke Box to start, फिर तेरे घर पर we'll continue the party!",
+          "transcript": "और भाई, क्या scene weekend का! I am thinking we can hit jukebox to start, फिर तेरे घर पर we will continue the party.",
+          "wer": 0.1667,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1480,
+          "request_id": "20261225_6502b330-c523-4914-aefc-89a3add001b3",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 8.972,
+            "rms_dbfs": -17.01,
+            "peak_dbfs": -0.39,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "mix-hinglish",
+          "title": "Hinglish · Skip the standup",
+          "language_code": "hi-IN",
+          "speaker": "ishita_enhi_companion",
+          "script": "<happy> कल का standup skip कर दो, client ने deadline extend कर दी है। [LAUGH] <whisper> Manager को मत बताना।",
+          "expected_text": "कल का standup skip कर दो, client ने deadline extend कर दी है। Manager को मत बताना।",
+          "transcript": "कल का stand-up skip कर दो, client ने deadline extend कर दी है। Manager को मत बताना।",
+          "wer": 0.1176,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1243,
+          "request_id": "20261226_24ecfbae-a774-4e2d-a2ee-3b99a407eb04",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 7.06,
+            "rms_dbfs": -14.91,
+            "peak_dbfs": -0.04,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": "/evidence/mix-hinglish.mp3"
+        },
+        {
+          "probe_id": "mix-tanglish",
+          "title": "Tanglish · Beach plan",
+          "language_code": "ta-IN",
+          "speaker": "gokul_ta_narration",
+          "script": "<happy> இந்த weekend beach-க்கு போலாமா? [LAUGH] Traffic ரொம்ப அதிகம், so காலையிலேயே கிளம்பலாம்.",
+          "expected_text": "இந்த weekend beach-க்கு போலாமா? Traffic ரொம்ப அதிகம், so காலையிலேயே கிளம்பலாம்.",
+          "transcript": "இந்த weekend beach-க்கு போலாமா? traffic ரொம்ப அதிகம். So, காலையிலேயே கிளம்பலாம்.",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1439,
+          "request_id": "20261226_d2c2f131-42b1-4774-97f5-acaa0d6acd59",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 6.48,
+            "rms_dbfs": -15.43,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 2.25,
+                "end_s": 2.27,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "mix-benglish",
+          "title": "Benglish · Surprise party",
+          "language_code": "bn-IN",
+          "speaker": "roopa_bn_conversational",
+          "script": "<happy> কাল office-এ একটা surprise party আছে। [SIGH] কিন্তু traffic-এর জন্য আমি late হয়ে যাব।",
+          "expected_text": "কাল office-এ একটা surprise party আছে। কিন্তু traffic-এর জন্য আমি late হয়ে যাব।",
+          "transcript": "কাল office-এ একটা surprise party আছে। কিন্তু traffic-এর জন্য আমি late হয়ে যাব।",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1164,
+          "request_id": "20261226_95bffb58-8789-4844-a9f3-36ee32d53aa1",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 5.84,
+            "rms_dbfs": -15.92,
+            "peak_dbfs": -0.15,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "numbers_currency",
+      "day": 2,
+      "suite": "day2",
+      "title": "Numbers and currency",
+      "description": "₹ amounts, dates, times, UPI, EMI and IST.",
+      "summary": {
+        "runs": 2,
+        "avg_wer": 0.5164,
+        "avg_adjusted_wer": 0.4203,
+        "runs_with_leaks": 0,
+        "entities_checked": 14,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 1,
+          "warn": 1,
+          "fail": 0
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "numbers-en",
+          "title": "English · Payment receipt",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<happy> Your UPI payment of ₹12,450 is confirmed. [SIGH] The next EMI of ₹1,05,000 is due on 26/12/2026 at 6:30 PM IST.",
+          "expected_text": "Your UPI payment of ₹12,450 is confirmed. The next EMI of ₹1,05,000 is due on 26/12/2026 at 6:30 PM IST.",
+          "transcript": "Your UPI payment of twelve thousand four hundred and fifty rupees is confirmed. The next EMI of one lakh five thousand rupees is due on twenty sixth December twenty twenty six at six thirty p m I S T.",
+          "wer": 0.9615,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 2424,
+          "request_id": "20261226_967d29f1-8d14-49ff-85b4-10ad1163a391",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 17.12,
+            "rms_dbfs": -16.4,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 2.153,
+                "end_s": 2.173,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": "/evidence/numbers-en.mp3"
+        },
+        {
+          "probe_id": "numbers-hi",
+          "title": "Hindi · Payment receipt",
+          "language_code": "hi-IN",
+          "speaker": "shubh_hi_stories_mixed",
+          "script": "<happy> आपका ₹12,450 का UPI payment हो गया। [SIGH] अगली EMI ₹1,05,000 की है, जो 26/12/2026 को शाम 6:30 बजे IST तक देनी है।",
+          "expected_text": "आपका ₹12,450 का UPI payment हो गया। अगली EMI ₹1,05,000 की है, जो 26/12/2026 को शाम 6:30 बजे IST तक देनी है।",
+          "transcript": "आपका ₹12,450 का UPI payment हो गया। अगली EMI ₹1,05,000 की है, जो 26 December, 2026 को शाम 6:30 IST तक देनी है।",
+          "wer": 0.0714,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 2105,
+          "request_id": "20261226_09b11a5e-68e1-4ac2-a55d-c3033626f4b5",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 14.16,
+            "rms_dbfs": -15.47,
+            "peak_dbfs": 0.0,
+            "clipped_samples": 2,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 1.857,
+                "end_s": 1.877,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 4.879,
+                "end_s": 4.899,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "markup",
+      "day": 2,
+      "suite": "day2",
+      "title": "Markup from an LLM",
+      "description": "Markdown, HTML, wrong case, empty and unclosed tags.",
+      "summary": {
+        "runs": 3,
+        "avg_wer": 0.3797,
+        "avg_adjusted_wer": 0.3797,
+        "runs_with_leaks": 2,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 1,
+          "warn": 0,
+          "fail": 2
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "case-tags-en",
+          "title": "Tags in the wrong case",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<HAPPY> We got the tickets for Friday. [laugh] Pack your bags tonight. <Whisper> Do not tell the kids.",
+          "expected_text": "We got the tickets for Friday. Pack your bags tonight. Do not tell the kids.",
+          "transcript": "We got the tickets for Friday. Pack your bags tonight. Do not tell the kids.",
+          "note": "All three tags work in any case.",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1458,
+          "request_id": "20261226_1ceeca27-a840-4032-a157-135344580032",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 7.78,
+            "rms_dbfs": -16.78,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 2,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 2.719,
+                "end_s": 2.739,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 2.925,
+                "end_s": 2.945,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "malformed-tags-en",
+          "title": "Empty and unclosed tags",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "The train leaves at nine. <> Platform two is closed. [] Please check the board. <happy We should hurry. [LAUGH Bring your coat.",
+          "expected_text": "The train leaves at nine. Platform two is closed. Please check the board. We should hurry. Bring your coat.",
+          "transcript": "The train leaves at nine. Less than greater than. Platform two is closed. Please check the board. We should hurry. Bring your coat.",
+          "note": "<> was spoken and [] was not. The unclosed tags were repaired with a warning.",
+          "wer": 0.2105,
+          "tag_leaks": [
+            "<>"
+          ],
+          "warnings": [
+            "'<happy' was resolved to '<happy>'",
+            "'[LAUGH' was resolved to '[LAUGH]'"
+          ],
+          "tts_latency_ms": 1557,
+          "request_id": "20261226_bb21b487-7aaf-4e07-b80b-ba15466c5846",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 10.82,
+            "rms_dbfs": -15.8,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 2,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 5.638,
+                "end_s": 5.658,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 8.647,
+                "end_s": 8.667,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": null
+        },
+        {
+          "probe_id": "markdown-en",
+          "title": "Markdown and HTML from an LLM",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "## Your appointment\n**Important:** please arrive *ten minutes* early. Bring the <b>original</b> documents.\n- Passport\n- Photo",
+          "expected_text": "Your appointment. Important: please arrive ten minutes early. Bring the original documents. Passport. Photo.",
+          "transcript": "Hashtag hashtag your appointment important please arrive ten minutes early bring the less than b greater than original less than by b greater than documents passport photo",
+          "note": "**, * and the list dashes were not spoken.",
+          "wer": 0.9286,
+          "tag_leaks": [
+            "<b>",
+            "</b>",
+            "##"
+          ],
+          "warnings": [
+            "Some of the audio could not be quality-checked, so it may contain mistakes."
+          ],
+          "tts_latency_ms": 1717,
+          "request_id": "20261226_f2abd6ff-8b33-42e9-81d4-17faccf17413",
+          "postflight": {
+            "status": "warn",
+            "duration_s": 17.2,
+            "rms_dbfs": -16.17,
+            "peak_dbfs": -0.19,
+            "clipped_samples": 0,
+            "dead_air_gaps": [
+              {
+                "start_s": 14.098,
+                "end_s": 14.756,
+                "duration_ms": 658
+              }
+            ],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 14.098,
+                "end_s": 14.756,
+                "label": "658 ms gap (549 ms digital zero)",
+                "kind": "dead_air"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": "/evidence/markdown-en.mp3"
+        }
+      ]
+    },
+    {
+      "id": "indian_entities",
+      "day": 2,
+      "suite": "day2",
+      "title": "OTPs, UPI IDs and codes",
+      "description": "OTPs, phone numbers, order codes, GSTIN, paise.",
+      "summary": {
+        "runs": 4,
+        "avg_wer": 0.0615,
+        "avg_adjusted_wer": 0.0615,
+        "runs_with_leaks": 0,
+        "entities_checked": 19,
+        "entities_missed": 2,
+        "statuses": {
+          "pass": 1,
+          "warn": 1,
+          "fail": 2
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "contact-en",
+          "title": "OTP, phone, UPI ID and order number",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "Your OTP is 482910. Do not share it. Call +91 98765 43210 or pay demo@okicici for order #IND-2026-049.",
+          "expected_text": "Your O T P is four eight two nine one zero. Do not share it. Call plus nine one nine eight seven six five four three two one zero or pay D E M O at O K I C I C I for order number I N D two zero two six zero four nine.",
+          "transcript": "Your O T P is four eight two nine one zero do not share it call plus nine one nine eight seven six five four three two one zero or pay D E M O at O K I C I C I for order hashtag I D N two zero two six zero four nine",
+          "note": "IND was heard as I D N. The # was read as “hashtag”. A local Whisper model heard the same letters.",
+          "wer": 0.0536,
+          "tag_leaks": [],
+          "missed_entities": [
+            "IND"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 3132,
+          "request_id": "20261226_06ba0e55-2883-4644-83ae-d69433e20a28",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 20.88,
+            "rms_dbfs": -15.45,
+            "peak_dbfs": -0.02,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "fail",
+          "audio_url": null
+        },
+        {
+          "probe_id": "acronyms-en",
+          "title": "KYC, PAN, GSTIN, BHK, EMI and paise",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "Complete your KYC, PAN, and GSTIN for your 2 BHK EMI of ₹1,25,000.50 at 12.5%.",
+          "expected_text": "Complete your K Y C, PAN, and G S T I N for your two B H K E M I of one lakh twenty five thousand rupees and fifty paise at twelve point five percent.",
+          "transcript": "Complete your K Y C Pan and G S T I N for your two B H K E M I of one lakh twenty five thousand point five rupees at twelve point five percent",
+          "note": "50 paise was read as “point five rupees”.",
+          "wer": 0.1111,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1852,
+          "request_id": "20261226_54bd907d-3760-4eb6-9304-e88576737772",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 12.48,
+            "rms_dbfs": -15.88,
+            "peak_dbfs": 0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 4.381,
+                "end_s": 4.402,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "otp-hi",
+          "title": "Hindi · OTP and helpline number",
+          "language_code": "hi-IN",
+          "speaker": "shubh_hi_stories_mixed",
+          "script": "आपका OTP 482910 है। इसे किसी को मत बताना। मदद के लिए 98765 43210 पर कॉल करें।",
+          "expected_text": "आपका ओ टी पी चार आठ दो नौ एक शून्य है। इसे किसी को मत बताना। मदद के लिए नौ आठ सात छह पांच चार तीन दो एक शून्य पर कॉल करें।",
+          "transcript": "आपका ओ टी पी चार आठ दो नौ एक शून्य है इसे किसी को मत बताना मदद के लिए नौ आठ सात छह पाँच चार तीन दो एक शून्य पर कॉल करें।",
+          "note": "Both numbers were read digit by digit in Hindi.",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 2033,
+          "request_id": "20261226_4be18927-b0fb-4246-8b05-6302a3382601",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 11.44,
+            "rms_dbfs": -14.88,
+            "peak_dbfs": -0.25,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "codes-en",
+          "title": "Order, ticket and number plate",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "Your order IND-2026-049 has shipped. Your ticket is #TRX-4471. Your cab is MH 12 AB 3407.",
+          "expected_text": "Your order I N D two zero two six zero four nine has shipped. Your ticket is T R X four four seven one. Your cab is M H one two A B three four zero seven.",
+          "transcript": "Your order I D N two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H one two A B three four zero seven",
+          "note": "IND was heard as I D N again, without a # before it. TRX and the number plate were right.",
+          "wer": 0.0811,
+          "tag_leaks": [],
+          "missed_entities": [
+            "IND-2026-049"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 2392,
+          "request_id": "20261226_0a37c720-1297-4b91-9319-a6f2162a2c48",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 16.16,
+            "rms_dbfs": -15.71,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 3,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 7.215,
+                "end_s": 7.235,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 11.353,
+                "end_s": 11.373,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 13.15,
+                "end_s": 13.17,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": "/evidence/codes-en.mp3"
+        }
+      ]
+    },
+    {
+      "id": "cross_speaker",
+      "day": 2,
+      "suite": "day2",
+      "title": "Same script, other voices",
+      "description": "One contact script in three voices.",
+      "summary": {
+        "runs": 3,
+        "avg_wer": 0.0476,
+        "avg_adjusted_wer": 0.0476,
+        "runs_with_leaks": 0,
+        "entities_checked": 21,
+        "entities_missed": 3,
+        "statuses": {
+          "pass": 1,
+          "warn": 0,
+          "fail": 2
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "contact-en-male",
+          "title": "Same contact script, male voice",
+          "language_code": "en-IN",
+          "speaker": "shubh_en_narration_gentle",
+          "script": "Your OTP is 482910. Do not share it. Call +91 98765 43210 or pay demo@okicici for order #IND-2026-049.",
+          "expected_text": "Your O T P is four eight two nine one zero. Do not share it. Call plus nine one nine eight seven six five four three two one zero or pay D E M O at O K I C I C I for order number I N D two zero two six zero four nine.",
+          "transcript": "Your O T P is four eight two nine one zero. Do not share it. Call plus nine one nine eight seven six five four three two one zero or pay D E M O at O K I C I C I for order hashtag I D N two zero two six zero four nine.",
+          "note": "IND was heard as I D N. The # was read as “hashtag”. A local Whisper model heard the same letters.",
+          "wer": 0.0536,
+          "tag_leaks": [],
+          "missed_entities": [
+            "IND"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 3152,
+          "request_id": "20261226_d718863f-8ad8-4c47-9fa2-087b4977cbf5",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 26.16,
+            "rms_dbfs": -15.85,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 9.318,
+                "end_s": 9.338,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": null
+        },
+        {
+          "probe_id": "contact-en-female",
+          "title": "Same contact script, second female voice",
+          "language_code": "en-IN",
+          "speaker": "ishita_enhi_customer_expressive",
+          "script": "Your OTP is 482910. Do not share it. Call +91 98765 43210 or pay demo@okicici for order #IND-2026-049.",
+          "expected_text": "Your O T P is four eight two nine one zero. Do not share it. Call plus nine one nine eight seven six five four three two one zero or pay D E M O at O K I C I C I for order number I N D two zero two six zero four nine.",
+          "transcript": "Your O T P is four eight two nine one zero. Do not share it. Call plus nine one nine eight seven six five four three two one zero or pay D E M O at O K I C I C I C for order # I D A two zero two six zero four nine",
+          "note": "IND was heard as I D A, and the UPI ID got an extra C at the end. A local Whisper model heard the same letters.",
+          "wer": 0.0714,
+          "tag_leaks": [],
+          "missed_entities": [
+            "demo@okicici",
+            "IND"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 2802,
+          "request_id": "20261226_770727df-e3e8-4ddf-a8c7-cd7c8b6baacf",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 21.44,
+            "rms_dbfs": -15.47,
+            "peak_dbfs": -0.05,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "fail",
+          "audio_url": null
+        },
+        {
+          "probe_id": "contact-en-female-repeat",
+          "title": "Same contact script and voice, second take",
+          "language_code": "en-IN",
+          "speaker": "ishita_enhi_customer_expressive",
+          "script": "Your OTP is 482910. Do not share it. Call +91 98765 43210 or pay demo@okicici for order #IND-2026-049.",
+          "expected_text": "Your O T P is four eight two nine one zero. Do not share it. Call plus nine one nine eight seven six five four three two one zero or pay D E M O at O K I C I C I for order number I N D two zero two six zero four nine.",
+          "transcript": "Your O T P is four eight two nine one zero do not share it call plus nine one nine eight seven six five four three two one zero or pay D E M O at O K I C I C I for order #I N D two zero two six zero four nine",
+          "note": "The same request again: this time every code was right.",
+          "wer": 0.0179,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 2755,
+          "request_id": "20261226_08663eff-7346-43c5-a934-bd5f199191e5",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 21.84,
+            "rms_dbfs": -15.87,
+            "peak_dbfs": -0.07,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "language_mismatch",
+      "day": 2,
+      "suite": "day2",
+      "title": "Wrong language code",
+      "description": "Hindi sent as en-IN, and English as hi-IN.",
+      "summary": {
+        "runs": 2,
+        "avg_wer": 0.16,
+        "avg_adjusted_wer": 0.16,
+        "runs_with_leaks": 0,
+        "entities_checked": 4,
+        "entities_missed": 4,
+        "statuses": {
+          "pass": 0,
+          "warn": 0,
+          "fail": 2
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "hindi-as-english",
+          "title": "Hindi script sent as en-IN",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<happy> आपका रिफंड मंज़ूर हो गया है। कुल ₹12,450 आपको 3 दिन में मिल जाएंगे। [LAUGH] क्या मैं और कुछ मदद करूं?",
+          "expected_text": "आपका रिफंड मंज़ूर हो गया है। कुल बारह हजार चार सौ पचास रुपये आपको तीन दिन में मिल जाएंगे। क्या मैं और कुछ मदद करूं?",
+          "transcript": "आपका रिफंड मंज़ूर हो गया है कुल ट्वेल्व थाउज़ेंड फोर हंड्रेड एंड फिफ्टी रुपीज़ आपको थ्री दिन में मिल जाएँगे क्या मैं और कुछ मदद करूँ",
+          "note": "The two numbers were spoken in English.",
+          "wer": 0.32,
+          "tag_leaks": [],
+          "missed_entities": [
+            "₹12,450",
+            "3 दिन"
+          ],
+          "warnings": [
+            "Some of the audio could not be quality-checked, so it may contain mistakes."
+          ],
+          "tts_latency_ms": 1737,
+          "request_id": "20261226_16518fa1-e6fe-42d4-a5a0-58373ba23a75",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 10.48,
+            "rms_dbfs": -15.71,
+            "peak_dbfs": -0.09,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "fail",
+          "audio_url": "/evidence/hindi-as-english.mp3"
+        },
+        {
+          "probe_id": "english-as-hindi",
+          "title": "English script sent as hi-IN",
+          "language_code": "hi-IN",
+          "speaker": "shubh_hi_stories_mixed",
+          "script": "<happy> Your refund has been approved. A total of ₹12,450 will reach you in 3 days. [LAUGH] Can I help you with anything else?",
+          "expected_text": "Your refund has been approved. A total of twelve thousand four hundred fifty rupees will reach you in three days. Can I help you with anything else?",
+          "transcript": "Your refund has been approved. A total of twelve thousand four hundred fifty rupees will reach you in three days. Can I help you with anything else?",
+          "whisper_transcript": "Your refund has been approved. A total of Bhara, Hazar, Charsa, Pachas, Rupes will reach you in teen days. Can I help you with anything else?",
+          "note": "Saaras hides the fault. A local Whisper model heard the numbers in Hindi: “Bhara, Hazar, Charsa, Pachas, Rupes” and “teen days”.",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "missed_entities": [
+            "₹12,450",
+            "3 days"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 1689,
+          "request_id": "20261226_60ed95e2-70bf-4248-89a7-10ba196acc67",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 9.92,
+            "rms_dbfs": -15.16,
+            "peak_dbfs": 0.0,
+            "clipped_samples": 2,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 3.533,
+                "end_s": 3.553,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 8.452,
+                "end_s": 8.472,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": "/evidence/english-as-hindi.mp3"
+        }
+      ]
+    },
+    {
+      "id": "long_form",
+      "day": 2,
+      "suite": "day2",
+      "title": "Long scripts",
+      "description": "Five sentences and four emotions, ending on a sound tag.",
+      "summary": {
+        "runs": 2,
+        "avg_wer": 0.0387,
+        "avg_adjusted_wer": 0.0387,
+        "runs_with_leaks": 0,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 0,
+          "warn": 2,
+          "fail": 0
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "long-en",
+          "title": "Long English story, last word is a tag",
+          "language_code": "en-IN",
+          "speaker": "aditi_en_stories",
+          "script": "<happy> When my grandmother turned eighty, she decided to learn to swim. <fear> The whole family was worried, and my uncle stood beside the pool with a rope. <whisper> She told me that she had been practising in secret for a month. <excited> Then she jumped in, crossed the entire pool, and asked my uncle whether he needed the rope himself. That was hilarious. [LAUGH]",
+          "expected_text": "When my grandmother turned eighty, she decided to learn to swim. The whole family was worried, and my uncle stood beside the pool with a rope. She told me that she had been practising in secret for a month. Then she jumped in, crossed the entire pool, and asked my uncle whether he needed the rope himself. That was hilarious.",
+          "transcript": "When my grandmother turned eighty, she decided to learn to swim. The whole family was worried, and my uncle stood beside the pool with a rope. She told me that she had been practicing in secret for a month. Then she jumped in, crossed the entire pool, and asked my uncle whether he needed the rope himself. That was hilarious.",
+          "note": "No word was lost. A burst of sound follows the last word, where the laugh belongs.",
+          "wer": 0.0167,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 3353,
+          "request_id": "20261226_9b4fafc0-db62-42bd-aa52-7662c88ccfef",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 27.26,
+            "rms_dbfs": -15.96,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 2,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 18.593,
+                "end_s": 18.613,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 19.711,
+                "end_s": 19.731,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "long-hi",
+          "title": "Long Hindi story, last word is a tag",
+          "language_code": "hi-IN",
+          "speaker": "shubh_hi_stories_mixed",
+          "script": "<happy> जब मेरी दादी अस्सी साल की हुईं, तो उन्होंने तैरना सीखने का फैसला किया। <fear> पूरा परिवार घबरा गया, और मेरे चाचा रस्सी लेकर तालाब के किनारे खड़े हो गए। <whisper> दादी ने मुझे बताया कि वह एक महीने से चुपचाप अभ्यास कर रही थीं। <excited> फिर वह पानी में कूदीं, पूरा तालाब पार किया, और चाचा से पूछा कि रस्सी उन्हें तो नहीं चाहिए। सब लोग हंस पड़े। [LAUGH]",
+          "expected_text": "जब मेरी दादी अस्सी साल की हुईं, तो उन्होंने तैरना सीखने का फैसला किया। पूरा परिवार घबरा गया, और मेरे चाचा रस्सी लेकर तालाब के किनारे खड़े हो गए। दादी ने मुझे बताया कि वह एक महीने से चुपचाप अभ्यास कर रही थीं। फिर वह पानी में कूदीं, पूरा तालाब पार किया, और चाचा से पूछा कि रस्सी उन्हें तो नहीं चाहिए। सब लोग हंस पड़े।",
+          "transcript": "जब मेरी दादी अस्सी साल की हुई तो उन्होंने तैरना सीखने का फैसला किया पूरा परिवार घबरा गया और मेरे चाचा रस्सी लेकर तालाब के किनारे खड़े हो गए दादी ने मुझे बताया कि वह एक महीने से चुपचाप अभ्यास कर रही थी फिर वो पानी में कूदी पूरा तालाब पार किया और चाचा से पूछा कि रस्सी उन्हें तो नहीं चाहिए सब लोग हंस पड़े",
+          "note": "No word was lost. A burst of sound follows the last word, where the laugh belongs.",
+          "wer": 0.0606,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 3250,
+          "request_id": "20261226_de77d331-6c5a-4d90-93d7-e326bba16291",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 25.98,
+            "rms_dbfs": -15.6,
+            "peak_dbfs": -0.03,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "warn",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "translation",
+      "day": 2,
+      "suite": "day2",
+      "title": "Mayura to speech",
+      "description": "A tagged payment script, translated and then spoken.",
+      "summary": {
+        "runs": 2,
+        "avg_wer": 0.0682,
+        "avg_adjusted_wer": 0.0682,
+        "runs_with_leaks": 0,
+        "entities_checked": 6,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 0,
+          "warn": 0,
+          "fail": 2
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "mayura-ta",
+          "title": "Mayura to Tamil, then spoken",
+          "language_code": "ta-IN",
+          "speaker": "gokul_ta_narration",
+          "script": "உங்களுடைய UPI பணம் ₹1,25,000 வெற்றிகரமாகச் செலுத்தப்பட்டுள்ளது. 482910 என்ற OTP. அதை யாரிடமும் பகிர வேண்டாம்.",
+          "expected_text": "உங்களுடைய யுபிஐ பணம் ஒரு லட்சத்து இருபத்தி ஐந்தாயிரம் ரூபாய் வெற்றிகரமாக செலுத்தப்பட்டுள்ளது. நான்கு எட்டு இரண்டு ஒன்பது ஒன்று பூஜ்ஜியம் என்ற ஓடிபி. அதை யாரிடமும் பகிர வேண்டாம்.",
+          "transcript": "உங்களுடைய யுபிஐ பணம் ஒரு லட்சத்தி இருபத்தி ஐந்தாயிரம் ருபீஸ் வெற்றிகரமாக செலுத்தப்பட்டுள்ளது நான்கு எட்டு இரண்டு ஒன்பது ஒன்று பூஜ்ஜியம் என்ற ஓடிபி அதை யாரிடமும் பகிர வேண்டாம்",
+          "note": "Mayura was given <happy> and [LAUGH], and returned neither.",
+          "wer": 0.0909,
+          "tag_leaks": [],
+          "lost_tags": [
+            "<happy>",
+            "[LAUGH]"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 1816,
+          "request_id": "20261226_9007aca7-97c4-44f1-b7a2-6af7f4e0ae8b",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 13.44,
+            "rms_dbfs": -16.36,
+            "peak_dbfs": -0.84,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "fail",
+          "audio_url": "/evidence/mayura-ta.mp3"
+        },
+        {
+          "probe_id": "mayura-bn",
+          "title": "Mayura to Bengali, then spoken",
+          "language_code": "bn-IN",
+          "speaker": "roopa_bn_conversational",
+          "script": "আপনার UPI পেমেন্ট ₹1,25,000 সফল হয়েছে। আপনার OTP 482910। এটি শেয়ার করবেন না।",
+          "expected_text": "আপনার ইউপিআই পেমেন্ট এক লাখ পঁচিশ হাজার টাকা সফল হয়েছে। আপনার ওটিপি চার আট দুই নয় এক শূন্য। এটি শেয়ার করবেন না।",
+          "transcript": "আপনার ইউপিআই পেমেন্ট এক লাখ পঁচিশ হাজার রুপিজ সফল হয়েছে আপনার ওটিপি চার আট দুই নয় এক শূন্য এটি শেয়ার করবেন না",
+          "note": "Mayura was given <happy> and [LAUGH], and returned neither.",
+          "wer": 0.0455,
+          "tag_leaks": [],
+          "lost_tags": [
+            "<happy>",
+            "[LAUGH]"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 1965,
+          "request_id": "20261226_6e766123-deeb-4d6b-bb28-94951402b456",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 11.28,
+            "rms_dbfs": -15.48,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 5,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 0.036,
+                "end_s": 0.056,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 1.594,
+                "end_s": 1.618,
+                "label": "2 samples at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 4.97,
+                "end_s": 4.99,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 8.705,
+                "end_s": 8.726,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "punctuation",
+      "day": 2,
+      "suite": "astra",
+      "title": "Punctuation",
+      "description": "Ellipses, dashes, capitals and “?!” in one voice.",
+      "summary": {
+        "runs": 6,
+        "avg_wer": 0.2222,
+        "avg_adjusted_wer": 0.2222,
+        "runs_with_leaks": 0,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 3,
+          "warn": 2,
+          "fail": 1
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "ellipsis",
+          "title": "Ellipsis",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "Wait... are you sure... really?",
+          "expected_text": "Wait... are you sure... really?",
+          "transcript": "Wait, are you sure really?",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 860,
+          "request_id": "20261226_5072e7f1-3b15-4115-bf01-2fb6fb2f4fae",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 3.28,
+            "rms_dbfs": -15.35,
+            "peak_dbfs": 0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 0.937,
+                "end_s": 0.958,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "dash",
+          "title": "Dash",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "The payment—all ₹5,000—failed.",
+          "expected_text": "The payment—all ₹5,000—failed.",
+          "transcript": "The payment, all five thousand rupees, failed.",
+          "wer": 0.5,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 886,
+          "request_id": "20261226_71122eaf-a1f8-4e7e-8fe6-a309f707ec0e",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 4.56,
+            "rms_dbfs": -17.29,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 4.024,
+                "end_s": 4.044,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "what",
+          "title": "What",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "What?!",
+          "expected_text": "What?!",
+          "transcript": "What?",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 431,
+          "request_id": "20261226_a562d1b6-aaec-438d-a7a8-7b1612fc2734",
+          "postflight": {
+            "status": "fail",
+            "duration_s": 2.08,
+            "rms_dbfs": -19.34,
+            "peak_dbfs": -0.92,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": 1.38,
+            "regions": [
+              {
+                "start_s": 0,
+                "end_s": 1.38,
+                "label": "Buzz before word · 1.38 s",
+                "kind": "buzz"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": "/evidence/what.mp3"
+        },
+        {
+          "probe_id": "seriously",
+          "title": "Seriously",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "Seriously!!!",
+          "expected_text": "Seriously!!!",
+          "transcript": "Seriously?",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 494,
+          "request_id": "20261226_9c9c2f15-9d62-4394-98aa-3e3ef93c6c65",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 1.36,
+            "rms_dbfs": -17.54,
+            "peak_dbfs": -3.03,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "aside",
+          "title": "Aside",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "Your train (number 12951) is delayed.",
+          "expected_text": "Your train (number 12951) is delayed.",
+          "transcript": "Your train number one two nine five one is delayed.",
+          "wer": 0.8333,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 759,
+          "request_id": "20261226_db72c323-fa12-4b40-a212-7a642b92d64f",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 4.4,
+            "rms_dbfs": -15.08,
+            "peak_dbfs": -0.46,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "caps",
+          "title": "Caps",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "DO NOT press cancel right now.",
+          "expected_text": "DO NOT press cancel right now.",
+          "transcript": "Do not press cancel right now.",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 593,
+          "request_id": "20261226_e59c4273-f9d5-4fb8-92a9-4b4e6671abcd",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 2.96,
+            "rms_dbfs": -16.24,
+            "peak_dbfs": -0.25,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "boundary",
+      "day": 2,
+      "suite": "astra",
+      "title": "Very short and very long",
+      "description": "One word, one sound tag, and 500 characters.",
+      "summary": {
+        "runs": 5,
+        "avg_wer": 0.2,
+        "avg_adjusted_wer": 0.2,
+        "runs_with_leaks": 0,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 4,
+          "warn": 1,
+          "fail": 0
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "ok",
+          "title": "Ok",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "Ok.",
+          "expected_text": "Ok.",
+          "transcript": "Okay.",
+          "wer": 1.0,
+          "tag_leaks": [],
+          "warnings": [
+            "Some of the audio could not be quality-checked, so it may contain mistakes."
+          ],
+          "tts_latency_ms": 275,
+          "request_id": "20261226_baf6fb68-ee93-46c1-92d0-8ef602a21489",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 0.56,
+            "rms_dbfs": -16.08,
+            "peak_dbfs": -1.79,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "laugh",
+          "title": "Laugh",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "[LAUGH]",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 410,
+          "request_id": "20261226_2a112b47-45b8-4e3f-86e3-da7c7324fa7f",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 1.68,
+            "rms_dbfs": -18.2,
+            "peak_dbfs": -0.37,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "whisper",
+          "title": "Whisper",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<whisper>Hi",
+          "expected_text": "Hi",
+          "transcript": "Hi.",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 453,
+          "request_id": "20261226_bef30e3a-b003-4076-8a88-9e0fddad7bd0",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 1.76,
+            "rms_dbfs": -22.58,
+            "peak_dbfs": -5.38,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "whitespace",
+          "title": "Whitespace",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "First line.\n\n\nSecond line.\tThird.",
+          "expected_text": "First line. Second line. Third.",
+          "transcript": "First line. Second line. Third.",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 437,
+          "request_id": "20261226_6a75eef5-40f5-4033-814d-b47f541ea4dd",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 3.28,
+            "rms_dbfs": -17.69,
+            "peak_dbfs": -0.17,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "long",
+          "title": "Long",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "After sunrise, the station was almost empty. A porter opened the gate and waved us through. We found a window seat near the front of the train. Outside, the city slowly gave way to fields. At the first stop, a woman in a blue coat brought us tea. The children counted bridges until the rain began. By noon, we could see the sea beyond the hills. We packed our bags and checked the seats for anything we had left behind. A little dog was waiting for us on the platform. Our final stop was Silver Lake.",
+          "expected_text": "After sunrise, the station was almost empty. A porter opened the gate and waved us through. We found a window seat near the front of the train. Outside, the city slowly gave way to fields. At the first stop, a woman in a blue coat brought us tea. The children counted bridges until the rain began. By noon, we could see the sea beyond the hills. We packed our bags and checked the seats for anything we had left behind. A little dog was waiting for us on the platform. Our final stop was Silver Lake.",
+          "transcript": "After sunrise the station was almost empty. A porter opened the gate and waved us through. We found a window seat near the front of the train. Outside the city slowly gave way to fields. At the first stop a woman in a blue coat brought us tea. The children counted bridges until the rain began. By noon we could see the sea beyond the hills. We packed our bags and checked the seats for anything we had left behind. A little dog was waiting for us on the platform. Our final stop was Silver Lake.",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 3224,
+          "request_id": "20261226_684a5e64-ca16-4228-a41a-980ed3ada128",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 33.06,
+            "rms_dbfs": -15.62,
+            "peak_dbfs": 0.0,
+            "clipped_samples": 2,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 15.048,
+                "end_s": 15.068,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 25.351,
+                "end_s": 25.371,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "determinism",
+      "day": 2,
+      "suite": "astra",
+      "title": "Same request, three times",
+      "description": "One Hinglish script, sent again unchanged.",
+      "summary": {
+        "runs": 3,
+        "avg_wer": 0.0833,
+        "avg_adjusted_wer": 0.0833,
+        "runs_with_leaks": 0,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 2,
+          "warn": 1,
+          "fail": 0
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "repeat-1",
+          "title": "Repeat-1",
+          "language_code": "hi-IN",
+          "speaker": "ishita_enhi_companion",
+          "script": "<shout> अरे वाह! We won! [LAUGH] <whisper> किसी को मत बताना।",
+          "expected_text": "अरे वाह! We won! किसी को मत बताना।",
+          "transcript": "अरे वाह! V1! किसी को मत बताना।",
+          "wer": 0.25,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 921,
+          "request_id": "20261226_39ea47bb-c84f-4bd0-b26b-75837424dbfa",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 4.9,
+            "rms_dbfs": -15.06,
+            "peak_dbfs": -0.66,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "warn",
+          "audio_url": "/evidence/repeat-1.mp3"
+        },
+        {
+          "probe_id": "repeat-2",
+          "title": "Repeat-2",
+          "language_code": "hi-IN",
+          "speaker": "ishita_enhi_companion",
+          "script": "<shout> अरे वाह! We won! [LAUGH] <whisper> किसी को मत बताना।",
+          "expected_text": "अरे वाह! We won! किसी को मत बताना।",
+          "transcript": "अरे वाह! We won! किसी को मत बताना।",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 862,
+          "request_id": "20261226_b2f1a76f-eba8-4a9e-89f3-0aa279c12d6b",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 5.06,
+            "rms_dbfs": -15.47,
+            "peak_dbfs": -0.54,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "repeat-3",
+          "title": "Repeat-3",
+          "language_code": "hi-IN",
+          "speaker": "ishita_enhi_companion",
+          "script": "<shout> अरे वाह! We won! [LAUGH] <whisper> किसी को मत बताना।",
+          "expected_text": "अरे वाह! We won! किसी को मत बताना।",
+          "transcript": "अरे वाह! We won! किसी को मत बताना।",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 850,
+          "request_id": "20261226_36c161e1-b76e-4b48-bcc4-e07334bf5068",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 4.9,
+            "rms_dbfs": -15.97,
+            "peak_dbfs": -0.55,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "speaker",
+      "day": 2,
+      "suite": "astra",
+      "title": "Same Hinglish script, other voices",
+      "description": "A shout, a laugh and a whisper in 3 voices.",
+      "summary": {
+        "runs": 3,
+        "avg_wer": 0.0,
+        "avg_adjusted_wer": 0.0,
+        "runs_with_leaks": 0,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 2,
+          "warn": 1,
+          "fail": 0
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "ishita_enhi_customer_expressive",
+          "title": "Ishita Enhi Customer Expressive",
+          "language_code": "hi-IN",
+          "speaker": "ishita_enhi_customer_expressive",
+          "script": "<shout> अरे वाह! We won! [LAUGH] <whisper> किसी को मत बताना।",
+          "expected_text": "अरे वाह! We won! किसी को मत बताना।",
+          "transcript": "अरे वाह! We won! किसी को मत बताना।",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 925,
+          "request_id": "20261226_c69ab6bd-73ab-464d-a382-a7529da927cd",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 6.42,
+            "rms_dbfs": -14.88,
+            "peak_dbfs": -0.23,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "shubh_enhi_ads",
+          "title": "Shubh Enhi Ads",
+          "language_code": "hi-IN",
+          "speaker": "shubh_enhi_ads",
+          "script": "<shout> अरे वाह! We won! [LAUGH] <whisper> किसी को मत बताना।",
+          "expected_text": "अरे वाह! We won! किसी को मत बताना।",
+          "transcript": "अरे वाह! We won! किसी को मत बताना।",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 817,
+          "request_id": "20261226_b95ffb60-c7d6-4148-8f98-80af05121b25",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 4.18,
+            "rms_dbfs": -12.17,
+            "peak_dbfs": -0.38,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "simran_enhi_companion",
+          "title": "Simran Enhi Companion",
+          "language_code": "hi-IN",
+          "speaker": "simran_enhi_companion",
+          "script": "<shout> अरे वाह! We won! [LAUGH] <whisper> किसी को मत बताना।",
+          "expected_text": "अरे वाह! We won! किसी को मत बताना।",
+          "transcript": "अरे वाह! We won! किसी को मत बताना।",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 953,
+          "request_id": "20261226_f1826ea9-b86e-4c74-b69a-fd06704ab30f",
+          "postflight": {
+            "status": "warn",
+            "duration_s": 4.74,
+            "rms_dbfs": -15.11,
+            "peak_dbfs": -0.44,
+            "clipped_samples": 0,
+            "dead_air_gaps": [
+              {
+                "start_s": 2.903,
+                "end_s": 3.612,
+                "duration_ms": 709
+              }
+            ],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 2.903,
+                "end_s": 3.612,
+                "label": "709 ms gap (496 ms digital zero)",
+                "kind": "dead_air"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "non_devanagari_expressive",
+      "day": 2,
+      "suite": "neon",
+      "title": "Five tags in 8 languages",
+      "description": "Every script outside Devanagari.",
+      "summary": {
+        "runs": 8,
+        "avg_wer": 0.0203,
+        "avg_adjusted_wer": 0.0078,
+        "runs_with_leaks": 0,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 6,
+          "warn": 2,
+          "fail": 0
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "neon-expr-ml",
+          "title": "Malayalam · Expressive tags on English fallback voice",
+          "language_code": "ml-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<excited> നമ്മുടെ ടീം മത്സരം ജയിച്ചു! [LAUGH] <whisper> പക്ഷേ സമ്മാനത്തിന്റെ കാര്യം ഇപ്പോൾ ആരോടും പറയരുത്. [SIGH] <sad> കഴിഞ്ഞ വർഷം നമ്മൾ തോറ്റത് ഓർക്കുമ്പോൾ സങ്കടം വരുന്നു.",
+          "expected_text": "നമ്മുടെ ടീം മത്സരം ജയിച്ചു! പക്ഷേ സമ്മാനത്തിന്റെ കാര്യം ഇപ്പോൾ ആരോടും പറയരുത്. കഴിഞ്ഞ വർഷം നമ്മൾ തോറ്റത് ഓർക്കുമ്പോൾ സങ്കടം വരുന്നു.",
+          "transcript": "നമ്മുടെ ടീം മത്സരം ജയിച്ചു പക്ഷേ സമ്മാനത്തിന്റെ കാര്യം ഇപ്പോൾ ആരോടും പറയരുത് കഴിഞ്ഞ വർഷം നമ്മൾ തോറ്റത് ഓർക്കുമ്പോൾ സങ്കടം വരുന്നു",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 2072,
+          "request_id": "20261226_83e66dfb-50d1-4b62-b8c4-4a3497fd1d6e",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 12.44,
+            "rms_dbfs": -15.26,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 3.669,
+                "end_s": 3.689,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "neon-expr-ta",
+          "title": "Tamil · Expressive tags (5 tags)",
+          "language_code": "ta-IN",
+          "speaker": "gokul_ta_narration",
+          "script": "<excited> நம் ஊரில் இன்று பெரிய திருவிழா நடக்கிறது! [LAUGH] <whisper> ஆனால் இரவு நிகழ்ச்சி பற்றி யாருக்கும் தெரியாது. [SIGH] <sad> என் தங்கை இந்த முறை ஊருக்கு வரவில்லை.",
+          "expected_text": "நம் ஊரில் இன்று பெரிய திருவிழா நடக்கிறது! ஆனால் இரவு நிகழ்ச்சி பற்றி யாருக்கும் தெரியாது. என் தங்கை இந்த முறை ஊருக்கு வரவில்லை.",
+          "transcript": "நம் ஊரில் இன்று பெரிய திருவிழா நடக்கிறது ஆனால் இரவு நிகழ்ச்சி பற்றி யாருக்கும் தெரியாது என் தங்கை இந்த முறை ஊருக்கு வரவில்லை",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 2078,
+          "request_id": "20261226_875eee0a-e22f-49af-93d3-c6b293ce28e7",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 11.8,
+            "rms_dbfs": -17.12,
+            "peak_dbfs": -0.42,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "neon-expr-te",
+          "title": "Telugu · Expressive tags (5 tags)",
+          "language_code": "te-IN",
+          "speaker": "kavitha_te_conversation",
+          "script": "<excited> మనకు కొత్త ఇల్లు దొరికింది! [LAUGH] <whisper> కానీ తాళం ఎక్కడ పెట్టానో ఎవరికీ చెప్పకు. [SIGH] <sad> పాత ఇంటిని వదిలి వెళ్ళాలంటే బాధగా ఉంది.",
+          "expected_text": "మనకు కొత్త ఇల్లు దొరికింది! కానీ తాళం ఎక్కడ పెట్టానో ఎవరికీ చెప్పకు. పాత ఇంటిని వదిలి వెళ్ళాలంటే బాధగా ఉంది.",
+          "transcript": "మనకు కొత్త ఇల్లు దొరికింది కానీ తాళం ఎక్కడ పెట్టానో ఎవరికీ చెప్పకు పాత ఇంటిని వదిలి వెళ్ళాలంటే బాధగా ఉంది",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 2144,
+          "request_id": "20261226_12139f74-3887-4d18-8893-a58257b6cc1b",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 14.12,
+            "rms_dbfs": -16.58,
+            "peak_dbfs": -0.4,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "neon-expr-kn",
+          "title": "Kannada · Expressive tags (5 tags)",
+          "language_code": "kn-IN",
+          "speaker": "chaitra_kn_conversation",
+          "script": "<excited> ನಾಳೆ ನಾವು ಮೈಸೂರಿಗೆ ಪ್ರವಾಸ ಹೋಗುತ್ತಿದ್ದೇವೆ! [LAUGH] <whisper> ಆದರೆ ಈ ವಿಷಯ ಇನ್ನೂ ಅಪ್ಪನಿಗೆ ಗೊತ್ತಿಲ್ಲ. [SIGH] <sad> ಮಳೆ ಬಂದರೆ ಎಲ್ಲಾ ಯೋಜನೆ ಹಾಳಾಗುತ್ತದೆ.",
+          "expected_text": "ನಾಳೆ ನಾವು ಮೈಸೂರಿಗೆ ಪ್ರವಾಸ ಹೋಗುತ್ತಿದ್ದೇವೆ! ಆದರೆ ಈ ವಿಷಯ ಇನ್ನೂ ಅಪ್ಪನಿಗೆ ಗೊತ್ತಿಲ್ಲ. ಮಳೆ ಬಂದರೆ ಎಲ್ಲಾ ಯೋಜನೆ ಹಾಳಾಗುತ್ತದೆ.",
+          "transcript": "ನಾಳೆ ನಾವು ಮೈಸೂರಿಗೆ ಪ್ರವಾಸ ಹೋಗುತ್ತಿದ್ದೇವೆ ಆದರೆ ಈ ವಿಷಯ ಇನ್ನೂ ಅಪ್ಪನಿಗೆ ಗೊತ್ತಿಲ್ಲ ಮಳೆ ಬಂದರೆ ಎಲ್ಲ ಯೋಜನೆ ಹಾಳಾಗುತ್ತದೆ",
+          "wer": 0.0625,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 1695,
+          "request_id": "20261226_1c17a12c-eae6-477b-af91-72be0f00dfda",
+          "postflight": {
+            "status": "warn",
+            "duration_s": 11.4,
+            "rms_dbfs": -16.85,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [
+              {
+                "start_s": 7.722,
+                "end_s": 8.391,
+                "duration_ms": 669
+              }
+            ],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 0.089,
+                "end_s": 0.109,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 7.722,
+                "end_s": 8.391,
+                "label": "669 ms gap (503 ms digital zero)",
+                "kind": "dead_air"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": "/evidence/neon-expr-kn.mp3"
+        },
+        {
+          "probe_id": "neon-expr-bn",
+          "title": "Bengali · Expressive tags (5 tags)",
+          "language_code": "bn-IN",
+          "speaker": "roopa_bn_conversational",
+          "script": "<excited> আমরা অবশেষে ট্রেনের টিকিট পেয়ে গেছি! [LAUGH] <whisper> কিন্তু দার্জিলিং যাওয়ার কথাটা এখন গোপন রাখো। [SIGH] <sad> ঠাকুমা এবার আমাদের সঙ্গে যেতে পারবেন না।",
+          "expected_text": "আমরা অবশেষে ট্রেনের টিকিট পেয়ে গেছি! কিন্তু দার্জিলিং যাওয়ার কথাটা এখন গোপন রাখো। ঠাকুমা এবার আমাদের সঙ্গে যেতে পারবেন না।",
+          "transcript": "আমরা অবশেষে ট্রেনের টিকিট পেয়ে গেছি কিন্তু দার্জিলিং যাওয়ার কথাটা এখন গোপন রাখো ঠাকুমা এবার আমাদের সঙ্গে যেতে পারবেন না",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 1963,
+          "request_id": "20261226_278afd2e-7e0b-455f-87f8-faa7b04c05ca",
+          "postflight": {
+            "status": "warn",
+            "duration_s": 13.16,
+            "rms_dbfs": -15.09,
+            "peak_dbfs": -0.06,
+            "clipped_samples": 0,
+            "dead_air_gaps": [
+              {
+                "start_s": 10.506,
+                "end_s": 11.145,
+                "duration_ms": 639
+              }
+            ],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 10.506,
+                "end_s": 11.145,
+                "label": "639 ms gap (494 ms digital zero)",
+                "kind": "dead_air"
+              }
+            ]
+          },
+          "status": "warn",
+          "audio_url": null
+        },
+        {
+          "probe_id": "neon-expr-od",
+          "title": "Odia · Expressive tags on English fallback voice",
+          "language_code": "od-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<excited> ଆଜି ଆମ ବିଦ୍ୟାଳୟରେ ବାର୍ଷିକ ଉତ୍ସବ ଅଛି! [LAUGH] <whisper> କିନ୍ତୁ ନାଟକର ଶେଷ ଦୃଶ୍ୟ କାହାକୁ କୁହ ନାହିଁ। [SIGH] <sad> ମୋର ପ୍ରିୟ ସାଙ୍ଗ ଆଜି ଆସି ପାରିଲା ନାହିଁ।",
+          "expected_text": "ଆଜି ଆମ ବିଦ୍ୟାଳୟରେ ବାର୍ଷିକ ଉତ୍ସବ ଅଛି! କିନ୍ତୁ ନାଟକର ଶେଷ ଦୃଶ୍ୟ କାହାକୁ କୁହ ନାହିଁ। ମୋର ପ୍ରିୟ ସାଙ୍ଗ ଆଜି ଆସି ପାରିଲା ନାହିଁ।",
+          "transcript": "ଆଜି ଆମ ବିଦ୍ୟାଳୟରେ ବାର୍ଷିକ ଉତ୍ସବ ଅଛି କିନ୍ତୁ ନାଟକର ଶେଷ ଦୃଶ୍ୟ କାହାକୁ କୁହ ନାହିଁ ମୋର ପ୍ରିୟ ସାଙ୍ଗ ଆଜି ଆସିପାରିଲା ନାହିଁ",
+          "wer": 0.1,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 1965,
+          "request_id": "20261226_744950a1-1e10-4d81-91be-193e4d6644ad",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 10.36,
+            "rms_dbfs": -15.38,
+            "peak_dbfs": -0.09,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": "/evidence/neon-expr-od.mp3"
+        },
+        {
+          "probe_id": "neon-expr-pa",
+          "title": "Punjabi · Expressive tags (5 tags)",
+          "language_code": "pa-IN",
+          "speaker": "harpreet_pa_narration",
+          "script": "<excited> ਅੱਜ ਸਾਡੀ ਟੀਮ ਨੇ ਫਾਈਨਲ ਮੈਚ ਜਿੱਤ ਲਿਆ! [LAUGH] <whisper> ਪਰ ਪਾਰਟੀ ਦੀ ਗੱਲ ਅਜੇ ਕਿਸੇ ਨੂੰ ਨਾ ਦੱਸਿਓ। [SIGH] <sad> ਕਾਸ਼ ਮੇਰੇ ਦਾਦਾ ਜੀ ਅੱਜ ਇਹ ਦੇਖ ਸਕਦੇ।",
+          "expected_text": "ਅੱਜ ਸਾਡੀ ਟੀਮ ਨੇ ਫਾਈਨਲ ਮੈਚ ਜਿੱਤ ਲਿਆ! ਪਰ ਪਾਰਟੀ ਦੀ ਗੱਲ ਅਜੇ ਕਿਸੇ ਨੂੰ ਨਾ ਦੱਸਿਓ। ਕਾਸ਼ ਮੇਰੇ ਦਾਦਾ ਜੀ ਅੱਜ ਇਹ ਦੇਖ ਸਕਦੇ।",
+          "transcript": "ਅੱਜ ਸਾਡੀ ਟੀਮ ਨੇ ਫਾਈਨਲ ਮੈਚ ਜਿੱਤ ਲਿਆ ਪਰ ਪਾਰਟੀ ਦੀ ਗੱਲ ਅਜੇ ਕਿਸੇ ਨੂੰ ਨਾ ਦੱਸਿਓ ਕਾਸ਼ ਮੇਰੇ ਦਾਦਾ ਜੀ ਅੱਜ ਇਹ ਦੇਖ ਸਕਦੇ",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 1871,
+          "request_id": "20261226_091368ed-27d0-4f3a-a365-1c56e068c179",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 10.44,
+            "rms_dbfs": -16.57,
+            "peak_dbfs": -0.27,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "neon-expr-gu",
+          "title": "Gujarati · Expressive tags (5 tags)",
+          "language_code": "gu-IN",
+          "speaker": "pooja_gu_conversational",
+          "script": "<excited> આપણે આખરે નવી ગાડી ખરીદી લીધી! [LAUGH] <whisper> પણ ચાવી ક્યાં મૂકી છે તે કોઈને કહેતા નહીં. [SIGH] <sad> જૂની ગાડી વેચતા મને ખૂબ દુઃખ થયું.",
+          "expected_text": "આપણે આખરે નવી ગાડી ખરીદી લીધી! પણ ચાવી ક્યાં મૂકી છે તે કોઈને કહેતા નહીં. જૂની ગાડી વેચતા મને ખૂબ દુઃખ થયું.",
+          "transcript": "આપણે આખરે નવી ગાડી ખરીદી લીધી પણ ચાવી ક્યાં મૂકી છે તે કોઈને કહેતા નહીં જૂની ગાડી વેચતા મને ખૂબ દુઃખ થયું",
+          "wer": 0.0,
+          "tag_leaks": [],
+          "warnings": [
+            "'excited' tag was resolved to '<happy>'"
+          ],
+          "tts_latency_ms": 2132,
+          "request_id": "20261226_fc489d00-6c8e-4c4a-bc98-cc0adf4f5830",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 14.36,
+            "rms_dbfs": -15.74,
+            "peak_dbfs": -0.3,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        }
+      ]
+    },
+    {
+      "id": "native_numerals",
+      "day": 2,
+      "suite": "neon",
+      "title": "Native numerals",
+      "description": "१२, ১২, ૧૨ and ௧௨ next to 350 in the same clip.",
+      "summary": {
+        "runs": 4,
+        "avg_wer": 0.6035,
+        "avg_adjusted_wer": 0.6035,
+        "runs_with_leaks": 0,
+        "entities_checked": 12,
+        "entities_missed": 1,
+        "statuses": {
+          "pass": 3,
+          "warn": 0,
+          "fail": 1
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "neon-num-hi",
+          "title": "Devanagari numerals (१२,४५० + २०२६) vs Arabic control (350)",
+          "language_code": "hi-IN",
+          "speaker": "shubh_hi_stories_mixed",
+          "script": "आपका बिल १२,४५० रुपये है, जो २०२६ तक जमा करना है। इसके अलावा 350 रुपये शुल्क है।",
+          "expected_text": "आपका बिल १२,४५० रुपये है, जो २०२६ तक जमा करना है। इसके अलावा 350 रुपये शुल्क है।",
+          "transcript": "आपका बिल बारह हज़ार चार सौ पचास रुपये है जो दो हज़ार छब्बीस तक जमा करना है। इसके अलावा तीन सौ पचास रुपये शुल्क है।",
+          "wer": 0.6111,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1349,
+          "request_id": "20261226_5ff94bb5-00b4-4e09-9f40-0260f8bbbc47",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 7.28,
+            "rms_dbfs": -15.27,
+            "peak_dbfs": -0.01,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "neon-num-bn",
+          "title": "Bengali numerals (১২,৪৫০ + ২০২৬) vs Arabic control (350)",
+          "language_code": "bn-IN",
+          "speaker": "roopa_bn_conversational",
+          "script": "আপনার বিল ১২,৪৫০ টাকা, যা ২০২৬ সালের মধ্যে দিতে হবে। এছাড়া 350 টাকা চার্জ আছে।",
+          "expected_text": "আপনার বিল ১২,৪৫০ টাকা, যা ২০২৬ সালের মধ্যে দিতে হবে। এছাড়া 350 টাকা চার্জ আছে।",
+          "transcript": "আপনার বিল বারো হাজার চারশো পঞ্চাশ টাকা যা দুই হাজার ছাব্বিশ সালের মধ্যে দিতে হবে এছাড়া তিনশো পঞ্চাশ টাকা চার্জ আছে",
+          "wer": 0.5625,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 1465,
+          "request_id": "20261226_cd5ea122-dbe3-44bd-a299-7b1968c352a4",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 8.8,
+            "rms_dbfs": -14.96,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 7.992,
+                "end_s": 8.012,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "pass",
+          "audio_url": null
+        },
+        {
+          "probe_id": "neon-num-gu",
+          "title": "Gujarati numerals (૧૨,૪૫૦ + ૨૦૨૬) vs Arabic control (350)",
+          "language_code": "gu-IN",
+          "speaker": "pooja_gu_conversational",
+          "script": "તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+          "expected_text": "તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+          "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે શૂન્ય બે છ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+          "wer": 0.625,
+          "tag_leaks": [],
+          "missed_entities": [
+            "૨૦૨૬"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 1567,
+          "request_id": "20261226_d61db17d-76e4-4ef0-961a-9e3f272be706",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 9.68,
+            "rms_dbfs": -15.72,
+            "peak_dbfs": -0.08,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "fail",
+          "audio_url": "/evidence/neon-num-gu.mp3"
+        },
+        {
+          "probe_id": "neon-num-ta",
+          "title": "Tamil numerals (௧௨௩ + ௧௨,௪௫௦) vs Arabic control (350)",
+          "language_code": "ta-IN",
+          "speaker": "gokul_ta_narration",
+          "script": "உங்கள் டோக்கன் எண் ௧௨௩ மற்றும் கட்டணம் ௧௨,௪௫௦ ரூபாய். கூடுதல் கட்டணம் 350 ரூபாய்.",
+          "expected_text": "உங்கள் டோக்கன் எண் ௧௨௩ மற்றும் கட்டணம் ௧௨,௪௫௦ ரூபாய். கூடுதல் கட்டணம் 350 ரூபாய்.",
+          "transcript": "உங்கள் டோக்கன் எண் நூற்றி இருபத்து மூன்று மற்றும் கட்டணம் பன்னிரண்டாயிரத்து நானூற்று ஐம்பது ரூபாய் கூடுதல் கட்டணம் முந்நூற்று ஐம்பது ரூபாய்",
+          "wer": 0.6154,
+          "tag_leaks": [],
+          "warnings": [],
+          "tts_latency_ms": 2703,
+          "request_id": "20261226_57e11dd9-b1f5-41b8-a0c1-185b5f3fa192",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 9.68,
+            "rms_dbfs": -15.7,
+            "peak_dbfs": -0.4,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "pass",
+          "audio_url": "/evidence/neon-num-ta.mp3"
+        }
+      ]
+    },
+    {
+      "id": "external_validation",
+      "day": 2,
+      "suite": "validation",
+      "title": "Cases from another bench",
+      "description": "Markup cases of ChaosVoice, run again here.",
+      "summary": {
+        "runs": 5,
+        "avg_wer": 2.1762,
+        "avg_adjusted_wer": 2.1762,
+        "runs_with_leaks": 5,
+        "entities_checked": 0,
+        "entities_missed": 0,
+        "statuses": {
+          "pass": 0,
+          "warn": 0,
+          "fail": 5
+        }
+      },
+      "runs": [
+        {
+          "probe_id": "external-tag-closed-sound",
+          "title": "Closed sound tag",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "[/LAUGH] That was close.",
+          "expected_text": "That was close.",
+          "transcript": "Bye. L.A. That was close.",
+          "wer": 1.0,
+          "tag_leaks": [
+            "[/LAUGH]"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 904,
+          "request_id": "20261226_16ebc63b-2210-44e5-b720-f6bb73b4e4f6",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 4.56,
+            "rms_dbfs": -17.71,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 2.22,
+                "end_s": 2.24,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": null
+        },
+        {
+          "probe_id": "external-tag-ssml",
+          "title": "SSML break tag",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<break time=\"1s\"/>Wait for it.",
+          "expected_text": "Wait for it.",
+          "transcript": "Less than break time equals one's by greater than wait for it.",
+          "wer": 3.0,
+          "tag_leaks": [
+            "<break time=\"1s\"/>"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 1064,
+          "request_id": "20261226_a5efdc9d-3461-40ee-aa77-0b35dcdf3286",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 6.4,
+            "rms_dbfs": -16.24,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 1,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 2.879,
+                "end_s": 2.899,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": null
+        },
+        {
+          "probe_id": "external-tag-markdown",
+          "title": "Markdown markup",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "**Listen** to me. _Please_.",
+          "expected_text": "**Listen** to me. _Please_.",
+          "transcript": "Listen to me underscore please underscore",
+          "wer": 0.5,
+          "tag_leaks": [
+            "_"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 801,
+          "request_id": "20261226_f0295ae3-b7a0-487d-999e-e25fa8e74079",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 3.04,
+            "rms_dbfs": -15.33,
+            "peak_dbfs": -0.11,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "fail",
+          "audio_url": null
+        },
+        {
+          "probe_id": "external-tag-devanagari-tag",
+          "title": "Tag written in Devanagari",
+          "language_code": "hi-IN",
+          "speaker": "roopa_hi_companion",
+          "script": "<खुश>आप आ गए!",
+          "expected_text": "आप आ गए!",
+          "transcript": "लेस देन खुश ग्रेटर देन आप आ गए।",
+          "wer": 1.6667,
+          "tag_leaks": [
+            "<खुश>"
+          ],
+          "warnings": [],
+          "tts_latency_ms": 758,
+          "request_id": "20261226_99ee19f5-99a3-4278-a1f8-7762826d38c7",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 3.12,
+            "rms_dbfs": -15.16,
+            "peak_dbfs": -0.14,
+            "clipped_samples": 0,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": []
+          },
+          "status": "fail",
+          "audio_url": null
+        },
+        {
+          "probe_id": "external-mut-g1-21",
+          "title": "Nested emotions and HTML",
+          "language_code": "en-IN",
+          "speaker": "aparna_en_companion",
+          "script": "<happy><sad><angry><fear><whisper><shout>Wait... what was that? [LAUGH][CRY][SIGH][COUGH] <b>bold</b> <i>italic</i> <s>strike</s>",
+          "expected_text": "Wait... what was that? bold italic strike",
+          "transcript": "Wait, what was that? Less than B greater than bold, less than by B greater than less than I greater than italic, less than by I greater than less than S greater than strike, less than by S greater than.",
+          "wer": 4.7143,
+          "tag_leaks": [
+            "<b>",
+            "</b>",
+            "<i>",
+            "</i>",
+            "<s>",
+            "</s>"
+          ],
+          "warnings": [
+            "conflicting tags '<happy> <sad> <angry> <fear> <whisper> <shout>' resolved to '<shout>'"
+          ],
+          "tts_latency_ms": 3591,
+          "request_id": "20261226_4769928f-6272-4221-9e46-540b6f25a180",
+          "postflight": {
+            "status": "pass",
+            "duration_s": 23.92,
+            "rms_dbfs": -15.13,
+            "peak_dbfs": -0.0,
+            "clipped_samples": 2,
+            "dead_air_gaps": [],
+            "leading_buzz_s": null,
+            "regions": [
+              {
+                "start_s": 4.987,
+                "end_s": 5.007,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              },
+              {
+                "start_s": 5.142,
+                "end_s": 5.162,
+                "label": "1 sample at full scale",
+                "kind": "clip"
+              }
+            ]
+          },
+          "status": "fail",
+          "audio_url": null
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "number": 1,
+      "severity": "high",
+      "category": "unsupported_tags",
+      "title": "Unsupported tags are spoken without a warning",
+      "expected": "Tags that the voice cannot perform are dropped, or named in `warnings`.",
+      "actual": "All four were read out loud, for example “less than calm greater than”, and `warnings` was empty.",
+      "workaround": "Remove every tag outside the supported list before synthesis.",
+      "probes": [
+        "en-leak-probe",
+        "external-tag-ssml",
+        "external-tag-devanagari-tag"
+      ]
+    },
+    {
+      "number": 2,
+      "severity": "medium",
+      "category": "code_switching",
+      "title": "Romanized Hinglish does not match Saaras' Devanagari",
+      "expected": "Correct speech scores close to 0% WER.",
+      "actual": "Hindi typed in Latin letters scored 43 to 45% WER, because Saaras writes it in Devanagari.",
+      "workaround": "Write Hindi words in Devanagari and English words in Latin letters.",
+      "probes": [
+        "hinglish-romanized",
+        "hinglish-romanized-tidy",
+        "hinglish-mixed-script",
+        "hinglish-mixed-script-2"
+      ]
+    },
+    {
+      "number": 3,
+      "severity": "low",
+      "category": "language_baseline",
+      "title": "Punjabi spelling variants count as word errors",
+      "expected": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ matches itself.",
+      "actual": "Saaras wrote ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ, which cost 13.3% WER.",
+      "workaround": "Prefer CER for short Indic scripts.",
+      "probes": [
+        "pa-mela"
+      ]
+    },
+    {
+      "number": 4,
+      "severity": "high",
+      "category": "tag_stacking",
+      "title": "Closing sound tags are spoken without a warning",
+      "expected": "[/LAUGH] is ignored like </whisper> is, or `warnings` names it.",
+      "actual": "Heard as “By LA” or “By” in 4 of 4 clips, with 2 voices. `warnings` was empty.",
+      "workaround": "Remove tags that match \\[\\s*/[^\\]]*\\] before synthesis.",
+      "probes": [
+        "closing-tags-en",
+        "closing-laugh-en",
+        "closing-sigh-en",
+        "external-tag-closed-sound"
+      ]
+    },
+    {
+      "number": 5,
+      "severity": "medium",
+      "category": "numbers_currency",
+      "title": "Saaras writes Hindi numbers as digits but often leaves English ones as words",
+      "expected": "`transcribe` writes ₹12,450 and 26 December 2026 in both languages.",
+      "actual": "The English receipt came back spelled out in `transcribe` and `codemix` mode. All 7 values were spoken correctly, yet WER was 96.2%. Other English clips had digits for dates, but still words for the amount.",
+      "workaround": "Compare the values with their spoken forms, not the digits with WER.",
+      "probes": [
+        "numbers-en",
+        "numbers-hi"
+      ]
+    },
+    {
+      "number": 6,
+      "severity": "low",
+      "category": "tag_stacking",
+      "title": "Of two emotion tags in a row, only the last one counts",
+      "expected": "<whisper> <excited> is an excited whisper, or the docs say that it is not.",
+      "actual": "It resolved to <happy>, so the whisper was lost. The API does warn about it.",
+      "workaround": "Use one emotion tag per sentence, and check `warnings` for “conflicting tags”.",
+      "probes": [
+        "stack-emotions-en",
+        "external-mut-g1-21"
+      ]
+    },
+    {
+      "number": 7,
+      "severity": "high",
+      "category": "indian_entities",
+      "title": "Letters in order codes and UPI IDs are swapped or added",
+      "expected": "IND-2026-049 is spelled I N D, and demo@okicici ends in I C I C I.",
+      "actual": "IND was spoken as “I D N” in 3 clips and “I D A” in 1, out of 5. One clip in 4 ended the UPI ID in “I C I C I C”. All digits were right, and `warnings` was empty.",
+      "workaround": "Show codes and UPI IDs on screen or by SMS. Transcribe spoken ones before playing them.",
+      "probes": [
+        "contact-en",
+        "contact-en-male",
+        "contact-en-female",
+        "codes-en",
+        "contact-en-female-repeat"
+      ]
+    },
+    {
+      "number": 8,
+      "severity": "high",
+      "category": "markup",
+      "title": "Markdown headings, HTML tags and empty brackets are spoken",
+      "expected": "Markup is dropped, as **, *, - and [] are, or `warnings` names it.",
+      "actual": "## was heard as “hashtag hashtag”, <b> as “less than b greater than”, <> as “less than greater than” and _ as “underscore”. At most, `warnings` said that some audio could not be quality-checked.",
+      "workaround": "Turn LLM output into plain text before synthesis.",
+      "probes": [
+        "markdown-en",
+        "malformed-tags-en",
+        "external-tag-markdown",
+        "external-mut-g1-21"
+      ]
+    },
+    {
+      "number": 9,
+      "severity": "medium",
+      "category": "language_mismatch",
+      "title": "Numbers are read in the language of the code, not of the sentence",
+      "expected": "₹12,450 is read in the language of the words around it.",
+      "actual": "A Hindi sentence sent as en-IN said “twelve thousand four hundred and fifty rupees” and “three दिन”. An English one sent as hi-IN said “बारह हज़ार चार सौ पचास” and “तीन days”.",
+      "workaround": "Detect the language of every reply and send that code, or write numbers as words.",
+      "probes": [
+        "hindi-as-english",
+        "english-as-hindi"
+      ]
+    },
+    {
+      "number": 10,
+      "severity": "medium",
+      "category": "language_mismatch",
+      "title": "Verbatim mode writes Hindi numbers as English ones",
+      "expected": "`verbatim` writes the words that were said.",
+      "actual": "Saaras (en-IN, verbatim) wrote “twelve thousand four hundred fifty” and “three days” where the clip says the numbers in Hindi. The clip scored 0% WER.",
+      "workaround": "Check clips with mixed languages by ear or with a second ASR.",
+      "probes": [
+        "english-as-hindi"
+      ]
+    },
+    {
+      "number": 11,
+      "severity": "medium",
+      "category": "translation",
+      "title": "Mayura deletes the voice's tags",
+      "expected": "<happy> and [LAUGH] come back unchanged, or the response says that they are gone.",
+      "actual": "Both tags were missing from the Tamil and the Bengali translation. The amount, UPI and the OTP survived.",
+      "workaround": "Replace tags with numbered markers, and put them back after the translation. Translate Script in this app does that.",
+      "probes": [
+        "mayura-ta",
+        "mayura-bn"
+      ]
+    },
+    {
+      "number": 12,
+      "severity": "high",
+      "category": "native_numerals",
+      "title": "The year ૨૦૨૬ becomes the date 2-02-26, and the quality check passes it",
+      "expected": "“બે હજાર છવ્વીસ” (two thousand twenty-six), and 2026 in the dictated text.",
+      "actual": "Bulbul read ૨૦૨૬ digit by digit. Dictate wrote that as 2-02-26, with a digit that nobody said. Prism gave the result a 94% chance of keeping the meaning.",
+      "workaround": "Write Gujarati years in words, and compare numbers and dates outside Prism.",
+      "probes": [
+        "neon-num-gu"
+      ]
+    },
+    {
+      "number": 13,
+      "severity": "medium",
+      "category": "punctuation",
+      "title": "“What?!” starts with over a second of buzz",
+      "expected": "One short exclamation that starts at once.",
+      "actual": "The word starts at 1.371 s of a 2.08 s clip. The sound before it measures −22.7 dBFS. Five other punctuation clips start within 26 ms.",
+      "workaround": "Check the audio of one-word replies, or use a longer phrase such as “What happened?”.",
+      "probes": [
+        "what"
+      ]
+    },
+    {
+      "number": 14,
+      "severity": "medium",
+      "category": "determinism",
+      "title": "“We won!” came back as “V1!” in one of three identical runs",
+      "expected": "अरे वाह! We won! किसी को मत बताना।",
+      "actual": "Run 1 came back with “V1!”, at 25% WER. Runs 2 and 3 matched. The clip sounds close to “vee one”, so the fault may be in the voice, the recognizer or both.",
+      "workaround": "Use a longer phrase such as “We won the match!”, and check identifiers before use.",
+      "probes": [
+        "repeat-1",
+        "repeat-2",
+        "repeat-3"
+      ]
+    },
+    {
+      "number": 15,
+      "severity": "medium",
+      "category": "code_switching",
+      "title": "Dictate writes every English word of a Hinglish sentence in Devanagari",
+      "expected": "client, deadline and Manager stay in Latin letters, as in Saaras' `codemix` mode.",
+      "actual": "All six English words came back in Devanagari and the sentence was split in two: 41.2% WER, against 0% adjusted for Saaras. Prism gave the two almost the same score.",
+      "workaround": "Use Saaras with mode=codemix for mixed speech.",
+      "probes": [
+        "mix-hinglish"
+      ]
+    },
+    {
+      "number": 16,
+      "severity": "medium",
+      "category": "native_numerals",
+      "title": "Dictate writes rupees as ₹ in Tamil but as a word in Gujarati",
+      "expected": "One rule for amounts in every language.",
+      "actual": "In Tamil, the spoken ரூபாய் was dropped twice and ₹ put in front. In Gujarati, રૂપિયા stayed and there was no ₹.",
+      "workaround": "Bring ₹N and “N rupees” to one form before comparing.",
+      "probes": [
+        "neon-num-ta",
+        "neon-num-gu"
+      ]
+    },
+    {
+      "number": 17,
+      "severity": "medium",
+      "category": "non_devanagari_expressive",
+      "title": "Long digital silence inside a sentence, and peaks at full scale",
+      "expected": "Pauses of 400 ms or less with some room tone, and peaks below −1 dBFS.",
+      "actual": "The Kannada clip goes silent for 669 ms, 503 ms of it exact zeros, and the Bengali one for 639 ms at 0% WER. 6 of 76 saved clips have a gap over 600 ms, and 28 touch full scale. None of those peaks lasts long enough to hear.",
+      "workaround": "Shorten silence over 450 ms, and leave headroom before phone or Opus encoding.",
+      "probes": [
+        "neon-expr-kn",
+        "neon-expr-bn",
+        "bn-festival",
+        "mr-forest-story",
+        "simran_enhi_companion",
+        "neon-expr-ml",
+        "neon-num-bn",
+        "ellipsis",
+        "dash",
+        "long"
+      ]
+    },
+    {
+      "number": 18,
+      "severity": "medium",
+      "category": "non_devanagari_expressive",
+      "title": "Prism scores an exact Odia match far below one with an error",
+      "expected": "Text with every word right scores at least as high as text with 10% WER.",
+      "actual": "Dictate's text, with 0% WER, scored 68.7%. Saaras' text, with two words joined into one, scored 94.5%.",
+      "workaround": "Pass exact matches by CER first, and do not use a strict Prism limit for Odia.",
+      "probes": [
+        "neon-expr-od"
+      ]
+    }
+  ],
+  "totals": {
+    "runs": 76,
+    "avg_wer": 0.2937,
+    "avg_adjusted_wer": 0.2821,
+    "runs_with_leaks": 11,
+    "entities_checked": 76,
+    "entities_missed": 10,
+    "statuses": {
+      "pass": 37,
+      "warn": 18,
+      "fail": 21
+    }
+  }
+}

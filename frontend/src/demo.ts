@@ -7,8 +7,6 @@ import {
   type JudgeModel,
   type AgentReply,
   type Persona,
-  type ProbeCase,
-  type ProbeSuite,
   type TurnRequest,
   type BenchmarkRun,
   type Dictation,
@@ -44,6 +42,7 @@ export function simulate(script: Script, index = -1): BenchmarkRun {
     tts_latency_ms: 350 + (index + 1) * 23,
     asr_latency_ms: 210 + index * 13,
     warnings: leaked ? ['The sound tag may have been spoken.'] : [],
+    postflight: script.text === example ? sampleClip.postflight : undefined,
     audio_url: script.text === example ? sampleClip.src : null,
   }
 }
@@ -167,6 +166,14 @@ export const demoPersonas: Persona[] = [
     ],
   },
   {
+    id: 'support-agent',
+    name: 'Support Agent',
+    role: 'Payments',
+    language: 'en-IN',
+    system_prompt_summary: 'Confirms payment details and refund dates. Listen for changes to numbers.',
+    sample_prompts: ['My UPI payment of ₹12,450 failed but the money is gone.', 'When will I get the refund?'],
+  },
+  {
     id: 'delivery',
     name: 'Arjun',
     role: 'Delivery support',
@@ -192,7 +199,10 @@ export function demoTurn({ persona_id, message, language, history }: TurnRequest
   let transcript: string | undefined
   const leaks: string[] = []
   if (language === 'en-IN') {
-    if (/repeat|whisper/i.test(message)) {
+    if (persona_id === 'support-agent') {
+      reply = '<calm> I can help with that payment. **Please check your balance.**'
+      transcript = 'I can help with that payment. Please check your balance.'
+    } else if (/repeat|whisper/i.test(message)) {
       reply = '<whisper> ' + spokenText(last ?? 'The tickets are confirmed.')
       transcript = 'Whisper ' + spokenText(reply)
       leaks.push('<whisper>')
@@ -221,115 +231,9 @@ export function demoTurn({ persona_id, message, language, history }: TurnRequest
   return {
     reply_script: reply,
     audio_url: sampleClip.src,
+    postflight: sampleClip.postflight,
     ...simulatedTrip(reply, transcript, leaks),
     latencies_ms: { llm, tts, asr, total: llm + tts + asr },
   }
 }
 
-function probe(
-  category: string,
-  language: string,
-  script: string,
-  note: string,
-  transcript?: string,
-  leaks?: string[],
-): ProbeCase {
-  const id = 'demo-' + category.toLowerCase().replaceAll(' ', '-') + '-' + language
-  return {
-    id,
-    category,
-    language,
-    script,
-    note,
-    request_id: id,
-    clip_url: script === example ? sampleClip.src : undefined,
-    ...simulatedTrip(script, transcript, leaks),
-  }
-}
-
-function suite(
-  id: string,
-  title: string,
-  summary: string,
-  avg_tts_ms: number,
-  cases: ProbeCase[],
-): ProbeSuite {
-  return {
-    id,
-    title,
-    summary,
-    cases,
-    metrics: {
-      avg_tts_ms,
-      avg_wer: cases.reduce((sum, c) => sum + c.wer, 0) / cases.length,
-      leak_count: cases.reduce((sum, c) => sum + c.tag_leaks.length, 0),
-    },
-  }
-}
-
-export const demoSuites = [
-  suite('tags', 'Tag Stacking', 'Do adjacent cues change the voice or get spoken aloud?', 1380, [
-    probe(
-      'Stacked cues',
-      'en-IN',
-      '<happy> [LAUGH] <whisper> Keep this a secret.',
-      'The sound cue appears in the transcript.',
-      'Laugh keep this a secret.',
-      ['[LAUGH]'],
-    ),
-    probe('Spaced cues', 'en-IN', example, 'Compare the laugh with the whispered ending.'),
-  ]),
-  suite('mix', 'Code-Switching', 'Watch for English words written in a local script.', 1240, [
-    probe(
-      'Hinglish',
-      'hi-IN',
-      'यार, road trip कल है।',
-      'The loanword changes script.',
-      'यार, रोड ट्रिप कल है।',
-    ),
-    probe(
-      'Tanglish',
-      'ta-IN',
-      'நாளைக்கு meeting எத்தனை மணிக்கு?',
-      'The English word stays in Latin script.',
-    ),
-    probe(
-      'Benglish',
-      'bn-IN',
-      'আজ office থেকে তাড়াতাড়ি ফিরব।',
-      'A spelling change can raise WER.',
-      'আজ অফিস থেকে তাড়াতাড়ি ফিরব।',
-    ),
-  ]),
-  suite('numbers', 'Numbers & ₹ Currency', 'Check units, decimal places and leading zeros.', 990, [
-    probe(
-      'Rupees',
-      'en-IN',
-      'The bill comes to ₹850.50 today.',
-      'The paise amount is missing.',
-      'The bill comes to 850 rupees today.',
-    ),
-    probe(
-      'Order code',
-      'hi-IN',
-      'आपका कोड है 0042।',
-      'Both leading zeros disappeared.',
-      'आपका कोड है 42।',
-    ),
-  ]),
-  suite(
-    'baseline',
-    '11-Language Baseline',
-    'The same surprise announcement in each language.',
-    1580,
-    Object.entries(translated).map(([language, script], i) =>
-      probe(
-        'Announcement',
-        language,
-        script,
-        i % 3 === 1 ? 'Check the opening word.' : 'All words match.',
-        i % 3 === 1 ? spokenText(script).split(' ').slice(1).join(' ') : undefined,
-      ),
-    ),
-  ),
-]

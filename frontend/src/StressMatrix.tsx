@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, Grid2X2, Volume2 } from 'lucide-react'
-import { probeSuites, languageName, type ProbeCase, type ProbeSuite } from './data'
-import { demoSuites } from './demo'
+import { verdict, probeSuites, languageName, type ProbeCase, type ProbeSuite } from './data'
 import { Evidence, percent, Score } from './RoundTrip'
 
 const filters = {
   'All cases': () => true,
+  'Faults': (c: ProbeCase) => verdict(c) === 'fail',
+  'Warnings': (c: ProbeCase) => verdict(c) === 'warn',
   'Word errors': (c: ProbeCase) => c.wer > 0,
   'Tag leaks': (c: ProbeCase) => c.tag_leaks.length > 0,
   'With audio': (c: ProbeCase) => !!c.clip_url,
@@ -33,10 +34,10 @@ export function StressMatrix() {
     let active = true
     probeSuites()
       .then((suites) => {
-        if (active) setSuites(suites?.length ? suites : demoSuites)
+        if (active) setSuites(suites)
       })
       .catch(() => {
-        if (active) setSuites(demoSuites)
+        if (active) setSuites([])
       })
     return () => {
       active = false
@@ -49,7 +50,7 @@ export function StressMatrix() {
         Loading stress probes…
       </p>
     )
-  const demo = suites === demoSuites
+  if (!suites.length) return <p>Probe archive unavailable.</p>
   const suite = suites[index]
   const rows = suite.cases.filter(filters[filter])
   const maxLatency = Math.max(1, ...suites.map((s) => s.metrics.avg_tts_ms))
@@ -60,9 +61,7 @@ export function StressMatrix() {
         <h2>
           <Grid2X2 /> Stress Probe Matrix
         </h2>
-        <span className={demo ? 'badge review' : 'badge'}>
-          {demo ? 'Demo · Simulated results' : 'Saved results'}
-        </span>
+        <span className="badge neutral">Saved results</span>
       </div>
       <div className="suite-grid">
         {suites.map(({ id, title, cases, metrics: m }, i) => (
@@ -80,9 +79,13 @@ export function StressMatrix() {
               <span>
                 {cases.length} {cases.length === 1 ? 'case' : 'cases'}
               </span>
-              <span className={m.leak_count ? 'amber' : 'mint'}>
-                {m.leak_count} {m.leak_count === 1 ? 'tag flagged' : 'tags flagged'}
-              </span>
+              <span className="muted">{m.leak_count} tag leaks</span>
+            </span>
+            <span className="suite-status">
+              {(['fail','warn','pass','unknown'] as const).map(status => {
+                const count = cases.filter(c => verdict(c) === status).length
+                return count > 0 && <span key={status} className={'badge ' + ({fail: 'fail', warn: 'review', pass: '', unknown: 'neutral'})[status]}>{count} {status}</span>
+              })}
             </span>
             <Meter label="Avg WER" value={percent(m.avg_wer)} fraction={m.avg_wer / maxWer} />
             <Meter
@@ -140,7 +143,7 @@ export function StressMatrix() {
             <summary>
               <span className="flex gap-2 items-center flex-wrap">
                 {c.category} <span className="muted">{languageName(c.language)}</span>
-                {c.clip_url && <Volume2 aria-label="Recording available" className="mint" />}
+                {c.clip_url && <Volume2 aria-label="Recording available" className="muted" />}
               </span>
               <Score result={c} />
               <ChevronDown />
@@ -151,7 +154,7 @@ export function StressMatrix() {
               language={c.language}
               clip={c.clip_url}
               request={c.request_id}
-              demo={demo}
+              demo={false}
               title={'Bulbul · ' + suite.title + ' · ' + c.category}
               context={[
                 'Case: ' + c.id,
