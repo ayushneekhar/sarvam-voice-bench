@@ -6,11 +6,11 @@ Test nine Sarvam products live across 11 Indian languages, and stress a voice ag
 
 ## Top Beta Tester Findings
 
-1. **Unsupported tags leaked with zero API warnings.** In a probe with `<calm>`, `<surprised>`, `[GASP]` and `[CHUCKLE]`, Saaras transcribed “less than calm, greater than”. The detector flagged both angle-bracket cues. Word error rate (WER) reached **87.5%**.
+1. **Unsupported tags leaked with zero API warnings.** In a probe with `<calm>`, `<surprised>`, `[GASP]` and `[CHUCKLE]`, Saaras heard “less than calm, greater than” and “H S P”. All 4 tags were spoken, and word error rate (WER) reached **87.5%**.
 2. **Six languages scored 0% WER.** The 11-language baseline averaged **3.3% WER** with no detected tag leaks. Each language had one short script.
-3. **Closing sound tags leak too (Day 2).** `[/LAUGH]` was spoken as “By LA” in 3 of 3 clips with no API warning, while `</whisper>` stayed silent. Sarvam's own dialogue model writes closing tags unprompted, so an agent can run into this.
-4. **A perfect payment receipt scored 96% WER (Day 2).** All 14 amounts, dates and abbreviations were spoken correctly in English and Hindi. Saaras wrote the English ones as words.
-5. **Hinglish can sound right and score poorly.** A word written in Latin script and transcribed in Devanagari counts as a substitution. Check the audio and compare Saaras with Dictate, which edits speech into finished text.
+3. **Closing sound tags leak too (Day 2).** `[/LAUGH]` was spoken as “By LA” in 2 of 2 clips and `[/SIGH]` as “By”, with no API warning, while `</whisper>` stayed silent. `sarvam-105b-conversations` wrote closing tags twice (`[/happy]`, `</excited>`), once although its prompt forbids them, so a voice agent can run into this.
+4. **A perfect payment receipt scored 96% WER (Day 2).** All 14 amounts, dates and abbreviations were spoken correctly in English and Hindi. Saaras wrote the English ones as words, so WER measured spelling, not speech.
+5. **Code-switching works in mixed script (Day 2).** Hinglish, Tanglish and Benglish scored 0% adjusted WER. Romanized Hinglish scores poorly instead, because Saaras writes the Hindi words in Devanagari. Check the audio and compare Saaras with Dictate, which edits speech into finished text.
 
 [Read the detailed findings](FINDINGS.md)
 
@@ -29,7 +29,7 @@ Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in 
 | 5 | **Dictate** | Turns a voice recording into clean, punctuated script text. The bench can compare it with Saaras on the same clip | Studio → *Voice Dictate*, or open a run → *Compare with Dictate* | `POST /api/dictate` | `dictate()` |
 | 6 | **Document AI** | Reads the text of a PDF or image into the editor, split into parts that fit | Studio → *Import PDF / Image* | `POST /api/extract-document` | `extract_document()` |
 | 7 | **Sarvam Prism** (Decisions API, `sarvam-prism`) | *Quality Gate* gives the probability that a script sounds natural, that its tags fit, and that each emotion tag suits its words, in one forward pass. It also judges whether a translation or a transcript kept the meaning | Studio → *Quality Gate*, or open a run → *Check meaning* | `POST /api/prism/evaluate` | `decide()`, questions in `quality.py` |
-| 8 | **Token Factory** (`/v2/embeddings` and `/v2/chat/completions`) | *Embeddings* (`embeddinggemma-2`): semantic similarity of script and transcript, or of source and translation, shown beside WER. *Second opinion*: an open-weight model (`gemma4`, `qwen38-27b` or `deepseekv4.1-flash-1214`) and Sarvam 105B judge the same run separately | Open a run → *Check meaning*, or *Quality Gate* after a translation | `POST /api/semantic-similarity`, `POST /api/token-factory/compare` | `embed()`, `token_factory_judge()` |
+| 8 | **Token Factory** (`/v2/embeddings` and `/v2/chat/completions`) | *Embeddings* (`embeddinggemma-2`): semantic similarity of script and transcript, or of source and translation, shown beside WER. *Second opinion*: an open-weight model (`gemma4`, `qwen38-27b` or `deepseekv4.1-flash-1214`) and Sarvam 105B judge the same run separately | Open a run → *Check meaning*, or *Quality Gate* after a translation. *Second opinion* is API only | `POST /api/semantic-similarity`, `POST /api/token-factory/compare` | `embed()`, `token_factory_judge()` |
 | 9 | **Content Studio** (Dubbing API) | Dubs a Studio clip or an uploaded audio or video clip into another language in the same voice, shows live progress, and plays both side by side | Studio → *Dub clip* | `POST /api/dub`, `GET /api/dub/{id}` | `start_dub()`, `dub_progress()`, jobs in `dubbing.py` |
 | 10 | **Voice Agents** (Samvaad) | *Expressive Voice Agent Stress Tester*: a persona answers in tagged speech, and every line is transcribed again and checked for WER, tag leaks and latency. See [how it works](#voice-agents) for what is live and what needs a key | API | `GET /api/voice-agent/personas`, `POST /api/voice-agent/turn` | `agent_reply()`, `hosted_agent_reply()`, personas in `voice_agent.py` |
 
@@ -73,7 +73,7 @@ The answer has `reply_script`, `audio_url`, `transcript`, `wer`, `adjusted_wer`,
 
 ### Token Factory second opinion
 
-`POST /api/token-factory/compare` takes `{"run_id", "model"}`. Both judges get the same evidence and the same JSON schema through `/v2/chat/completions`, and neither sees the other's answer. `agree` says whether they name the same category. In our three live checks they agreed once. Sarvam 105B, which skips its reasoning when given a schema, called a number format a tag leak. Treat a disagreement as a reason to listen to the clip.
+This check is API only for now; the UI shows the embedding similarity. `POST /api/token-factory/compare` takes `{"run_id", "model"}`. Both judges get the same evidence and the same JSON schema through `/v2/chat/completions`, and neither sees the other's answer. `agree` says whether they name the same category. In our three live checks they agreed once. Sarvam 105B, which skips its reasoning when given a schema, called a number format a tag leak. Treat a disagreement as a reason to listen to the clip.
 
 ### Reading the meaning checks
 
