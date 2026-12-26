@@ -104,6 +104,37 @@ export interface Similarity {
   model: string
   similarity: number
 }
+export const judgeModels = ['gemma4', 'qwen38-27b', 'deepseekv4.1-flash-1214'] as const
+export type JudgeModel = (typeof judgeModels)[number]
+export interface Verdict {
+  model: string
+  category: string
+  severity: 'none' | 'low' | 'medium' | 'high'
+  reason: string
+  latency_ms: number
+}
+export interface Comparison {
+  agree: boolean
+  primary: Verdict
+  second_opinion: Verdict
+}
+export interface Audit {
+  generated_at: string
+  evidence_date: string
+  verdict: 'healthy' | 'attention'
+  headline: string
+  baseline: { languages: number; avg_wer: number; runs_with_leaks: number }
+  tag_leaks: { runs_checked: number; runs_with_leaks: number; tags_leaked: number }
+  recent: { hours: number; runs: number; runs_with_leaks: number }
+  open_high_severity_bugs: {
+    number: number
+    product: string
+    title: string
+    workaround: string
+    request_ids: string[]
+  }[]
+  recommended_checks: { probe_id: string; bug_number: number; clip_url: string | null }[]
+}
 export interface Dub {
   id: string
   status: 'running' | 'completed' | 'failed'

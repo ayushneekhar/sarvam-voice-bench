@@ -2,11 +2,13 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
   ChartNoAxesColumn,
+  ChevronDown,
   ChevronRight,
   CircleCheck,
   History,
   LoaderCircle,
   Mic,
+  Scale,
   ShieldCheck,
   Stethoscope,
   TriangleAlert,
@@ -15,6 +17,7 @@ import {
 import {
   api,
   clipFor,
+  judgeModels,
   languageName,
   reason,
   summarize,
@@ -22,13 +25,15 @@ import {
   type Analysis,
   type BenchmarkRun,
   type Benchmarks,
+  type Comparison,
   type Dictation,
   type Evaluation,
+  type JudgeModel,
 } from './data'
-import { demoAnalysis, demoMeaning, simulate } from './demo'
+import { demoAnalysis, demoComparison, demoMeaning, simulate } from './demo'
 import { compare, words } from './diff'
 import { CopyButton, Player } from './Player'
-import { compareMeaning, QualityPills, type Meaning } from './Quality'
+import { compareMeaning, QualityPills, SecondOpinion, type Meaning } from './Quality'
 import { Highlight } from './Studio'
 
 const pct = (value: number) => (value * 100).toFixed(1) + '%'
@@ -146,6 +151,8 @@ export function RunDetail({
   const [analysis, setAnalysis] = useState<Analysis>()
   const [meaning, setMeaning] = useState<Meaning>()
   const [dictation, setDictation] = useState<Dictation>()
+  const [judge, setJudge] = useState<JudgeModel>(judgeModels[0])
+  const [comparison, setComparison] = useState<Comparison>()
   async function ask(name: string, action: () => Promise<void>) {
     setBusy(name)
     setError('')
@@ -160,6 +167,14 @@ export function RunDetail({
   const diagnose = () =>
     ask('diagnose', async () =>
       setAnalysis(demo ? demoAnalysis(run) : await api<Analysis>('analyze-run/' + run.id, {})),
+    )
+  const secondOpinion = () =>
+    ask('opinion', async () =>
+      setComparison(
+        demo
+          ? demoComparison(run, judge)
+          : await api<Comparison>('token-factory/compare', { run_id: run.id, model: judge }),
+      ),
     )
   const checkMeaning = () =>
     ask('meaning', async () => {
@@ -258,6 +273,32 @@ export function RunDetail({
           {busy === 'diagnose' ? <LoaderCircle className="animate-spin" /> : <Stethoscope />}
           {busy === 'diagnose' ? 'Sarvam 105B is thinking…' : 'Diagnose with Sarvam 105B'}
         </button>
+        <div className="split judge">
+          <button
+            className="secondary compact"
+            disabled={!!busy}
+            id="opinion"
+            title="Sarvam 105B and an open-weight model judge this run separately"
+            onClick={secondOpinion}
+          >
+            {busy === 'opinion' ? <LoaderCircle className="animate-spin" /> : <Scale />}
+            {busy === 'opinion' ? 'Asking both models…' : 'Second opinion (Token Factory)'}
+          </button>
+          <label className="secondary compact">
+            <span>{judge}</span>
+            <ChevronDown />
+            <select
+              aria-label="Model for the second opinion"
+              value={judge}
+              disabled={!!busy}
+              onChange={(e) => setJudge(e.target.value as JudgeModel)}
+            >
+              {judgeModels.map((model) => (
+                <option key={model}>{model}</option>
+              ))}
+            </select>
+          </label>
+        </div>
         <button className="secondary compact" disabled={!!busy} onClick={compareDictate}>
           {busy === 'dictate' ? <LoaderCircle className="animate-spin" /> : <Mic />}
           Compare with Dictate
@@ -272,6 +313,7 @@ export function RunDetail({
           {error}
         </p>
       )}
+      {comparison && <SecondOpinion result={comparison} demo={demo} />}
       {meaning && (
         <div className="diagnosis" role="status">
           <h3>Meaning, by Sarvam Prism and Token Factory{demo && ' (simulated)'}</h3>

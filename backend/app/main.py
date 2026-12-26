@@ -8,11 +8,12 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from . import (
-    config, director, dubbing, findings, metrics, quality, sarvam, store, uploads, voice_agent,
+    config, cowork, director, dubbing, findings, limits, metrics, quality, sarvam, store, uploads,
+    voice_agent,
 )  # fmt: skip
 from .catalog import CATALOG, LANGUAGE_CODES, LANGUAGES, PRESET_IDS
 from .config import MAX_TEXT_CHARS, get_settings
@@ -516,6 +517,75 @@ async def token_factory_compare(body: CompareRequest) -> Comparison:
 @app.get("/api/findings/matrix")
 def findings_matrix() -> dict:
     return findings.matrix()
+
+
+class Markdown(Response):
+    media_type = "text/markdown"
+
+
+@app.get("/api/cowork/manifest", operation_id="get_manifest")
+def cowork_manifest() -> dict:
+    """The connector URL, skill, knowledge base and schedule for a Cowork agent."""
+    return cowork.manifest()
+
+
+@app.get("/api/cowork/skill", operation_id="get_skill", response_class=Markdown)
+def cowork_skill() -> Markdown:
+    """The SKILL.md file to upload to Cowork."""
+    return Markdown(cowork.skill())
+
+
+@app.get("/api/cowork/openapi.json", include_in_schema=False)
+def cowork_openapi() -> FileResponse:
+    return FileResponse(config.COWORK_DIR / "openapi.json", media_type="application/json")
+
+
+@app.get("/api/cowork/knowledge", operation_id="get_findings", response_class=Markdown)
+def cowork_knowledge() -> Markdown:
+    """The full findings report, for a knowledge base."""
+    return Markdown(cowork.knowledge())
+
+
+@app.post("/api/cowork/audit", operation_id="run_voice_qa_audit")
+async def cowork_audit(request: Request, body: cowork.AuditRequest | None = None) -> cowork.Audit:
+    """Benchmark health, open bugs, tag-leak counts and recommended checks.
+
+    Free by default, because it reads saved evidence. With `live`, it also runs one regression
+    probe against the live voice, which uses paid credits.
+    """
+    body = body or cowork.AuditRequest()
+    result = cowork.audit()
+    if body.live:
+        limits.charge(request.scope)
+        probe = next(c for c in result.recommended_checks if c.probe_id == body.probe_id)
+        run, _ = await round_trip(
+            StressTestRequest(
+                text=probe.script,
+                language_code=probe.language_code,
+                speaker=probe.speaker,
+                preset_id=probe.probe_id,
+            )
+        )
+        result.live_check = cowork.live_check(probe.probe_id, run.model_dump())
+    return result
+
+
+@app.post("/api/cowork/mcp", include_in_schema=False)
+async def cowork_mcp(request: Request) -> Response:
+    """The MCP server behind the Cowork connector."""
+    try:
+        message = await request.json()
+    except ValueError:
+        error = {"code": -32700, "message": "The body is not JSON."}
+        return JSONResponse({"jsonrpc": "2.0", "id": None, "error": error}, status_code=400)
+    answer = cowork.mcp(message)
+    return Response(status_code=202) if answer is None else JSONResponse(answer)
+
+
+@app.get("/api/cowork/mcp", include_in_schema=False)
+def cowork_mcp_stream() -> None:
+    """MCP clients ask for a stream here. 405 tells them that there is none."""
+    raise HTTPException(405, "Send MCP messages with POST.", headers={"Allow": "POST"})
 
 
 @app.post("/api/dub")

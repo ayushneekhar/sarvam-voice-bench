@@ -12,6 +12,9 @@ ENV_FILE = BACKEND_DIR.parent / ".env.local"
 DATA_DIR = BACKEND_DIR / "data"
 STATIC_DIR = BACKEND_DIR / "static"
 FRONTEND_DIST = BACKEND_DIR.parent / "frontend" / "dist"
+COWORK_DIR = BACKEND_DIR.parent / "cowork"
+FINDINGS_FILE = BACKEND_DIR.parent / "FINDINGS.md"
+PUBLIC_URL = "https://bulbul.neekhar.dev"
 
 PUBLIC_MODEL_NAME = "Sarvam's latest TTS model"
 ASR_MODEL = "saaras:v4"
@@ -51,6 +54,10 @@ class Settings:
     agent_org: str = field(default="", repr=False)
     agent_workspace: str = field(default="", repr=False)
     agent_app: str = field(default="", repr=False)
+
+    @property
+    def live_configured(self) -> bool:
+        return bool(self.api_key and self.tts_model)
 
     @property
     def hosted_agent_configured(self) -> bool:

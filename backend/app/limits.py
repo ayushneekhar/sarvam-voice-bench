@@ -22,6 +22,8 @@ PAID_PATHS = {
     "/api/dub", "/api/voice-agent/turn", "/api/token-factory/compare",
 }  # fmt: skip
 PAID_PREFIX = "/api/analyze-run/"
+# These answer from saved data. The audit calls charge() itself when a live check is asked for.
+FREE_POST_PATHS = {"/api/cowork/audit", "/api/cowork/mcp"}
 UPLOAD_PATHS = {"/api/dictate", "/api/extract-document", "/api/dub"}
 MAX_JSON_BYTES = 64 * 1024
 
@@ -81,6 +83,13 @@ def refusal(ip: str) -> tuple[str, int] | None:
             86400 - seconds_today,
         )
     return None
+
+
+def charge(scope) -> None:
+    """Count a paid call from an endpoint that is otherwise free."""
+    if refused := refusal(client_ip(scope)):
+        detail, wait = refused
+        raise HTTPException(429, detail, headers={"Retry-After": str(wait)})
 
 
 def count_dub() -> None:

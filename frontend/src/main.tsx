@@ -31,6 +31,7 @@ import { Studio, type Action, type Execute } from './Studio'
 import { Bench, Dialog, RunDetail } from './Bench'
 import { VoiceAgent } from './VoiceAgent'
 import { StressMatrix } from './StressMatrix'
+import { Cowork } from './Cowork'
 import { Showcase } from './Showcase'
 import type { DubJob } from './Dub'
 import '@fontsource-variable/geist'
@@ -52,9 +53,10 @@ const products = [
   ['Dictate', 'dictate', 'Voice Dictate'],
   ['Document AI', 'import', 'Import PDF or image'],
   ['Prism', 'quality', 'Quality Gate'],
-  ['Token Factory', 'meaning', 'Check meaning on a saved run'],
+  ['Token Factory', 'opinion', 'Get a second opinion on a saved run'],
   ['Content Studio', 'dub', 'Dub a clip'],
   ['Voice Agents', 'agent', 'Open Voice Agent Lab'],
+  ['Cowork', 'cowork', 'Connect a Cowork agent'],
 ]
 const initial: Script = {
   text: example,
@@ -160,12 +162,14 @@ function App() {
   }
   function openProduct(target: string) {
     if (target === 'agent') return navigate(4)
-    if (target === 'meaning') {
+    if (target === 'cowork') {
+      navigate(3)
+    } else if (target === 'opinion') {
       const saved = history.runs[0] ?? leak
       if (!saved) {
         navigate(0)
         notify(
-          'Run a WER stress test first, then choose Check meaning to compare Token Factory embeddings.',
+          'Run a WER stress test first, then choose Second opinion to compare Sarvam 105B with a Token Factory model.',
         )
         target = 'stress'
       } else {
@@ -282,7 +286,7 @@ function App() {
             <h1>{tabs[page].title}</h1>
             {page === 0 && (
               <p className="muted mt-2">
-                Test speech across 11 Indian languages with 10 Sarvam products.
+                Test speech across 11 Indian languages with {products.length} Sarvam products.
               </p>
             )}
           </div>
@@ -345,6 +349,7 @@ function App() {
         {page === 3 && (
           <>
             <StressMatrix />
+            <Cowork />
             <section className="panel findings">
               <h2>Unsupported tags can become speech</h2>
               <p>
@@ -482,7 +487,14 @@ function App() {
               see <span className="removed">missing words</span> and{' '}
               <span className="added">added words</span>. Highlighting ignores case and punctuation.
               Check meaning asks Sarvam Prism whether the message survived, and compares both texts
-              with Token Factory embeddings.
+              with Token Factory embeddings. Second opinion asks Sarvam 105B and an open-weight
+              model on Token Factory for the main cause, and shows whether they agree.
+            </p>
+            <h3>Cowork Connector</h3>
+            <p>
+              The connector on the Findings page lets a Sarvam Cowork agent read the audit and the
+              findings report. The agent can run it every day. It uses saved evidence and no
+              credits.
             </p>
           </div>
         </Dialog>

@@ -1721,3 +1721,75 @@ footer button:hover {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Second opinion */
+.judge {
+  max-width: 100%;
+}
+.judge > * {
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .judge {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .judge > :first-child,
+  .judge > :last-child {
+    border-radius: 9px;
+    border-left: 1px solid #38393e;
+  }
+}
+.verdicts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin: 10px 0;
+}
+.verdicts > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.verdicts p {
+  margin: 0;
+}
+
+/* Cowork */
+.cowork {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  margin-bottom: 22px;
+}
+.cowork ol {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  list-style: decimal;
+  color: #c1c1c8;
+}
+.cowork .connector {
+  display: block;
+  margin-top: 4px;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.cowork a.secondary {
+  display: inline-flex;
+  align-items: center;
+}
+.audit {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.audit .badge {
+  white-space: normal;
+}

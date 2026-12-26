@@ -31,7 +31,7 @@ export function CopyButton({
       setState('Copied')
     } catch {
       setState('Copy failed')
-      if (visible) window.prompt('Copy bug report', value)
+      if (visible) window.prompt(label, value)
     }
     setTimeout(() => setState(''), 2000)
   }

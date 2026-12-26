@@ -1,8 +1,8 @@
 # Catch what your voice model says by mistake.
 
-[Open Sarvam Voice Lab](https://bulbul.neekhar.dev) · [Watch the demo](https://bulbul.neekhar.dev/demo-v2.mp4)
+**[Open the live demo](https://bulbul.neekhar.dev)** · [Watch the video](https://bulbul.neekhar.dev/demo-v2.mp4) · [Read the findings](FINDINGS.md) · [Get the Cowork skill](cowork/SKILL.md)
 
-Test nine Sarvam products live across 11 Indian languages, and stress a voice agent turn by turn. A tenth product, the hosted Voice Agents platform, can be connected with its own key. Choose **Hear a real tag leak** in Studio to replay the saved Bulbul clip and inspect its Saaras transcript for free.
+Sarvam Voice Lab uses 11 Sarvam products to test speech in 11 Indian languages. It speaks a tagged script, transcribes the clip, and shows every word and tag that went wrong. Choose **Hear a real tag leak** in Studio to replay the saved Bulbul clip and inspect its Saaras transcript for free.
 
 ## Top Beta Tester Findings
 
@@ -12,13 +12,43 @@ Test nine Sarvam products live across 11 Indian languages, and stress a voice ag
 4. **A perfect payment receipt scored 96% WER (Day 2).** All 14 amounts, dates and abbreviations were spoken correctly in English and Hindi. Saaras wrote the English ones as words, so WER measured spelling, not speech.
 5. **Code-switching works in mixed script (Day 2).** Hinglish, Tanglish and Benglish scored 0% adjusted WER. Romanized Hinglish scores poorly instead, because Saaras writes the Hindi words in Devanagari. Check the audio and compare Saaras with Dictate, which edits speech into finished text.
 
-[Read the detailed findings](FINDINGS.md)
+Open a run and choose **Copy bug report** for a Markdown report with the clip, request ID, transcript and metrics. **Diagnose with Sarvam 105B** suggests a rewrite. **Apply fix & retest** runs it in the same voice and compares WER and leak counts. **Second opinion (Token Factory)** asks an open-weight model to judge the same run and shows whether it agrees with Sarvam 105B. Live tests and retests use credits and save scripts, transcripts and audio to public history. Keep sensitive text out of tests.
 
-Open a run and choose **Copy bug report** for a Markdown report with the clip, request ID, transcript and metrics. **Diagnose with Sarvam 105B** suggests a rewrite. **Apply fix & retest** runs it in the same voice and compares WER and leak counts. Live tests and retests use credits and save scripts, transcripts and audio to public history. Keep sensitive text out of tests.
+## Set it up in a minute
 
-## Sarvam products
+You need Python 3.12+ and Node 20.19+. Dubbing also needs `ffmpeg` on the server.
 
-Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in the function named here. Products 1 to 9 use one `SARVAM_API_KEY`. The hosted part of Voice Agents needs a key of its own.
+**1. Get the code and add your key.** Set `SARVAM_API_KEY` and `SARVAM_TTS_MODEL` in `.env.local`. Git ignores that file.
+
+```bash
+git clone https://github.com/ayushneekhar/sarvam-voice-bench.git
+cd sarvam-voice-bench
+cp .env.example .env.local
+```
+
+**2. Build the page and start the server.**
+
+```bash
+(cd frontend && npm ci && npm run build)
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8787
+```
+
+**3. Open http://localhost:8787** and choose **Synthesize**.
+
+**No key?** Run only `cd frontend && npm ci && npm run dev` and open http://localhost:5173 for a simulated demo. The same command is the development server: it sends `/api` to the backend on port 8787.
+
+Run the tests, which never call Sarvam:
+
+```bash
+cd backend && .venv/bin/pytest
+cd ../frontend && npm run typecheck && npm run build
+```
+
+## All 11 Sarvam products
+
+Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in the function named here. One `SARVAM_API_KEY` covers products 1 to 9 and the default voice agent. The hosted Voice Agents platform needs a key of its own. Cowork works the other way round: its agents call this app. Two parts are built but not yet proven on a live Sarvam account: the hosted engine of [Voice Agents](#voice-agents), and the connector inside a [Cowork](#cowork) workspace.
 
 | # | Product | What it does here | Try it | Endpoint | Code |
 | --- | --- | --- | --- | --- | --- |
@@ -29,9 +59,10 @@ Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in 
 | 5 | **Dictate** | Turns a voice recording into clean, punctuated script text. The bench can compare it with Saaras on the same clip | Studio → *Voice Dictate*, or open a run → *Compare with Dictate* | `POST /api/dictate` | `dictate()` |
 | 6 | **Document AI** | Reads the text of a PDF or image into the editor, split into parts that fit | Studio → *Import PDF / Image* | `POST /api/extract-document` | `extract_document()` |
 | 7 | **Sarvam Prism** (Decisions API, `sarvam-prism`) | *Quality Gate* gives the probability that a script sounds natural, that its tags fit, and that each emotion tag suits its words, in one forward pass. It also judges whether a translation or a transcript kept the meaning | Studio → *Quality Gate*, or open a run → *Check meaning* | `POST /api/prism/evaluate` | `decide()`, questions in `quality.py` |
-| 8 | **Token Factory** (`/v2/embeddings` and `/v2/chat/completions`) | *Embeddings* (`embeddinggemma-2`): semantic similarity of script and transcript, or of source and translation, shown beside WER. *Second opinion*: an open-weight model (`gemma4`, `qwen38-27b` or `deepseekv4.1-flash-1214`) and Sarvam 105B judge the same run separately | Open a run → *Check meaning*, or *Quality Gate* after a translation. *Second opinion* is API only | `POST /api/semantic-similarity`, `POST /api/token-factory/compare` | `embed()`, `token_factory_judge()` |
+| 8 | **Token Factory** (`/v2/embeddings` and `/v2/chat/completions`) | *Embeddings* (`embeddinggemma-2`): semantic similarity of script and transcript, or of source and translation, shown beside WER. *Second opinion*: an open-weight model (`gemma4`, `qwen38-27b` or `deepseekv4.1-flash-1214`) and Sarvam 105B judge the same run separately | Open a run → *Second opinion (Token Factory)* or *Check meaning*, or *Quality Gate* after a translation | `POST /api/semantic-similarity`, `POST /api/token-factory/compare` | `embed()`, `token_factory_judge()` |
 | 9 | **Content Studio** (Dubbing API) | Dubs a Studio clip or an uploaded audio or video clip into another language in the same voice, shows live progress, and plays both side by side | Studio → *Dub clip* | `POST /api/dub`, `GET /api/dub/{id}` | `start_dub()`, `dub_progress()`, jobs in `dubbing.py` |
-| 10 | **Voice Agents** (Samvaad) | *Expressive Voice Agent Stress Tester*: a persona answers in tagged speech, and every line is transcribed again and checked for WER, tag leaks and latency. See [how it works](#voice-agents) for what is live and what needs a key | API | `GET /api/voice-agent/personas`, `POST /api/voice-agent/turn` | `agent_reply()`, `hosted_agent_reply()`, personas in `voice_agent.py` |
+| 10 | **Voice Agents** (Samvaad) | *Expressive Voice Agent Stress Tester*: a persona answers in tagged speech, and every line is transcribed again and checked for WER, tag leaks and latency. See [how it works](#voice-agents) for what is live and what needs a key | *Voice Agent* tab | `GET /api/voice-agent/personas`, `POST /api/voice-agent/turn` | `agent_reply()`, `hosted_agent_reply()`, personas in `voice_agent.py` |
+| 11 | **Cowork** | *Cowork Connector*: a Cowork agent runs the voice QA audit every day, checks for tag leaks and drafts bug reports. See [how to connect it](#cowork) | Findings → *Cowork Connector* | `POST /api/cowork/mcp`, `POST /api/cowork/audit` | `cowork.py`, [`cowork/SKILL.md`](cowork/SKILL.md) |
 
 ### Voice Agents
 
@@ -71,9 +102,34 @@ curl -s localhost:8787/api/voice-agent/turn -H 'Content-Type: application/json' 
 
 The answer has `reply_script`, `audio_url`, `transcript`, `wer`, `adjusted_wer`, `cer`, `tag_leaks`, `dropped_tags`, `warnings`, `latencies_ms` (`llm`, `tts`, `asr`, `caller_wait`, `total`) and `request_ids` (`llm`, `tts`, `asr`). For the next turn, append `{"role": "user", "content": message}` and `{"role": "assistant", "content": reply_script}` to `history`. The server keeps no conversation, but each reply is saved as a public run under `run_id`, so it can be diagnosed like any other.
 
+### Cowork
+
+[Sarvam Cowork](https://indus.sarvam.ai/indus) agents work with connectors, skills, knowledge bases and scheduled tasks. This app supplies one of each:
+
+| In Cowork | Add this | What it gives the agent |
+| --- | --- | --- |
+| Connectors → custom connector, no sign-in | `https://bulbul.neekhar.dev/api/cowork/mcp` | Two free tools: `run_voice_qa_audit` and `read_findings` |
+| Skills → upload | [`cowork/SKILL.md`](cowork/SKILL.md) | How to read the audit, compare it with the last one and draft a bug report |
+| Knowledge Bases → upload | [`FINDINGS.md`](FINDINGS.md) | The evidence behind every bug |
+| Scheduled Tasks | `scheduled_audit` in [the manifest](https://bulbul.neekhar.dev/api/cowork/manifest) | A daily audit at 09:00 IST |
+
+The connector URL is a remote MCP server, because that is what [Sarvam's connectors](https://docs.sarvam.ai/managed-agents/features/mcp-connectors.md) accept. For an agent that calls HTTP APIs instead, [`cowork/openapi.json`](cowork/openapi.json) describes the same audit in OpenAPI 3.1.
+
+**Status:** the connector passes a full session with the official MCP Python client over the public URL. We have **not yet attached it inside a Cowork workspace**, and Sarvam's docs say that it reviews new MCP servers first.
+
+```bash
+curl -s -X POST https://bulbul.neekhar.dev/api/cowork/audit
+```
+
+The audit reads saved evidence and makes no paid call. `{"live": true, "probe_id": "closing-laugh-en"}` also speaks one regression probe again. That uses credits, counts towards the rate limits, and is not offered through the connector, so a scheduled agent that uses only the connector cannot spend anything. Visitors' scripts never appear in the audit, only counts and run IDs.
+
+After changing the Cowork endpoints, run `cd backend && .venv/bin/python scripts/export_openapi.py`. A test fails if the file is out of date.
+
 ### Token Factory second opinion
 
-This check is API only for now; the UI shows the embedding similarity. `POST /api/token-factory/compare` takes `{"run_id", "model"}`. Both judges get the same evidence and the same JSON schema through `/v2/chat/completions`, and neither sees the other's answer. `agree` says whether they name the same category. In our three live checks they agreed once. Sarvam 105B, which skips its reasoning when given a schema, called a number format a tag leak. Treat a disagreement as a reason to listen to the clip.
+Open a run, pick a model and choose **Second opinion (Token Factory)**. The result shows both verdicts with an *Agree* or *Disagree* pill. The API is `POST /api/token-factory/compare` with `{"run_id", "model"}`.
+
+Both judges get the same evidence and the same JSON schema through `/v2/chat/completions`, and neither sees the other's answer. They agree when they name the same category. In our four live checks they agreed once. Sarvam 105B, which skips its reasoning when given a schema, called a number format a tag leak, and found no problem in the clip with four spoken tags that `gemma4` judged correctly. Treat a disagreement as a reason to listen to the clip.
 
 ### Reading the meaning checks
 
@@ -124,40 +180,6 @@ These are single runs of short scripts (10 to 20 words), so one word moves WER b
 
 Repeat the sweep against a running backend with `cd backend && .venv/bin/python scripts/sweep.py`. It uses paid API credits.
 
-## Quick Start
-
-Use Node 20.19+ and Python 3.12+. Dubbing also needs `ffmpeg` on the server. For a simulated demo, skip the backend and run only the frontend. For live speech, configure your Sarvam credentials locally.
-
-```bash
-git clone https://github.com/ayushneekhar/sarvam-voice-bench.git
-cd sarvam-voice-bench
-cp .env.example .env.local   # fill in the server settings locally
-```
-
-Backend:
-
-```bash
-cd backend
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8787
-```
-
-Frontend, in a second terminal:
-
-```bash
-cd frontend
-npm ci
-npm run dev   # http://localhost:5173, proxies /api to the backend
-```
-
-Tests:
-
-```bash
-cd backend && .venv/bin/pytest
-cd ../frontend && npm run typecheck && npm run build
-```
-
 ## Architecture
 
 ```text
@@ -181,6 +203,7 @@ backend/   FastAPI on 127.0.0.1:8787, also serves frontend/dist when it is built
    ├─ app/director.py  Sarvam 105B prompts, and checks on its answers
    ├─ app/quality.py   Prism questions and verdicts, cosine similarity, second opinions
    ├─ app/voice_agent.py  personas and the reply step of a voice agent turn
+   ├─ app/cowork.py    the voice QA audit, and the MCP server behind the Cowork connector
    ├─ app/findings.py  the findings matrix, from the saved runs in evidence_day1.json and _day2.json
    ├─ app/dubbing.py   dubbing jobs: polling, saving and expiry
    ├─ app/script.py    tag protection for translation, cleaning and splitting of scripts
@@ -191,6 +214,7 @@ backend/   FastAPI on 127.0.0.1:8787, also serves frontend/dist when it is built
    ├─ app/store.py     SQLite run history + WAV clips in backend/data/ (gitignored)
    ├─ app/catalog.py   languages, voices, tags and preset scripts
    └─ app/config.py    settings from .env.local, scrubbing of upstream messages
+cowork/    SKILL.md and openapi.json for Sarvam Cowork
 ```
 
 Besides the endpoints above there are `GET /api/health`, `GET /api/catalog`, `GET /api/benchmarks` and `GET /api/clips/{id}.wav`.

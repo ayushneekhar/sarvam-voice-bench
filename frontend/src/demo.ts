@@ -3,6 +3,8 @@ import {
   fallback,
   sampleClip,
   type Analysis,
+  type Comparison,
+  type JudgeModel,
   type AgentReply,
   type Persona,
   type ProbeCase,
@@ -105,6 +107,30 @@ export const demoGate: Evaluation = {
 export const demoMeaning = {
   gate: { ...demoGate, checks: [passed('meaning', 'Meaning kept', 0.95)] },
   similarity: { model: 'embeddinggemma-2', similarity: 0.981 },
+}
+export function demoComparison(run: BenchmarkRun, model: JudgeModel): Comparison {
+  const verdict = (name: string, category: string, reason: string) => ({
+    model: name,
+    category,
+    severity: category === 'none' ? ('none' as const) : ('medium' as const),
+    reason,
+    latency_ms: 0,
+  })
+  const [first, second] = run.tag_leak_detected
+    ? [
+        verdict('sarvam-105b', 'tag_leak', 'The transcript starts with the name of a sound tag.'),
+        verdict(model, 'tag_leak', 'A tag was spoken instead of performed.'),
+      ]
+    : run.wer
+      ? [
+          verdict('sarvam-105b', 'wrong_words', 'The voice left out the first word.'),
+          verdict(model, 'asr_error', 'The first word was probably spoken but not recognised.'),
+        ]
+      : [
+          verdict('sarvam-105b', 'none', 'Every word matches.'),
+          verdict(model, 'none', 'The transcript matches the script.'),
+        ]
+  return { agree: first.category === second.category, primary: first, second_opinion: second }
 }
 export function demoAnalysis(run: BenchmarkRun): Analysis {
   return {

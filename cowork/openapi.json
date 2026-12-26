@@ -1,0 +1,559 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sarvam Voice Lab",
+    "description": "Voice QA audits for Sarvam's speech models. No sign-in is needed.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://bulbul.neekhar.dev"
+    }
+  ],
+  "paths": {
+    "/api/cowork/manifest": {
+      "get": {
+        "summary": "Cowork Manifest",
+        "description": "The connector URL, skill, knowledge base and schedule for a Cowork agent.",
+        "operationId": "get_manifest",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Manifest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cowork/skill": {
+      "get": {
+        "summary": "Cowork Skill",
+        "description": "The SKILL.md file to upload to Cowork.",
+        "operationId": "get_skill",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cowork/knowledge": {
+      "get": {
+        "summary": "Cowork Knowledge",
+        "description": "The full findings report, for a knowledge base.",
+        "operationId": "get_findings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cowork/audit": {
+      "post": {
+        "summary": "Cowork Audit",
+        "description": "Benchmark health, open bugs, tag-leak counts and recommended checks.\n\nFree by default, because it reads saved evidence. With `live`, it also runs one regression\nprobe against the live voice, which uses paid credits.",
+        "operationId": "run_voice_qa_audit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AuditRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Audit"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Audit": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "title": "Generated At"
+          },
+          "evidence_date": {
+            "type": "string",
+            "title": "Evidence Date",
+            "description": "When the newest saved probe was recorded."
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "attention"
+            ],
+            "title": "Verdict"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "live_calls_configured": {
+            "type": "boolean",
+            "title": "Live Calls Configured"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/Baseline"
+          },
+          "tag_leaks": {
+            "$ref": "#/components/schemas/TagLeaks",
+            "description": "Over the baseline and every stress probe."
+          },
+          "recent": {
+            "$ref": "#/components/schemas/RecentRuns",
+            "description": "Runs saved on the public bench, by anyone."
+          },
+          "open_high_severity_bugs": {
+            "items": {
+              "$ref": "#/components/schemas/Bug"
+            },
+            "type": "array",
+            "title": "Open High Severity Bugs"
+          },
+          "open_bugs_by_severity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Open Bugs By Severity"
+          },
+          "recommended_checks": {
+            "items": {
+              "$ref": "#/components/schemas/RegressionCheck"
+            },
+            "type": "array",
+            "title": "Recommended Checks"
+          },
+          "live_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "evidence_date",
+          "verdict",
+          "headline",
+          "live_calls_configured",
+          "baseline",
+          "tag_leaks",
+          "recent",
+          "open_high_severity_bugs",
+          "open_bugs_by_severity",
+          "recommended_checks"
+        ],
+        "title": "Audit"
+      },
+      "AuditRequest": {
+        "properties": {
+          "live": {
+            "type": "boolean",
+            "title": "Live",
+            "description": "Also run one regression probe against the live voice. This uses paid credits, counts towards the shared rate limits, and saves a public run.",
+            "default": false
+          },
+          "probe_id": {
+            "type": "string",
+            "enum": [
+              "en-leak-probe",
+              "closing-tags-en",
+              "closing-laugh-en",
+              "closing-sigh-en"
+            ],
+            "title": "Probe Id",
+            "description": "The probe to run when `live` is true.",
+            "default": "closing-laugh-en"
+          }
+        },
+        "type": "object",
+        "title": "AuditRequest"
+      },
+      "Baseline": {
+        "properties": {
+          "languages": {
+            "type": "integer",
+            "title": "Languages"
+          },
+          "avg_wer": {
+            "type": "number",
+            "title": "Avg Wer",
+            "description": "Word error rate as a fraction: 0.033 is 3.3%."
+          },
+          "runs_with_leaks": {
+            "type": "integer",
+            "title": "Runs With Leaks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "languages",
+          "avg_wer",
+          "runs_with_leaks"
+        ],
+        "title": "Baseline"
+      },
+      "Bug": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity"
+          },
+          "product": {
+            "type": "string",
+            "title": "Product"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "actual": {
+            "type": "string",
+            "title": "Actual"
+          },
+          "workaround": {
+            "type": "string",
+            "title": "Workaround"
+          },
+          "request_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Request Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "severity",
+          "product",
+          "title",
+          "expected",
+          "actual",
+          "workaround",
+          "request_ids"
+        ],
+        "title": "Bug"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LiveCheck": {
+        "properties": {
+          "probe_id": {
+            "type": "string",
+            "title": "Probe Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "transcript": {
+            "type": "string",
+            "title": "Transcript"
+          },
+          "wer": {
+            "type": "number",
+            "title": "Wer"
+          },
+          "tag_leaks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tag Leaks"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "clip_url": {
+            "type": "string",
+            "title": "Clip Url"
+          },
+          "bug_reproduced": {
+            "type": "boolean",
+            "title": "Bug Reproduced"
+          }
+        },
+        "type": "object",
+        "required": [
+          "probe_id",
+          "run_id",
+          "transcript",
+          "wer",
+          "tag_leaks",
+          "warnings",
+          "request_id",
+          "clip_url",
+          "bug_reproduced"
+        ],
+        "title": "LiveCheck"
+      },
+      "RecentRuns": {
+        "properties": {
+          "hours": {
+            "type": "integer",
+            "title": "Hours"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "runs_with_leaks": {
+            "type": "integer",
+            "title": "Runs With Leaks"
+          },
+          "leaking_run_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Leaking Run Ids",
+            "description": "The newest ones, five at most."
+          }
+        },
+        "type": "object",
+        "required": [
+          "hours",
+          "runs",
+          "runs_with_leaks",
+          "leaking_run_ids"
+        ],
+        "title": "RecentRuns"
+      },
+      "RegressionCheck": {
+        "properties": {
+          "probe_id": {
+            "type": "string",
+            "title": "Probe Id"
+          },
+          "bug_number": {
+            "type": "integer",
+            "title": "Bug Number"
+          },
+          "script": {
+            "type": "string",
+            "title": "Script"
+          },
+          "language_code": {
+            "type": "string",
+            "title": "Language Code"
+          },
+          "speaker": {
+            "type": "string",
+            "title": "Speaker"
+          },
+          "last_transcript": {
+            "type": "string",
+            "title": "Last Transcript"
+          },
+          "last_leaks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Last Leaks"
+          },
+          "clip_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clip Url"
+          },
+          "pass_when": {
+            "type": "string",
+            "title": "Pass When"
+          }
+        },
+        "type": "object",
+        "required": [
+          "probe_id",
+          "bug_number",
+          "script",
+          "language_code",
+          "speaker",
+          "last_transcript",
+          "last_leaks",
+          "clip_url",
+          "pass_when"
+        ],
+        "title": "RegressionCheck"
+      },
+      "TagLeaks": {
+        "properties": {
+          "runs_checked": {
+            "type": "integer",
+            "title": "Runs Checked"
+          },
+          "runs_with_leaks": {
+            "type": "integer",
+            "title": "Runs With Leaks"
+          },
+          "tags_leaked": {
+            "type": "integer",
+            "title": "Tags Leaked"
+          },
+          "by_tag": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Tag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs_checked",
+          "runs_with_leaks",
+          "tags_leaked",
+          "by_tag"
+        ],
+        "title": "TagLeaks"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
