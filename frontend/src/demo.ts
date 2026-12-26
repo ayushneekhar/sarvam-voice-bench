@@ -3,6 +3,11 @@ import {
   fallback,
   sampleClip,
   type Analysis,
+  type AgentReply,
+  type Persona,
+  type ProbeCase,
+  type ProbeSuite,
+  type TurnRequest,
   type BenchmarkRun,
   type Dictation,
   type Direction,
@@ -10,13 +15,10 @@ import {
   type ExtractedDocument,
   type Script,
 } from './data'
-import { compare, words } from './diff'
+import { compare, spokenText, words } from './diff'
 
 export function simulate(script: Script, index = -1): BenchmarkRun {
-  const expected = script.text
-    .replace(/<[^>]*>|\[[^\]]*\]/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ')
+  const expected = spokenText(script.text)
   const leaked = index === 3
   const transcript = leaked
     ? 'SIGH ' + expected
@@ -123,3 +125,185 @@ export function demoAnalysis(run: BenchmarkRun): Analysis {
       .trim(),
   }
 }
+
+export const demoPersonas: Persona[] = [
+  {
+    id: 'travel',
+    name: 'Mira',
+    role: 'Travel desk',
+    language: 'en-IN',
+    system_prompt_summary:
+      'Confirms bookings and reads out fares. Listen for changes in tone and numbers.',
+    sample_prompts: [
+      'Surprise me with the Mumbai tickets!',
+      'Read the fare of ₹1,250.50.',
+      'Repeat the last reply in a whisper.',
+    ],
+  },
+  {
+    id: 'delivery',
+    name: 'Arjun',
+    role: 'Delivery support',
+    language: 'hi-IN',
+    system_prompt_summary:
+      'Switches between Hindi and English to confirm delivery windows and order codes.',
+    sample_prompts: [
+      'मेरा order कब आएगा?',
+      'Confirm code 0042 in Hinglish.',
+      'Say sorry with a sigh.',
+    ],
+  },
+]
+
+function simulatedTrip(script: string, transcript = spokenText(script), tag_leaks: string[] = []) {
+  return { transcript, tag_leaks, wer: compare(words(spokenText(script)), words(transcript)).rate }
+}
+
+export function demoTurn({ persona_id, message, language, history }: TurnRequest): AgentReply {
+  const last = history.at(-1)?.text
+  const travel = persona_id === 'travel'
+  let reply = translated[language] ?? example
+  let transcript: string | undefined
+  const leaks: string[] = []
+  if (language === 'en-IN') {
+    if (/repeat|whisper/i.test(message)) {
+      reply = '<whisper> ' + spokenText(last ?? 'The tickets are confirmed.')
+      transcript = 'Whisper ' + spokenText(reply)
+      leaks.push('<whisper>')
+    } else if (/₹|fare/i.test(message)) {
+      reply = 'Your total fare is ₹1,250.50.'
+      transcript = 'Your total fare is twelve hundred fifty rupees and fifty paise.'
+    } else if (message !== demoPersonas[0].sample_prompts[0]) {
+      reply =
+        (travel ? '<happy> Travel desk' : 'Delivery support') + ' received your message. ' + message
+    }
+  } else if (language === 'hi-IN') {
+    if (/0042/.test(message)) {
+      reply = 'आपका delivery code है 0042.'
+      transcript = 'आपका डिलीवरी कोड है बयालीस।'
+    } else if (/sorry/i.test(message)) {
+      reply = '[SIGH] माफ़ कीजिए, आपका order लेट है।'
+      transcript = 'Sigh माफ़ कीजिए, आपका order लेट है।'
+      leaks.push('[SIGH]')
+    } else if (!travel) {
+      reply = '<happy> आपका order आज शाम तक आ जाएगा।'
+    }
+  }
+  const llm = 320 + history.length * 12
+  const tts = 540 + reply.length * 6
+  const asr = 260
+  return {
+    reply_script: reply,
+    audio_url: sampleClip.src,
+    ...simulatedTrip(reply, transcript, leaks),
+    latencies_ms: { llm, tts, asr, total: llm + tts + asr },
+  }
+}
+
+function probe(
+  category: string,
+  language: string,
+  script: string,
+  note: string,
+  transcript?: string,
+  leaks?: string[],
+): ProbeCase {
+  const id = 'demo-' + category.toLowerCase().replaceAll(' ', '-') + '-' + language
+  return {
+    id,
+    category,
+    language,
+    script,
+    note,
+    request_id: id,
+    clip_url: script === example ? sampleClip.src : undefined,
+    ...simulatedTrip(script, transcript, leaks),
+  }
+}
+
+function suite(
+  id: string,
+  title: string,
+  summary: string,
+  avg_tts_ms: number,
+  cases: ProbeCase[],
+): ProbeSuite {
+  return {
+    id,
+    title,
+    summary,
+    cases,
+    metrics: {
+      avg_tts_ms,
+      avg_wer: cases.reduce((sum, c) => sum + c.wer, 0) / cases.length,
+      leak_count: cases.reduce((sum, c) => sum + c.tag_leaks.length, 0),
+    },
+  }
+}
+
+export const demoSuites = [
+  suite('tags', 'Tag Stacking', 'Do adjacent cues change the voice or get spoken aloud?', 1380, [
+    probe(
+      'Stacked cues',
+      'en-IN',
+      '<happy> [LAUGH] <whisper> Keep this a secret.',
+      'The sound cue appears in the transcript.',
+      'Laugh keep this a secret.',
+      ['[LAUGH]'],
+    ),
+    probe('Spaced cues', 'en-IN', example, 'Compare the laugh with the whispered ending.'),
+  ]),
+  suite('mix', 'Code-Switching', 'Watch for English words written in a local script.', 1240, [
+    probe(
+      'Hinglish',
+      'hi-IN',
+      'यार, road trip कल है।',
+      'The loanword changes script.',
+      'यार, रोड ट्रिप कल है।',
+    ),
+    probe(
+      'Tanglish',
+      'ta-IN',
+      'நாளைக்கு meeting எத்தனை மணிக்கு?',
+      'The English word stays in Latin script.',
+    ),
+    probe(
+      'Benglish',
+      'bn-IN',
+      'আজ office থেকে তাড়াতাড়ি ফিরব।',
+      'A spelling change can raise WER.',
+      'আজ অফিস থেকে তাড়াতাড়ি ফিরব।',
+    ),
+  ]),
+  suite('numbers', 'Numbers & ₹ Currency', 'Check units, decimal places and leading zeros.', 990, [
+    probe(
+      'Rupees',
+      'en-IN',
+      'The bill comes to ₹850.50 today.',
+      'The paise amount is missing.',
+      'The bill comes to 850 rupees today.',
+    ),
+    probe(
+      'Order code',
+      'hi-IN',
+      'आपका कोड है 0042।',
+      'Both leading zeros disappeared.',
+      'आपका कोड है 42।',
+    ),
+  ]),
+  suite(
+    'baseline',
+    '11-Language Baseline',
+    'The same surprise announcement in each language.',
+    1580,
+    Object.entries(translated).map(([language, script], i) =>
+      probe(
+        'Announcement',
+        language,
+        script,
+        i % 3 === 1 ? 'Check the opening word.' : 'All words match.',
+        i % 3 === 1 ? spokenText(script).split(' ').slice(1).join(' ') : undefined,
+      ),
+    ),
+  ),
+]

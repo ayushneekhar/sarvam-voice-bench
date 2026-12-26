@@ -321,3 +321,162 @@ export function summarize(runs: BenchmarkRun[]): Benchmarks {
     },
   }
 }
+
+export interface Persona {
+  id: string
+  name: string
+  role: string
+  language: string
+  system_prompt_summary: string
+  sample_prompts: string[]
+}
+
+export interface TurnRequest {
+  persona_id: string
+  language: string
+  message: string
+  history: { role: 'user' | 'assistant'; text: string }[]
+}
+
+export interface RoundTrip {
+  expected_text?: string
+  speaker?: string
+  transcript: string
+  wer: number
+  tag_leaks: string[]
+}
+
+export interface AgentReply extends RoundTrip {
+  reply_script: string
+  audio_url: string
+  latencies_ms: Record<'llm' | 'tts' | 'asr' | 'total', number>
+  request_ids?: Record<string, string | null>
+  engine?: 'pipeline' | 'hosted'
+  dropped_tags?: string[]
+}
+
+export interface ProbeCase extends RoundTrip {
+  id: string
+  category: string
+  language: string
+  script: string
+  note: string
+  clip_url?: string
+  request_id?: string
+}
+
+export interface ProbeSuite {
+  day?: number
+  findings?: SavedFinding[]
+  id: string
+  title: string
+  summary: string
+  metrics: { avg_wer: number; leak_count: number; avg_tts_ms: number }
+  cases: ProbeCase[]
+}
+
+// The pipeline API exposes the persona's stress focus and uses chat-style history.
+interface PipelinePersona {
+  id: string
+  name: string
+  stress_focus: string
+  description: string
+  language_code: string
+  sample_messages: string[]
+}
+
+export async function agentCatalog() {
+  const { personas, engines } = await api<{
+    personas: (Persona | PipelinePersona)[]
+    engines?: { hosted: boolean }
+  }>('voice-agent/personas')
+  if (!personas?.length) throw Error()
+  return {
+    hosted: !!engines?.hosted,
+    pipeline: 'sample_messages' in personas[0],
+    personas: personas.map((p): Persona =>
+      'sample_prompts' in p
+        ? p
+        : {
+            id: p.id,
+            name: p.name,
+            role: titleCase(p.stress_focus),
+            language: p.language_code,
+            sample_prompts: p.sample_messages,
+            system_prompt_summary: p.description,
+          },
+    ),
+  }
+}
+
+export function agentTurn(request: TurnRequest, pipeline: boolean, hosted: boolean) {
+  const body = pipeline
+    ? {
+        ...request,
+        engine: hosted ? 'hosted' : 'pipeline',
+        history: request.history.map(({ role, text }) => ({ role, content: text })),
+      }
+    : request
+  return api<AgentReply>('voice-agent/turn', body)
+}
+
+interface SavedFinding {
+  category: string
+  title: string
+  expected: string
+  actual: string
+  workaround: string
+  probes: string[]
+}
+
+interface SavedMatrix {
+  categories: {
+    id: string
+    day: number
+    title: string
+    description: string
+    summary: { avg_wer: number }
+    runs: (RoundTrip & {
+      probe_id: string
+      title: string
+      language_code: string
+      script: string
+      request_id: string
+      audio_url: string | null
+      tts_latency_ms: number
+      warnings: string[]
+    })[]
+  }[]
+  findings: SavedFinding[]
+}
+
+// Both the compact suite response and the saved evidence archive feed the same view.
+export async function probeSuites(): Promise<ProbeSuite[]> {
+  const data = await api<{ suites: ProbeSuite[] } | SavedMatrix>('findings/matrix')
+  if ('suites' in data) return data.suites
+  return data.categories
+    .sort((a, b) => b.day - a.day)
+    .map((category) => {
+      const { id, day, title, description, runs, summary } = category
+      return {
+        id,
+        day,
+        title,
+        summary: description,
+        findings: data.findings.filter((f) => f.category === id),
+        metrics: {
+          avg_wer: summary.avg_wer,
+          avg_tts_ms: runs.reduce((sum, run) => sum + run.tts_latency_ms, 0) / (runs.length || 1),
+          leak_count: runs.reduce((sum, run) => sum + run.tag_leaks.length, 0),
+        },
+        cases: runs.map((run) => ({
+          ...run,
+          id: run.probe_id,
+          category: run.title,
+          language: run.language_code,
+          note: run.warnings.join(' · '),
+          clip_url: run.audio_url ?? undefined,
+        })),
+      }
+    })
+}

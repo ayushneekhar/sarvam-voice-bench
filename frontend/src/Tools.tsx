@@ -208,13 +208,14 @@ export function ScriptTools({
         <button
           className="secondary"
           disabled={off}
+          id="direct"
           aria-expanded={directing}
           onClick={() => setDirecting(!directing)}
         >
           {icon('direct', Clapperboard)} AI Script Director
         </button>
         <div className="split">
-          <button className="secondary" disabled={off || !usable} onClick={translate}>
+          <button className="secondary" disabled={off || !usable} id="translate" onClick={translate}>
             {icon('translate', Languages)} Translate Script
           </button>
           <label className="secondary">
@@ -238,6 +239,7 @@ export function ScriptTools({
           <button
             className={'secondary ' + (recording ? 'recording' : '')}
             disabled={blocked || !!busy}
+            id="dictate"
             onClick={record}
           >
             {recording ? <Square fill="currentColor" /> : icon('dictate', Mic)}
@@ -256,6 +258,7 @@ export function ScriptTools({
         <button
           className="secondary"
           disabled={off}
+          id="import"
           title="PDF, PNG or JPEG, up to 10 pages"
           onClick={() => (live ? documentInput.current!.click() : importDocument(new Blob()))}
         >
@@ -265,6 +268,7 @@ export function ScriptTools({
           className="secondary"
           disabled={off || !script.text.trim()}
           title="Sarvam Prism scores the wording and the emotion tags. After a translation it also checks the meaning."
+          id="quality"
           onClick={judge}
         >
           {icon('gate', ShieldCheck)} Quality Gate
