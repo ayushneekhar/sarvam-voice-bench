@@ -19,7 +19,7 @@ from . import config, store
 PAID_PATHS = {
     "/api/synthesize", "/api/stress-test", "/api/translate", "/api/direct-script",
     "/api/dictate", "/api/extract-document", "/api/prism/evaluate", "/api/semantic-similarity",
-    "/api/dub",
+    "/api/dub", "/api/voice-agent/turn", "/api/token-factory/compare",
 }  # fmt: skip
 PAID_PREFIX = "/api/analyze-run/"
 UPLOAD_PATHS = {"/api/dictate", "/api/extract-document", "/api/dub"}

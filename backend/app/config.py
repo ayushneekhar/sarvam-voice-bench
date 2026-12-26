@@ -20,6 +20,13 @@ CHAT_MODEL = "sarvam-105b"
 PRISM_MODEL = "sarvam-prism"
 TOKEN_FACTORY_URL = "https://api.sarvam.ai/v2"  # the OpenAI-compatible gateway
 EMBEDDING_MODEL = "embeddinggemma-2"
+# Open-weight chat models that may judge a run next to Sarvam 105B. The first is the default.
+JUDGE_MODELS = ("gemma4", "qwen38-27b", "deepseekv4.1-flash-1214")
+# The variant for live dialogue, and the one that Sarvam's own Voice Agents reason with.
+AGENT_MODEL = "sarvam-105b-conversations"
+AGENT_MAX_TOKENS = 1_000
+AGENT_TIMEOUT_S = 30
+AGENT_GREETING_S = 2  # how long a hosted agent gets to greet before it is spoken to
 # Reasoning tokens count too. Scripts used up to 1,800 and diagnoses up to 7,700, and
 # a budget of 800 always ended before the answer started.
 CHAT_MAX_TOKENS = 10_000
@@ -39,6 +46,15 @@ class Settings:
     # repr=False keeps both values out of tracebacks and logs.
     api_key: str = field(default="", repr=False)
     tts_model: str = field(default="", repr=False)
+    # An agent built on Sarvam's Voice Agents platform. It has its own key and is optional.
+    agent_key: str = field(default="", repr=False)
+    agent_org: str = field(default="", repr=False)
+    agent_workspace: str = field(default="", repr=False)
+    agent_app: str = field(default="", repr=False)
+
+    @property
+    def hosted_agent_configured(self) -> bool:
+        return all((self.agent_key, self.agent_org, self.agent_workspace, self.agent_app))
 
     def scrub(self, text: str) -> str:
         """Remove the key, the model ID and Sarvam links from upstream text.
@@ -47,8 +63,9 @@ class Settings:
         that came from upstream passes through here before it is returned or stored.
         """
         text = re.sub(r"https?://\S*sarvam\S*", "[link removed]", text, flags=re.I)
-        if self.api_key:
-            text = text.replace(self.api_key, "[redacted]")
+        for secret in (self.api_key, self.agent_key):
+            if secret:
+                text = text.replace(secret, "[redacted]")
         # Match the ID however it is punctuated: "a:b1-c", "A b1 c", "a_b1_c".
         parts = re.findall(r"[a-z0-9]+", self.tts_model.lower())
         if parts:
@@ -63,8 +80,13 @@ def _read(*names: str) -> list[str]:
 
 
 def get_settings() -> Settings:
-    api_key, tts_model = _read("SARVAM_API_KEY", "SARVAM_TTS_MODEL")
-    return Settings(api_key=api_key, tts_model=tts_model)
+    return Settings(
+        *_read(
+            "SARVAM_API_KEY", "SARVAM_TTS_MODEL", "SARVAM_VOICE_AGENT_API_KEY",
+            "SARVAM_VOICE_AGENT_ORG_ID", "SARVAM_VOICE_AGENT_WORKSPACE_ID",
+            "SARVAM_VOICE_AGENT_APP_ID",
+        )
+    )  # fmt: skip
 
 
 def rate_limits() -> tuple[int, int]:

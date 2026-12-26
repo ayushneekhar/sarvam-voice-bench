@@ -2,21 +2,23 @@
 
 [Open Sarvam Voice Lab](https://bulbul.neekhar.dev) · [Watch the demo](https://bulbul.neekhar.dev/demo-v2.mp4)
 
-Test nine Sarvam products across 11 Indian languages. Choose **Hear a real tag leak** in Studio to replay the saved Bulbul clip and inspect its Saaras transcript for free.
+Test nine Sarvam products live across 11 Indian languages, and stress a voice agent turn by turn. A tenth product, the hosted Voice Agents platform, can be connected with its own key. Choose **Hear a real tag leak** in Studio to replay the saved Bulbul clip and inspect its Saaras transcript for free.
 
-## Top 3 Beta Tester Findings
+## Top Beta Tester Findings
 
 1. **Unsupported tags leaked with zero API warnings.** In a probe with `<calm>`, `<surprised>`, `[GASP]` and `[CHUCKLE]`, Saaras transcribed “less than calm, greater than”. The detector flagged both angle-bracket cues. Word error rate (WER) reached **87.5%**.
 2. **Six languages scored 0% WER.** The 11-language baseline averaged **3.3% WER** with no detected tag leaks. Each language had one short script.
-3. **Hinglish can sound right and score poorly.** A word written in Latin script and transcribed in Devanagari counts as a substitution. Check the audio and compare Saaras with Dictate, which edits speech into finished text.
+3. **Closing sound tags leak too (Day 2).** `[/LAUGH]` was spoken as “By LA” in 3 of 3 clips with no API warning, while `</whisper>` stayed silent. Sarvam's own dialogue model writes closing tags unprompted, so an agent can run into this.
+4. **A perfect payment receipt scored 96% WER (Day 2).** All 14 amounts, dates and abbreviations were spoken correctly in English and Hindi. Saaras wrote the English ones as words.
+5. **Hinglish can sound right and score poorly.** A word written in Latin script and transcribed in Devanagari counts as a substitution. Check the audio and compare Saaras with Dictate, which edits speech into finished text.
 
 [Read the detailed findings](FINDINGS.md)
 
 Open a run and choose **Copy bug report** for a Markdown report with the clip, request ID, transcript and metrics. **Diagnose with Sarvam 105B** suggests a rewrite. **Apply fix & retest** runs it in the same voice and compares WER and leak counts. Live tests and retests use credits and save scripts, transcripts and audio to public history. Keep sensitive text out of tests.
 
-## Nine Sarvam products
+## Sarvam products
 
-Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in the function named here. All of them use one `SARVAM_API_KEY`.
+Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in the function named here. Products 1 to 9 use one `SARVAM_API_KEY`. The hosted part of Voice Agents needs a key of its own.
 
 | # | Product | What it does here | Try it | Endpoint | Code |
 | --- | --- | --- | --- | --- | --- |
@@ -27,8 +29,51 @@ Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in 
 | 5 | **Dictate** | Turns a voice recording into clean, punctuated script text. The bench can compare it with Saaras on the same clip | Studio → *Voice Dictate*, or open a run → *Compare with Dictate* | `POST /api/dictate` | `dictate()` |
 | 6 | **Document AI** | Reads the text of a PDF or image into the editor, split into parts that fit | Studio → *Import PDF / Image* | `POST /api/extract-document` | `extract_document()` |
 | 7 | **Sarvam Prism** (Decisions API, `sarvam-prism`) | *Quality Gate* gives the probability that a script sounds natural, that its tags fit, and that each emotion tag suits its words, in one forward pass. It also judges whether a translation or a transcript kept the meaning | Studio → *Quality Gate*, or open a run → *Check meaning* | `POST /api/prism/evaluate` | `decide()`, questions in `quality.py` |
-| 8 | **Token Factory** (`/v2/embeddings`, `embeddinggemma-2`) | Semantic similarity of script and transcript, or of source and translation, shown beside WER | Open a run → *Check meaning*, or *Quality Gate* after a translation | `POST /api/semantic-similarity` | `embed()` |
+| 8 | **Token Factory** (`/v2/embeddings` and `/v2/chat/completions`) | *Embeddings* (`embeddinggemma-2`): semantic similarity of script and transcript, or of source and translation, shown beside WER. *Second opinion*: an open-weight model (`gemma4`, `qwen38-27b` or `deepseekv4.1-flash-1214`) and Sarvam 105B judge the same run separately | Open a run → *Check meaning*, or *Quality Gate* after a translation | `POST /api/semantic-similarity`, `POST /api/token-factory/compare` | `embed()`, `token_factory_judge()` |
 | 9 | **Content Studio** (Dubbing API) | Dubs a Studio clip or an uploaded audio or video clip into another language in the same voice, shows live progress, and plays both side by side | Studio → *Dub clip* | `POST /api/dub`, `GET /api/dub/{id}` | `start_dub()`, `dub_progress()`, jobs in `dubbing.py` |
+| 10 | **Voice Agents** (Samvaad) | *Expressive Voice Agent Stress Tester*: a persona answers in tagged speech, and every line is transcribed again and checked for WER, tag leaks and latency. See [how it works](#voice-agents) for what is live and what needs a key | API | `GET /api/voice-agent/personas`, `POST /api/voice-agent/turn` | `agent_reply()`, `hosted_agent_reply()`, personas in `voice_agent.py` |
+
+### Voice Agents
+
+Each turn runs the loop of a call: write a reply, say it, then hear it again as a test.
+
+```text
+message + history ──► reply (LLM) ──► unsupported tags removed ──► Bulbul ──► Saaras ──► WER, leaks, latencies
+```
+
+The reply comes from one of two engines:
+
+| `engine` | What writes the reply | Status |
+| --- | --- | --- |
+| `pipeline` (default) | This app, with `sarvam-105b-conversations`, the dialogue model that [Sarvam documents for Voice Agents](https://docs.sarvam.ai/voice-agents/build/models.md) beside Saaras and Bulbul | Live. It uses the same family of models, but **not** the hosted platform |
+| `hosted` | An agent on Sarvam's Voice Agents platform, over the text channel of the official `sarvam-conv-ai-sdk` | **Not yet run against the live platform.** Tested with the real SDK against a local stand-in. Without its settings it answers 503 |
+
+The platform refuses the model API key ("Invalid API key format"). To connect an agent:
+
+1. Create an agent at [indus.sarvam.ai/samvaad](https://indus.sarvam.ai/samvaad), paste a persona's `instructions` from `GET /api/voice-agent/personas`, and commit a version.
+2. Create a key under Voice Agents → Settings → API Key.
+3. Set the four `SARVAM_VOICE_AGENT_*` values from [`.env.example`](.env.example).
+
+With `hosted`, only the reply comes from the platform. Bulbul and Saaras still run in this app, so the scores stay comparable.
+
+| Persona | Stresses | Default language |
+| --- | --- | --- |
+| `support-agent` | Amounts, dates, UPI, IST | English |
+| `storyteller` | A new emotion in every sentence, sounds in a row | Hindi |
+| `hinglish-coach` | Switching languages inside a sentence | Hindi |
+
+```bash
+curl -s localhost:8787/api/voice-agent/turn -H 'Content-Type: application/json' -d '{
+  "persona_id": "support-agent", "language": "en-IN",
+  "message": "My UPI payment of ₹12,450 failed.", "history": []
+}'
+```
+
+The answer has `reply_script`, `audio_url`, `transcript`, `wer`, `adjusted_wer`, `cer`, `tag_leaks`, `dropped_tags`, `warnings`, `latencies_ms` (`llm`, `tts`, `asr`, `caller_wait`, `total`) and `request_ids` (`llm`, `tts`, `asr`). For the next turn, append `{"role": "user", "content": message}` and `{"role": "assistant", "content": reply_script}` to `history`. The server keeps no conversation, but each reply is saved as a public run under `run_id`, so it can be diagnosed like any other.
+
+### Token Factory second opinion
+
+`POST /api/token-factory/compare` takes `{"run_id", "model"}`. Both judges get the same evidence and the same JSON schema through `/v2/chat/completions`, and neither sees the other's answer. `agree` says whether they name the same category. In our three live checks they agreed once. Sarvam 105B, which skips its reasoning when given a schema, called a number format a tag leak. Treat a disagreement as a reason to listen to the clip.
 
 ### Reading the meaning checks
 
@@ -43,6 +88,18 @@ WER counts words, so it punishes a Hinglish word written in the other script as 
 - **Trust Prism for facts.** Embeddings put five and nine o'clock close together, and unrelated sentences still score about 0.70. Similarity shows whether two texts are about the same thing, not whether they agree.
 - **Pills.** Green is 60% or more, amber 40 to 60%, red below 40%. Prism's probabilities vary slightly between identical requests.
 - **Sound tags** such as `[LAUGH]` count in *Tags fit* but get no pill of their own. When asked about a single sound, Prism did not tell a fitting laugh from one at a funeral.
+
+## Day 2 stress probes
+
+Ten scripts in `catalog.py`, run live on 26 December 2026:
+
+| Category | Probes | Tag leaks | Average WER (adjusted) | Result |
+| --- | --- | --- | --- | --- |
+| Tag stacking | 5 | 3 | 11.3% (11.3%) | Closing sound tags leak. Two emotion tags in a row keep only the last |
+| Code-switching | 3 | 0 | 3.9% (0.0%) | Hinglish, Tanglish and Benglish in mixed script were all recognised |
+| Numbers and currency | 2 | 0 | 51.6% (42.0%) | 14 of 14 values spoken correctly. The WER is a difference in writing |
+
+`GET /api/findings/matrix` serves both days as data: categories with their runs, and findings with request IDs. A run's `audio_url` is null if its clip is not on that server. Repeat the probes with `cd backend && .venv/bin/python scripts/day2_probe.py` (one Bulbul and two Saaras calls each, paid).
 
 ## 11-language benchmark
 
@@ -120,9 +177,11 @@ frontend/  React 19 + Vite 7 + Tailwind 4 (TypeScript)
    │  /api/*
    ▼
 backend/   FastAPI on 127.0.0.1:8787, also serves frontend/dist when it is built
-   ├─ app/sarvam.py    every call to Sarvam, through the official sarvamai SDK (embeddings: plain HTTP)
+   ├─ app/sarvam.py    every call to Sarvam, through the official SDKs (embeddings: plain HTTP)
    ├─ app/director.py  Sarvam 105B prompts, and checks on its answers
-   ├─ app/quality.py   Prism questions and verdicts, cosine similarity
+   ├─ app/quality.py   Prism questions and verdicts, cosine similarity, second opinions
+   ├─ app/voice_agent.py  personas and the reply step of a voice agent turn
+   ├─ app/findings.py  the findings matrix, from the saved runs in evidence_day1.json and _day2.json
    ├─ app/dubbing.py   dubbing jobs: polling, saving and expiry
    ├─ app/script.py    tag protection for translation, cleaning and splitting of scripts
    ├─ app/uploads.py   type, size, page and length checks on uploads

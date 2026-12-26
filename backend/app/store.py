@@ -14,7 +14,7 @@ from .catalog import PROBE_TEXTS, sweep_presets
 # community: everything else.
 SUITES = ("benchmark", "probe", "community")
 # Raise this when the scoring in metrics.py changes: saved runs are then scored again.
-_SCORING_VERSION = 1
+_SCORING_VERSION = 2
 
 _COLUMNS = (
     "id", "created_at", "language_code", "speaker", "preset_id", "raw_text", "expected_text",
