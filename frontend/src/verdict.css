@@ -182,3 +182,13 @@ main.shell {padding-bottom: 54px}
 @media(max-width:760px){
   .verdict-actions {flex-flow:row wrap}
 }
+.crash {display:grid;gap:14px;max-width:620px;margin:60px auto;padding:28px}
+.crash a {display:inline-flex;align-items:center;padding-inline:14px}
+.top-link svg {width:18px;height:18px}
+.site-footer {justify-content:space-between;gap:12px 24px;margin:0 auto;padding:20px 0 30px;border-top:1px solid var(--edge);font-size:13px;color:var(--sub)}
+.site-footer nav {display:flex;flex-wrap:wrap;gap:8px 22px;height:auto;width:auto;margin:0;order:0;font-size:13px}
+.site-footer nav :is(a,button) {display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0;border:0;color:var(--sub);font-size:13px;font-weight:400}
+.site-footer nav :is(a,button):hover {color:var(--gold)}
+.site-footer nav svg {display:block;width:15px}
+@media(max-width:940px){.top-link {display:none}}
+@media(max-width:760px){.site-footer {flex-direction:column;align-items:flex-start}}

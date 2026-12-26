@@ -10,7 +10,7 @@
 
 [![11 Sarvam products](https://img.shields.io/badge/Sarvam_products-11-34d399?style=flat-square&labelColor=0b0f0e)](#how-sarvam-is-used)
 [![18 verified bugs](https://img.shields.io/badge/verified_bugs-18-ff5a5f?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
-[![323 tests passing](https://img.shields.io/badge/tests-323_passing-34d399?style=flat-square&labelColor=0b0f0e)](backend/tests)
+[![329 tests passing](https://img.shields.io/badge/tests-329_passing-34d399?style=flat-square&labelColor=0b0f0e)](backend/tests)
 [![Preflight Shield under 0.12 ms](https://img.shields.io/badge/Preflight_Shield-%3C0.12_ms-34d399?style=flat-square&labelColor=0b0f0e)](#shield-and-postflight)
 [![Beta Testers Track](https://img.shields.io/badge/track-Beta_Testers-ffac4a?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
 [![Live](https://img.shields.io/badge/live-bulbul.neekhar.dev-34d399?style=flat-square&labelColor=0b0f0e)](https://bulbul.neekhar.dev)
@@ -155,24 +155,24 @@ WER counts words, so it punishes a Hinglish word written in the other script as 
 
 | # | Severity | Bug | Product | Our cover |
 | --- | --- | --- | --- | --- |
-| [1](https://bulbul.neekhar.dev/#/bug/1) | 🔴 High | Unsupported tags are spoken without a warning | Bulbul | Fixes |
-| [4](https://bulbul.neekhar.dev/#/bug/4) | 🔴 High | Closing sound tags are spoken without a warning | Bulbul | Fixes |
-| [7](https://bulbul.neekhar.dev/#/bug/7) | 🔴 High | Letters in order codes and UPI IDs are swapped or added | Bulbul | Warns |
-| [8](https://bulbul.neekhar.dev/#/bug/8) | 🔴 High | Markdown headings, HTML tags and empty brackets are spoken | Bulbul | Fixes |
-| [12](https://bulbul.neekhar.dev/#/bug/12) | 🔴 High | The year ૨૦૨૬ becomes the date 2-02-26, and the quality check passes it | Bulbul, Dictate, Prism | Warns |
-| [2](https://bulbul.neekhar.dev/#/bug/2) | 🟠 Medium | Romanized Hinglish does not match Saaras' Devanagari | Saaras | Warns |
-| [5](https://bulbul.neekhar.dev/#/bug/5) | 🟠 Medium | Saaras writes Hindi numbers as digits but often leaves English ones as words | Saaras | Upstream |
-| [9](https://bulbul.neekhar.dev/#/bug/9) | 🟠 Medium | Numbers are read in the language of the code, not of the sentence | Bulbul | Warns |
-| [10](https://bulbul.neekhar.dev/#/bug/10) | 🟠 Medium | Verbatim mode writes Hindi numbers as English ones | Saaras | Upstream |
-| [11](https://bulbul.neekhar.dev/#/bug/11) | 🟠 Medium | Mayura deletes the voice's tags | Mayura | Upstream |
-| [13](https://bulbul.neekhar.dev/#/bug/13) | 🟠 Medium | “What?!” starts with over a second of buzz | Bulbul | Postflight |
-| [14](https://bulbul.neekhar.dev/#/bug/14) | 🟠 Medium | “We won!” came back as “V1!” in one of three identical runs | Bulbul, Saaras | Upstream |
-| [15](https://bulbul.neekhar.dev/#/bug/15) | 🟠 Medium | Dictate writes every English word of a Hinglish sentence in Devanagari | Dictate, Prism | Upstream |
-| [16](https://bulbul.neekhar.dev/#/bug/16) | 🟠 Medium | Dictate writes rupees as ₹ in Tamil but as a word in Gujarati | Dictate | Upstream |
-| [17](https://bulbul.neekhar.dev/#/bug/17) | 🟠 Medium | Long digital silence inside a sentence, and peaks at full scale | Bulbul | Postflight |
-| [18](https://bulbul.neekhar.dev/#/bug/18) | 🟠 Medium | Prism scores an exact Odia match far below one with an error | Prism | Upstream |
-| [3](https://bulbul.neekhar.dev/#/bug/3) | 🔵 Low | Punjabi spelling variants count as word errors | Saaras | Upstream |
-| [6](https://bulbul.neekhar.dev/#/bug/6) | 🔵 Low | Of two emotion tags in a row, only the last one counts | Bulbul | Warns |
+| [1](https://bulbul.neekhar.dev/#/bug/1) | 🔴 High | Unsupported tags are spoken without a warning | Bulbul | Fixes |
+| [4](https://bulbul.neekhar.dev/#/bug/4) | 🔴 High | Closing sound tags are spoken without a warning | Bulbul | Fixes |
+| [7](https://bulbul.neekhar.dev/#/bug/7) | 🔴 High | Letters in order codes and UPI IDs are swapped or added | Bulbul | Warns |
+| [8](https://bulbul.neekhar.dev/#/bug/8) | 🔴 High | Markdown headings, HTML tags and empty brackets are spoken | Bulbul | Fixes |
+| [12](https://bulbul.neekhar.dev/#/bug/12) | 🔴 High | The year ૨૦૨૬ becomes the date 2-02-26, and the quality check passes it | Bulbul, Dictate, Prism | Warns |
+| [2](https://bulbul.neekhar.dev/#/bug/2) | 🟠 Medium | Romanized Hinglish does not match Saaras' Devanagari | Saaras | Warns |
+| [5](https://bulbul.neekhar.dev/#/bug/5) | 🟠 Medium | Saaras writes Hindi numbers as digits but often leaves English ones as words | Saaras | Upstream |
+| [9](https://bulbul.neekhar.dev/#/bug/9) | 🟠 Medium | Numbers are read in the language of the code, not of the sentence | Bulbul | Warns |
+| [10](https://bulbul.neekhar.dev/#/bug/10) | 🟠 Medium | Verbatim mode writes Hindi numbers as English ones | Saaras | Upstream |
+| [11](https://bulbul.neekhar.dev/#/bug/11) | 🟠 Medium | Mayura deletes the voice's tags | Mayura | Upstream |
+| [13](https://bulbul.neekhar.dev/#/bug/13) | 🟠 Medium | “What?!” starts with over a second of buzz | Bulbul | Postflight |
+| [14](https://bulbul.neekhar.dev/#/bug/14) | 🟠 Medium | “We won!” came back as “V1!” in one of three identical runs | Bulbul, Saaras | Upstream |
+| [15](https://bulbul.neekhar.dev/#/bug/15) | 🟠 Medium | Dictate writes every English word of a Hinglish sentence in Devanagari | Dictate, Prism | Upstream |
+| [16](https://bulbul.neekhar.dev/#/bug/16) | 🟠 Medium | Dictate writes rupees as ₹ in Tamil but as a word in Gujarati | Dictate | Upstream |
+| [17](https://bulbul.neekhar.dev/#/bug/17) | 🟠 Medium | Long digital silence inside a sentence, and peaks at full scale | Bulbul | Postflight |
+| [18](https://bulbul.neekhar.dev/#/bug/18) | 🟠 Medium | Prism scores an exact Odia match far below one with an error | Prism | Upstream |
+| [3](https://bulbul.neekhar.dev/#/bug/3) | 🔵 Low | Punjabi spelling variants count as word errors | Saaras | Upstream |
+| [6](https://bulbul.neekhar.dev/#/bug/6) | 🔵 Low | Of two emotion tags in a row, only the last one counts | Bulbul | Warns |
 
 *Our cover*: **Fixes** and **Warns** are the Shield, before synthesis. **Postflight** checks the audio afterwards. **Upstream** needs a change at Sarvam or in the workflow.
 

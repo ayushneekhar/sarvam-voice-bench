@@ -2,8 +2,10 @@
 
 import asyncio
 import base64
+import mimetypes
 import uuid
 from datetime import UTC, datetime
+from pathlib import PurePosixPath
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -20,6 +22,8 @@ from .config import MAX_TEXT_CHARS, get_settings
 from .limits import PaidEndpointGuard
 from .script import split_parts
 from .shield import shield_text
+
+mimetypes.add_type("application/manifest+json", ".webmanifest")  # Python does not know it
 
 app = FastAPI(title="Sarvam Voice Bench", description="Stress tests for Sarvam's latest TTS model")
 # Added before CORS, so that a 429 still carries the CORS headers.
@@ -745,12 +749,15 @@ def clip(clip_id: str) -> FileResponse:
     return FileResponse(path, media_type="audio/wav")
 
 
+VIDEO_CACHE = {"Cache-Control": "public, max-age=3600"}
+
+
 @app.api_route("/demo.mp4", methods=["GET", "HEAD"], include_in_schema=False)
 def demo_video() -> FileResponse:
     path = config.STATIC_DIR / "demo.mp4"
     if not path.is_file():
         raise HTTPException(404, "Not found")
-    return FileResponse(path, media_type="video/mp4")
+    return FileResponse(path, media_type="video/mp4", headers=VIDEO_CACHE)
 
 
 @app.api_route("/demo-v2.mp4", methods=["GET", "HEAD"], include_in_schema=False)
@@ -758,7 +765,7 @@ def demo_video_v2() -> FileResponse:
     path = config.STATIC_DIR / "demo-v2.mp4"
     if not path.is_file():
         raise HTTPException(404, "Not found")
-    return FileResponse(path, media_type="video/mp4")
+    return FileResponse(path, media_type="video/mp4", headers=VIDEO_CACHE)
 
 
 @app.api_route("/demo-v3.mp4", methods=["GET", "HEAD"], include_in_schema=False)
@@ -766,7 +773,7 @@ def demo_video_v3() -> FileResponse:
     path = config.STATIC_DIR / "demo-v3.mp4"
     if not path.is_file():
         raise HTTPException(404, "Not found")
-    return FileResponse(path, media_type="video/mp4")
+    return FileResponse(path, media_type="video/mp4", headers=VIDEO_CACHE)
 
 
 @app.api_route("/checkpoint2.mp4", methods=["GET", "HEAD"], include_in_schema=False)
@@ -774,7 +781,7 @@ def checkpoint2_video() -> FileResponse:
     path = config.STATIC_DIR / "checkpoint2.mp4"
     if not path.is_file():
         raise HTTPException(404, "Not found")
-    return FileResponse(path, media_type="video/mp4")
+    return FileResponse(path, media_type="video/mp4", headers=VIDEO_CACHE)
 
 
 @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
@@ -787,8 +794,12 @@ def frontend(path: str) -> FileResponse:
     asset = (root / path).resolve()
     if asset.is_relative_to(root) and asset.is_file() and asset != index:
         # Vite puts a content hash in the names under assets/.
-        cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+        if path.startswith("assets/"):
+            cache = "public, max-age=31536000, immutable"
+        else:
+            # Icons, the social card, robots.txt and recordings keep their names when they change.
+            cache = "public, max-age=3600"
         return FileResponse(asset, headers={"Cache-Control": cache})
-    if path.startswith("assets/"):
-        raise HTTPException(404, "Not found")
+    if path != "index.html" and (path.startswith("assets/") or PurePosixPath(path).suffix):
+        raise HTTPException(404, "Not found")  # a missing file, not a page of the app
     return FileResponse(index, headers={"Cache-Control": "no-cache"})

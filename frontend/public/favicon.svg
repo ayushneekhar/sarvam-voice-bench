@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Sarvam Voice Lab">
+  <rect x="1" y="1" width="94" height="94" rx="23" fill="#0b0f0e" stroke="#24332d" stroke-width="2"/>
+  <g fill="none" stroke-width="6" stroke-linecap="round">
+    <path stroke="#ff5a5f" d="M18 42v12M29 29v38M40 37v22"/>
+    <path stroke="#34d399" d="M59 34v28M70 25v46M81 41v14"/>
+  </g>
+  <path d="M49.5 17v62" stroke="#e8f5ef" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6.6"/>
+</svg>
