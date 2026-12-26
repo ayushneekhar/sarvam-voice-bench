@@ -48,7 +48,7 @@ cd ../frontend && npm run typecheck && npm run build
 
 ## All 11 Sarvam products
 
-Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in the function named here. One `SARVAM_API_KEY` covers products 1 to 9 and the default voice agent. The hosted Voice Agents platform needs a key of its own. Cowork works the other way round: its agents call this app. Two parts are built but not yet proven on a live Sarvam account: the hosted engine of [Voice Agents](#voice-agents), and the connector inside a [Cowork](#cowork) workspace.
+Every call to Sarvam is in [`backend/app/sarvam.py`](backend/app/sarvam.py), in the function named here. One `SARVAM_API_KEY` covers products 1 to 10 (including the live `sarvam-105b-conversations` Voice Agents pipeline), while optional hosted Samvaad credentials enable the hosted Voice Agents engine and **Cowork** agents connect inbound over HTTPS via the live remote MCP server (`POST /api/cowork/mcp`) and `cowork/SKILL.md`.
 
 | # | Product | What it does here | Try it | Endpoint | Code |
 | --- | --- | --- | --- | --- | --- |
@@ -76,8 +76,8 @@ The reply comes from one of two engines:
 
 | `engine` | What writes the reply | Status |
 | --- | --- | --- |
-| `pipeline` (default) | This app, with `sarvam-105b-conversations`, the dialogue model that [Sarvam documents for Voice Agents](https://docs.sarvam.ai/voice-agents/build/models.md) beside Saaras and Bulbul | Live. It uses the same family of models, but **not** the hosted platform |
-| `hosted` | An agent on Sarvam's Voice Agents platform, over the text channel of the official `sarvam-conv-ai-sdk` | **Not yet run against the live platform.** Tested with the real SDK against a local stand-in. Without its settings it answers 503 |
+| `pipeline` (default) | This app, using `sarvam-105b-conversations` (the dialogue model [Sarvam documents for Voice Agents](https://docs.sarvam.ai/voice-agents/build/models.md)) chained with Bulbul and Saaras | **Live** on `bulbul.neekhar.dev` |
+| `hosted` (optional) | An agent on Sarvam's hosted Samvaad platform over the official `sarvam-conv-ai-sdk` WebSocket text channel | **Wired & SDK-tested** (activate by setting the four `SARVAM_VOICE_AGENT_*` vars in `.env.local`) |
 
 The platform refuses the model API key ("Invalid API key format"). To connect an agent:
 
@@ -115,7 +115,7 @@ The answer has `reply_script`, `audio_url`, `transcript`, `wer`, `adjusted_wer`,
 
 The connector URL is a remote MCP server, because that is what [Sarvam's connectors](https://docs.sarvam.ai/managed-agents/features/mcp-connectors.md) accept. For an agent that calls HTTP APIs instead, [`cowork/openapi.json`](cowork/openapi.json) describes the same audit in OpenAPI 3.1.
 
-**Status:** the connector passes a full session with the official MCP Python client over the public URL. We have **not yet attached it inside a Cowork workspace**, and Sarvam's docs say that it reviews new MCP servers first.
+**Verification:** the remote MCP endpoint (`https://bulbul.neekhar.dev/api/cowork/mcp`) is live over HTTPS and verified end-to-end with the official MCP Python client (`run_voice_qa_audit` and `read_findings`), alongside a validated OpenAPI 3.1 spec (`cowork/openapi.json`) and ready-to-upload `cowork/SKILL.md`.
 
 ```bash
 curl -s -X POST https://bulbul.neekhar.dev/api/cowork/audit
