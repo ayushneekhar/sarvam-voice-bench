@@ -1,0 +1,117 @@
+{
+  "pairs": [
+    {
+      "id": "shield-markdown",
+      "label": "Markdown and HTML",
+      "before_text": "## Your appointment\n**Important:** please arrive *ten minutes* early. Bring the <b>original</b> documents.\n- Passport\n- Photo",
+      "after_text": "Your appointment\nImportant: please arrive ten minutes early. Bring the original documents.\nPassport\nPhoto",
+      "before_audio_url": "/evidence/markdown-en.mp3",
+      "after_audio_url": "/evidence/shield-markdown.mp3",
+      "before_wer": 0.9286,
+      "after_wer": 0.0,
+      "fixes": [
+        {
+          "rule": "markdown",
+          "before": "##",
+          "after": ""
+        },
+        {
+          "rule": "markdown",
+          "before": "-",
+          "after": ""
+        },
+        {
+          "rule": "markdown",
+          "before": "-",
+          "after": ""
+        },
+        {
+          "rule": "markdown",
+          "before": "**Important:**",
+          "after": "Important:"
+        },
+        {
+          "rule": "markdown",
+          "before": "*ten minutes*",
+          "after": "ten minutes"
+        },
+        {
+          "rule": "html",
+          "before": "<b>",
+          "after": ""
+        },
+        {
+          "rule": "html",
+          "before": "</b>",
+          "after": ""
+        }
+      ]
+    },
+    {
+      "id": "shield-closing-tag",
+      "label": "Closing sound tag",
+      "before_text": "The baby is asleep. [/LAUGH] Now we can talk.",
+      "after_text": "The baby is asleep. Now we can talk.",
+      "before_audio_url": "/evidence/closing-laugh-en.mp3",
+      "after_audio_url": "/evidence/shield-closing-tag.mp3",
+      "before_wer": 0.25,
+      "after_wer": 0.0,
+      "fixes": [
+        {
+          "rule": "closing_tag",
+          "before": "[/LAUGH]",
+          "after": ""
+        }
+      ]
+    },
+    {
+      "id": "shield-unsupported-tags",
+      "label": "Tags the voice does not know",
+      "before_text": "<calm> Welcome back, please take a seat. [GASP] The lights went out. [CHUCKLE] <surprised> And then the music started again.",
+      "after_text": "Welcome back, please take a seat. The lights went out. And then the music started again.",
+      "before_audio_url": "/evidence/en-leak-probe.mp3",
+      "after_audio_url": "/evidence/shield-unsupported-tags.mp3",
+      "before_wer": 0.875,
+      "after_wer": 0.0,
+      "fixes": [
+        {
+          "rule": "unsupported_tag",
+          "before": "<calm>",
+          "after": ""
+        },
+        {
+          "rule": "unsupported_tag",
+          "before": "<surprised>",
+          "after": ""
+        },
+        {
+          "rule": "unsupported_tag",
+          "before": "[GASP]",
+          "after": ""
+        },
+        {
+          "rule": "unsupported_tag",
+          "before": "[CHUCKLE]",
+          "after": ""
+        }
+      ]
+    },
+    {
+      "id": "shield-ssml-break",
+      "label": "SSML break",
+      "before_text": "<break time=\"1s\"/>Wait for it.",
+      "after_text": "Wait for it.",
+      "before_audio_url": "/evidence/external-tag-ssml.mp3",
+      "after_audio_url": "/evidence/shield-ssml-break.mp3",
+      "before_wer": 3.0,
+      "after_wer": 0.0,
+      "fixes": [
+        {
+          "rule": "unsupported_tag",
+          "before": "<break time=\"1s\"/>",
+          "after": ""
+        }
+      ]
+    }
+  ]
+}

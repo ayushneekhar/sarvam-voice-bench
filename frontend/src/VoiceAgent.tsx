@@ -10,6 +10,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import {
+  api,
   agentCatalog,
   agentTurn,
   ApiError,
@@ -22,11 +23,28 @@ import {
 import { demoPersonas, demoTurn } from './demo'
 import { Evidence, Score } from './RoundTrip'
 import { Select } from './Studio'
+import type { Seed } from './evidence'
+import { preflight } from './shield'
+import saved from './saved/seed.json'
 
 interface Turn {
   message: string
   reply: AgentReply
   demo: boolean
+  seeded?: boolean
+}
+
+function seedTurns(seed: Seed): Turn[] {
+  return seed.turns.map(t => {
+    const script = t.spoken_script ?? t.reply_script ?? ''
+    const local = saved.turns.find(s => s.spoken_script === script)
+    return {
+      message: t.user ?? t.message ?? '',
+      reply: { ...t, reply_script: script, audio_url: t.audio_url || local?.audio_url || '' },
+      demo: false,
+      seeded: true,
+    }
+  })
 }
 
 function historyOf(turns: Turn[], end = turns.length): TurnRequest['history'] {
@@ -42,13 +60,28 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
   const [hosted, setHosted] = useState(false)
   const [demo, setDemo] = useState(!live)
   const [offline, setOffline] = useState(false)
-  const [personaId, setPersonaId] = useState('')
-  const [language, setLanguage] = useState('')
+  const [shield, setShield] = useState(true)
+  const [personaId, setPersonaId] = useState<string>(saved.persona_id)
+  const untouched = useRef(true)
+  const [language, setLanguage] = useState<string>(saved.language)
   const [draft, setDraft] = useState('')
-  const [turns, setTurns] = useState<Turn[]>([])
+  const [note, setNote] = useState(saved.note)
+  const [turns, setTurns] = useState<Turn[]>(() => seedTurns(saved as Seed))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const results = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    let active = true
+    api<Seed>('voice-agent/seeded').then(seed => {
+      if (!active || !untouched.current || !seed.turns?.length) return
+      setPersonaId(seed.persona_id)
+      setLanguage(seed.language)
+      setNote(seed.note || '')
+      setTurns(seedTurns(seed))
+    }).catch(() => { /* The two saved turns are already visible offline. */ })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!live) return
@@ -79,6 +112,7 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
   const selected =
     language || languages.find((l) => l.value === persona.language)?.value || languages[0].value
   function reset() {
+    untouched.current = false
     setTurns([])
     setDraft('')
     setError('')
@@ -88,9 +122,11 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
     const message = text.trim()
     if (busy || !message) return
     setError('')
+    untouched.current = false
     setBusy(true)
     const request: TurnRequest = {
       persona_id: persona.id,
+      shield,
       language: selected,
       message,
       history: historyOf(turns),
@@ -107,6 +143,15 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
         simulated = true
         setOffline(true)
         reply = demoTurn(request)
+      }
+      if (simulated) {
+        const raw = reply.reply_script
+        const result = preflight(raw, selected)
+        reply.llm_raw = raw
+        if (shield) {
+          reply.shield_removed = result.fixes.map(f => f.before)
+          reply.reply_script = result.cleaned
+        }
       }
       setTurns([...turns, { message, reply, demo: simulated }])
       setDraft('')
@@ -149,7 +194,7 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
         <p className="muted" role="status">
           {offline && <span className="amber">Agent API unavailable. </span>}
           {demo || offline
-            ? 'Demo uses scripted replies, simulated scores and a fixed English audio sample.'
+            ? 'New demo turns use scripted replies, simulated scores and a fixed English audio sample.'
             : 'Live turns use credits. Replies are saved to the public bench. Use fictional details.'}
         </p>
         {available?.hosted && !demo && !offline && (
@@ -165,6 +210,9 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
             Hosted Voice Agent <span className="toggle" />
           </button>
         )}
+        <button className="quiet justify-self-start" aria-pressed={shield} disabled={busy} onClick={() => setShield(!shield)}>
+          Preflight {shield ? 'ON' : 'OFF'} <span className="toggle"/>
+        </button>
         <fieldset disabled={busy} className="agent-fields">
           <Select
             label="Persona"
@@ -270,6 +318,7 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
               ? 'Latest turn first · Reports include up to 10 preceding turns.'
               : 'Send a prompt to hear the reply and compare it with what Saaras heard.'}
         </div>
+        {turns[0]?.seeded && note && <p className="muted mt-2">{note}</p>}
         {!turns.length && (
           <ol className="agent-path">
             <li>
@@ -294,7 +343,8 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
           </ol>
         )}
         {turns
-          .map(({ message, reply, demo }, i) => {
+          .map(({ message, reply, demo, seeded }, i) => {
+            const removed = reply.shield_removed ?? reply.shield_result?.fixes.map(f => f.before) ?? reply.dropped_tags ?? []
             const timings = (['llm', 'tts', 'asr', 'total'] as const).map(
               (k) =>
                 (k === 'total' ? 'Total' : k.toUpperCase()) +
@@ -307,18 +357,18 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
                 <div className="flex flex-wrap items-center gap-3 justify-between">
                   <span className="label">
                     Turn {i + 1} · {languageName(selected)}
-                    {demo && ' · Demo'}
+                    {demo && ' · Demo'}{seeded && ' · Saved conversation'}
                   </span>
                   <Score result={reply} />
                 </div>
                 <p>
                   <span className="amber">You </span> {message}
                 </p>
-                {!!reply.dropped_tags?.length && (
-                  <p className="muted">
-                    Removed before synthesis · {reply.dropped_tags.join(', ')}
-                  </p>
-                )}
+                <ol className="turn-script">
+                  <li><h3>LLM wrote</h3>{reply.llm_raw || reply.shield_result?.original || (removed.length ? 'Raw reply unavailable' : reply.reply_script)}</li>
+                  <li><h3>Shield removed</h3><span className="amber">{removed.join(' · ') || 'Nothing removed'}</span></li>
+                  <li><h3>Bulbul said</h3>{reply.spoken_script ?? reply.reply_script}</li>
+                </ol>
                 <Evidence
                   turn
                   result={reply}
@@ -336,6 +386,8 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
                     ...(reply.engine ? ['Engine: ' + reply.engine] : []),
                     ...historyOf(turns, i).map((m) => m.role + ': ' + m.text),
                     'user: ' + message,
+                    'LLM wrote: ' + (reply.llm_raw || reply.shield_result?.original || 'Unavailable'),
+                    'Shield removed: ' + (removed.join(', ') || 'None'),
                     timings.join(' · '),
                   ].join('\n')}
                 />

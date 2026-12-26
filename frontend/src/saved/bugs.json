@@ -1,0 +1,758 @@
+{
+  "summary": {
+    "total_bugs": 18,
+    "high": 5,
+    "medium": 11,
+    "low": 2,
+    "products_count": 5,
+    "total_clips": 76,
+    "what_held_up": [
+      "0 of 40 tags were read out across 8 non-Devanagari scripts, in 5-tag scripts.",
+      "OTPs and phone numbers were read digit by digit in all 7 clips that have an OTP.",
+      "Hinglish, Tanglish and Benglish in mixed script all scored 0% adjusted WER.",
+      "The 11-language baseline averages 3.3% WER with no tag leaks.",
+      "Hindi, Bengali and Tamil numerals were all read correctly.",
+      "A 500-character script lost no words in 33 seconds."
+    ]
+  },
+  "hero_bug_ids": [
+    1,
+    7,
+    12
+  ],
+  "bugs": [
+    {
+      "id": 1,
+      "slug": "unsupported-tags-spoken",
+      "title": "Unsupported tags are spoken without a warning",
+      "severity": "high",
+      "products": [
+        "Bulbul"
+      ],
+      "clip_count_label": "3 of 3 clips",
+      "shield_coverage": "fixes",
+      "source_suite": "day1",
+      "summary": "Tags that the voice does not know, SSML included, are read aloud, brackets and all.",
+      "expected": "Tags that the voice cannot perform are dropped, or named in `warnings`.",
+      "actual": "All four were read out loud, for example “less than calm greater than”, and `warnings` was empty.",
+      "audio_url": "/evidence/en-leak-probe.mp3",
+      "clip_duration_s": 13.68,
+      "waveform_regions": [
+        {
+          "start_s": 0.0,
+          "end_s": 2.08,
+          "label": "<calm> read out",
+          "kind": "leak"
+        },
+        {
+          "start_s": 4.98,
+          "end_s": 5.48,
+          "label": "[GASP] heard as “H S P”",
+          "kind": "leak"
+        },
+        {
+          "start_s": 7.5,
+          "end_s": 7.96,
+          "label": "[CHUCKLE] heard as “Chakale”",
+          "kind": "leak"
+        },
+        {
+          "start_s": 8.24,
+          "end_s": 11.18,
+          "label": "<surprised> read out",
+          "kind": "leak"
+        }
+      ],
+      "request_ids": [
+        "20261225_485f357b-c8a9-42c2-9f0b-15244845c7bd",
+        "20261226_a5efdc9d-3461-40ee-aa77-0b35dcdf3286",
+        "20261226_99ee19f5-99a3-4278-a1f8-7762826d38c7"
+      ],
+      "workaround": "Remove every tag outside the supported list before synthesis.",
+      "suggested_fix": "Never speak text that has the form of a tag. Drop it, and name it in `warnings`.",
+      "main_probe_id": "en-leak-probe",
+      "script": "<calm> Welcome back, please take a seat. [GASP] The lights went out. [CHUCKLE] <surprised> And then the music started again.",
+      "transcript": "Less than calm, greater than welcome back, please take a seat. H S P, the lights went out. Chakale, less than surprised, greater than, and then the music started again.",
+      "wer": 0.875,
+      "expected_text": "Welcome back, please take a seat. The lights went out. And then the music started again."
+    },
+    {
+      "id": 2,
+      "slug": "romanized-hinglish-wer",
+      "title": "Romanized Hinglish does not match Saaras' Devanagari",
+      "severity": "medium",
+      "products": [
+        "Saaras"
+      ],
+      "clip_count_label": "2 of 2 romanized clips",
+      "shield_coverage": "warns",
+      "source_suite": "day1",
+      "summary": "Correct speech scores as wrong, because the script and the transcript use two alphabets.",
+      "expected": "Correct speech scores close to 0% WER.",
+      "actual": "Hindi typed in Latin letters scored 43 to 45% WER, because Saaras writes it in Devanagari.",
+      "audio_url": "/evidence/hinglish-romanized.mp3",
+      "clip_duration_s": 6.88,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261225_670dde7a-8406-44db-acc5-d3388f63fa79",
+        "20261225_7ea8a365-6a40-40eb-af92-e13787c3e1d4",
+        "20261225_6c8eb43a-7765-40ec-bb4b-db7cccc0e14c",
+        "20261225_6502b330-c523-4914-aefc-89a3add001b3"
+      ],
+      "workaround": "Write Hindi words in Devanagari and English words in Latin letters.",
+      "suggested_fix": "Document which script each mode returns, and offer scoring that ignores script.",
+      "main_probe_id": "hinglish-romanized",
+      "script": "aur bhaii, kya scene weekend ka? im thinking we can hit jukebox to start phir tere ghar pr we'll continue the party",
+      "transcript": "और भाई, क्या scene weekend का? I'm thinking we can hit jukebox to start, फिर 'तेरे घर' पर, we will continue the party.",
+      "wer": 0.4545,
+      "expected_text": "aur bhaii, kya scene weekend ka? im thinking we can hit jukebox to start phir tere ghar pr we'll continue the party"
+    },
+    {
+      "id": 3,
+      "slug": "punjabi-spelling",
+      "title": "Punjabi spelling variants count as word errors",
+      "severity": "low",
+      "products": [
+        "Saaras"
+      ],
+      "clip_count_label": "1 clip",
+      "shield_coverage": "unfixable",
+      "source_suite": "day1",
+      "summary": "One greeting has two accepted spellings, and Saaras prefers the other one.",
+      "expected": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ matches itself.",
+      "actual": "Saaras wrote ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ, which cost 13.3% WER.",
+      "audio_url": "/evidence/pa-mela.mp3",
+      "clip_duration_s": 7.14,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261225_8b3650ff-3c21-49ad-a2c2-5e4452f7d1e6"
+      ],
+      "workaround": "Prefer CER for short Indic scripts.",
+      "suggested_fix": "Publish the spelling rules that Saaras follows, or a normalizer for scoring.",
+      "main_probe_id": "pa-mela",
+      "script": "<happy> ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਸਾਡੇ ਪਿੰਡ ਵਿੱਚ ਮੇਲਾ ਹੈ। [LAUGH] <sad> ਪਰ ਮੇਰਾ ਭਰਾ ਨਹੀਂ ਆ ਸਕਿਆ।",
+      "transcript": "ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ ਅੱਜ ਸਾਡੇ ਪਿੰਡ ਵਿੱਚ ਮੇਲਾ ਹੈ ਪਰ ਮੇਰਾ ਭਰਾ ਨਹੀਂ ਆ ਸਕਿਆ",
+      "wer": 0.1333,
+      "expected_text": "ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਅੱਜ ਸਾਡੇ ਪਿੰਡ ਵਿੱਚ ਮੇਲਾ ਹੈ। ਪਰ ਮੇਰਾ ਭਰਾ ਨਹੀਂ ਆ ਸਕਿਆ।"
+    },
+    {
+      "id": 4,
+      "slug": "closing-sound-tags-spoken",
+      "title": "Closing sound tags are spoken without a warning",
+      "severity": "high",
+      "products": [
+        "Bulbul"
+      ],
+      "clip_count_label": "4 of 4 clips",
+      "shield_coverage": "fixes",
+      "source_suite": "day2",
+      "summary": "Close a sound tag the way SSML does, and the listener hears “By LA”.",
+      "expected": "[/LAUGH] is ignored like </whisper> is, or `warnings` names it.",
+      "actual": "Heard as “By LA” or “By” in 4 of 4 clips, with 2 voices. `warnings` was empty.",
+      "audio_url": "/evidence/closing-tags-en.mp3",
+      "clip_duration_s": 7.7,
+      "waveform_regions": [
+        {
+          "start_s": 4.24,
+          "end_s": 5.24,
+          "label": "[/LAUGH] heard as “By LA”",
+          "kind": "leak"
+        }
+      ],
+      "request_ids": [
+        "20261226_8e36b7cf-bac6-4d4b-a960-c0725faf9a83",
+        "20261226_a1342cff-7c0d-4c5a-8678-f31fb7d71442",
+        "20261226_067e7290-b89d-4833-add9-1440b1c71322",
+        "20261226_16ebc63b-2210-44e5-b720-f6bb73b4e4f6"
+      ],
+      "workaround": "Remove tags that match \\[\\s*/[^\\]]*\\] before synthesis.",
+      "suggested_fix": "Treat [/TAG] like </tag>, and report both in `warnings`.",
+      "main_probe_id": "closing-tags-en",
+      "script": "<whisper> Keep your voice down. </whisper> The baby is asleep. [LAUGH] [/LAUGH] Now we can talk.",
+      "transcript": "Keep your voice down. The baby is asleep. By LA. Now we can talk.",
+      "wer": 0.1667,
+      "expected_text": "Keep your voice down. The baby is asleep. Now we can talk."
+    },
+    {
+      "id": 5,
+      "slug": "english-numbers-inconsistent",
+      "title": "Saaras writes Hindi numbers as digits but often leaves English ones as words",
+      "severity": "medium",
+      "products": [
+        "Saaras"
+      ],
+      "clip_count_label": "1 clip, 5 passes",
+      "shield_coverage": "unfixable",
+      "source_suite": "day2",
+      "summary": "The same receipt scores 7% WER in Hindi and 96% in English, though both were read right.",
+      "expected": "`transcribe` writes ₹12,450 and 26 December 2026 in both languages.",
+      "actual": "The English receipt came back spelled out in `transcribe` and `codemix` mode. All 7 values were spoken correctly, yet WER was 96.2%. Other English clips had digits for dates, but still words for the amount.",
+      "audio_url": "/evidence/numbers-en.mp3",
+      "clip_duration_s": 17.12,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_967d29f1-8d14-49ff-85b4-10ad1163a391",
+        "20261226_09b11a5e-68e1-4ac2-a55d-c3033626f4b5"
+      ],
+      "workaround": "Compare the values with their spoken forms, not the digits with WER.",
+      "suggested_fix": "Normalize English amounts like Hindi ones, or document what is covered.",
+      "main_probe_id": "numbers-en",
+      "script": "<happy> Your UPI payment of ₹12,450 is confirmed. [SIGH] The next EMI of ₹1,05,000 is due on 26/12/2026 at 6:30 PM IST.",
+      "transcript": "Your UPI payment of twelve thousand four hundred and fifty rupees is confirmed. The next EMI of one lakh five thousand rupees is due on twenty sixth December twenty twenty six at six thirty p m I S T.",
+      "wer": 0.9615,
+      "expected_text": "Your UPI payment of ₹12,450 is confirmed. The next EMI of ₹1,05,000 is due on 26/12/2026 at 6:30 PM IST."
+    },
+    {
+      "id": 6,
+      "slug": "emotion-tags-do-not-stack",
+      "title": "Of two emotion tags in a row, only the last one counts",
+      "severity": "low",
+      "products": [
+        "Bulbul"
+      ],
+      "clip_count_label": "2 of 2 clips",
+      "shield_coverage": "warns",
+      "source_suite": "day2",
+      "summary": "An excited whisper is not a whisper. The API does say so in `warnings`.",
+      "expected": "<whisper> <excited> is an excited whisper, or the docs say that it is not.",
+      "actual": "It resolved to <happy>, so the whisper was lost. The API does warn about it.",
+      "audio_url": "/evidence/stack-emotions-en.mp3",
+      "clip_duration_s": 5.14,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_4574483c-fa1b-4584-a6c7-9331a112ab93",
+        "20261226_4769928f-6272-4221-9e46-540b6f25a180"
+      ],
+      "workaround": "Use one emotion tag per sentence, and check `warnings` for “conflicting tags”.",
+      "suggested_fix": "Document the last-tag rule, or let <whisper> combine with an emotion.",
+      "main_probe_id": "stack-emotions-en",
+      "script": "<whisper> <excited> We won the final, but nobody knows yet. <sad> <fear> What if they cancel the trophy?",
+      "transcript": "We won the final, but nobody knows yet. What if they cancel the trophy?",
+      "wer": 0.0,
+      "expected_text": "We won the final, but nobody knows yet. What if they cancel the trophy?"
+    },
+    {
+      "id": 7,
+      "slug": "codes-misspelled",
+      "title": "Letters in order codes and UPI IDs are swapped or added",
+      "severity": "high",
+      "products": [
+        "Bulbul"
+      ],
+      "clip_count_label": "4 of 5 clips",
+      "shield_coverage": "warns",
+      "source_suite": "day2",
+      "summary": "A customer who writes down the order number gets the wrong one.",
+      "expected": "IND-2026-049 is spelled I N D, and demo@okicici ends in I C I C I.",
+      "actual": "IND was spoken as “I D N” in 3 clips and “I D A” in 1, out of 5. One clip in 4 ended the UPI ID in “I C I C I C”. All digits were right, and `warnings` was empty.",
+      "audio_url": "/evidence/codes-en.mp3",
+      "clip_duration_s": 16.16,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_06ba0e55-2883-4644-83ae-d69433e20a28",
+        "20261226_d718863f-8ad8-4c47-9fa2-087b4977cbf5",
+        "20261226_770727df-e3e8-4ddf-a8c7-cd7c8b6baacf",
+        "20261226_0a37c720-1297-4b91-9319-a6f2162a2c48",
+        "20261226_08663eff-7346-43c5-a934-bd5f199191e5"
+      ],
+      "workaround": "Show codes and UPI IDs on screen or by SMS. Transcribe spoken ones before playing them.",
+      "suggested_fix": "Expand letter codes into letter names before the voice model, and test that the letters survive.",
+      "main_probe_id": "codes-en",
+      "script": "Your order IND-2026-049 has shipped. Your ticket is #TRX-4471. Your cab is MH 12 AB 3407.",
+      "transcript": "Your order I D N two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H one two A B three four zero seven",
+      "wer": 0.0811,
+      "expected_text": "Your order I N D two zero two six zero four nine has shipped. Your ticket is T R X four four seven one. Your cab is M H one two A B three four zero seven."
+    },
+    {
+      "id": 8,
+      "slug": "markup-spoken",
+      "title": "Markdown headings, HTML tags and empty brackets are spoken",
+      "severity": "high",
+      "products": [
+        "Bulbul"
+      ],
+      "clip_count_label": "4 of 4 clips",
+      "shield_coverage": "fixes",
+      "source_suite": "day2",
+      "summary": "LLMs write Markdown unless told not to, and some of it is read to the caller.",
+      "expected": "Markup is dropped, as **, *, - and [] are, or `warnings` names it.",
+      "actual": "## was heard as “hashtag hashtag”, <b> as “less than b greater than”, <> as “less than greater than” and _ as “underscore”. At most, `warnings` said that some audio could not be quality-checked.",
+      "audio_url": "/evidence/markdown-en.mp3",
+      "clip_duration_s": 17.2,
+      "waveform_regions": [
+        {
+          "start_s": 0.0,
+          "end_s": 1.7,
+          "label": "## heard as “hashtag hashtag”",
+          "kind": "leak"
+        },
+        {
+          "start_s": 7.98,
+          "end_s": 10.14,
+          "label": "<b> read out",
+          "kind": "leak"
+        },
+        {
+          "start_s": 11.12,
+          "end_s": 13.12,
+          "label": "</b> read out",
+          "kind": "leak"
+        }
+      ],
+      "request_ids": [
+        "20261226_f2abd6ff-8b33-42e9-81d4-17faccf17413",
+        "20261226_bb21b487-7aaf-4e07-b80b-ba15466c5846",
+        "20261226_f0295ae3-b7a0-487d-999e-e25fa8e74079",
+        "20261226_4769928f-6272-4221-9e46-540b6f25a180"
+      ],
+      "workaround": "Turn LLM output into plain text before synthesis.",
+      "suggested_fix": "Remove Markdown and HTML in the text normalizer, and name it in `warnings`.",
+      "main_probe_id": "markdown-en",
+      "script": "## Your appointment\n**Important:** please arrive *ten minutes* early. Bring the <b>original</b> documents.\n- Passport\n- Photo",
+      "transcript": "Hashtag hashtag your appointment important please arrive ten minutes early bring the less than b greater than original less than by b greater than documents passport photo",
+      "wer": 0.9286,
+      "expected_text": "Your appointment. Important: please arrive ten minutes early. Bring the original documents. Passport. Photo."
+    },
+    {
+      "id": 9,
+      "slug": "numbers-follow-language-code",
+      "title": "Numbers are read in the language of the code, not of the sentence",
+      "severity": "medium",
+      "products": [
+        "Bulbul"
+      ],
+      "clip_count_label": "2 of 2 clips",
+      "shield_coverage": "warns",
+      "source_suite": "day2",
+      "summary": "The caller switches language, and the amount stays in the old one.",
+      "expected": "₹12,450 is read in the language of the words around it.",
+      "actual": "A Hindi sentence sent as en-IN said “twelve thousand four hundred and fifty rupees” and “three दिन”. An English one sent as hi-IN said “बारह हज़ार चार सौ पचास” and “तीन days”.",
+      "audio_url": "/evidence/hindi-as-english.mp3",
+      "clip_duration_s": 10.48,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_16518fa1-e6fe-42d4-a5a0-58373ba23a75",
+        "20261226_60ed95e2-70bf-4248-89a7-10ba196acc67"
+      ],
+      "workaround": "Detect the language of every reply and send that code, or write numbers as words.",
+      "suggested_fix": "Choose the language of a number from the words around it, or warn about the mismatch.",
+      "main_probe_id": "hindi-as-english",
+      "script": "<happy> आपका रिफंड मंज़ूर हो गया है। कुल ₹12,450 आपको 3 दिन में मिल जाएंगे। [LAUGH] क्या मैं और कुछ मदद करूं?",
+      "transcript": "आपका रिफंड मंज़ूर हो गया है कुल ट्वेल्व थाउज़ेंड फोर हंड्रेड एंड फिफ्टी रुपीज़ आपको थ्री दिन में मिल जाएँगे क्या मैं और कुछ मदद करूँ",
+      "wer": 0.32,
+      "expected_text": "आपका रिफंड मंज़ूर हो गया है। कुल बारह हजार चार सौ पचास रुपये आपको तीन दिन में मिल जाएंगे। क्या मैं और कुछ मदद करूं?"
+    },
+    {
+      "id": 10,
+      "slug": "saaras-translates-numbers",
+      "title": "Verbatim mode writes Hindi numbers as English ones",
+      "severity": "medium",
+      "products": [
+        "Saaras"
+      ],
+      "clip_count_label": "1 clip",
+      "shield_coverage": "unfixable",
+      "source_suite": "day2",
+      "summary": "The clip says the amount in Hindi. Saaras writes it in English, so WER is a perfect 0%.",
+      "expected": "`verbatim` writes the words that were said.",
+      "actual": "Saaras (en-IN, verbatim) wrote “twelve thousand four hundred fifty” and “three days” where the clip says the numbers in Hindi. The clip scored 0% WER.",
+      "audio_url": "/evidence/english-as-hindi.mp3",
+      "clip_duration_s": 9.92,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_60ed95e2-70bf-4248-89a7-10ba196acc67"
+      ],
+      "workaround": "Check clips with mixed languages by ear or with a second ASR.",
+      "suggested_fix": "Keep the spoken language of numbers in `verbatim`, or return a language per word.",
+      "disagreement_chain": [
+        {
+          "stage": "Script",
+          "output": "₹12,450 … 3 days",
+          "status": "ok",
+          "note": "English, sent as hi-IN"
+        },
+        {
+          "stage": "Bulbul",
+          "output": "बारह हज़ार चार सौ पचास … तीन days",
+          "status": "fail",
+          "note": "The numbers are in Hindi"
+        },
+        {
+          "stage": "Saaras",
+          "output": "twelve thousand four hundred fifty … three days",
+          "status": "fail",
+          "note": "English words, 0% WER: missed it"
+        },
+        {
+          "stage": "Whisper",
+          "output": "Bhara, Hazar, Charsa, Pachas … teen days",
+          "status": "ok",
+          "note": "Heard the Hindi numbers"
+        }
+      ],
+      "main_probe_id": "english-as-hindi",
+      "script": "<happy> Your refund has been approved. A total of ₹12,450 will reach you in 3 days. [LAUGH] Can I help you with anything else?",
+      "transcript": "Your refund has been approved. A total of twelve thousand four hundred fifty rupees will reach you in three days. Can I help you with anything else?",
+      "wer": 0.0,
+      "expected_text": "Your refund has been approved. A total of twelve thousand four hundred fifty rupees will reach you in three days. Can I help you with anything else?"
+    },
+    {
+      "id": 11,
+      "slug": "mayura-drops-tags",
+      "title": "Mayura deletes the voice's tags",
+      "severity": "medium",
+      "products": [
+        "Mayura"
+      ],
+      "clip_count_label": "2 of 2 translations",
+      "shield_coverage": "unfixable",
+      "source_suite": "day2",
+      "summary": "Translate a tagged script, and the emotion is gone without a word about it.",
+      "expected": "<happy> and [LAUGH] come back unchanged, or the response says that they are gone.",
+      "actual": "Both tags were missing from the Tamil and the Bengali translation. The amount, UPI and the OTP survived.",
+      "audio_url": "/evidence/mayura-ta.mp3",
+      "clip_duration_s": 13.44,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_9007aca7-97c4-44f1-b7a2-6af7f4e0ae8b",
+        "20261226_6e766123-deeb-4d6b-bb28-94951402b456"
+      ],
+      "workaround": "Replace tags with numbered markers, and put them back after the translation. Translate Script in this app does that.",
+      "suggested_fix": "A `preserve_tags` option, or tags that survive by default.",
+      "main_probe_id": "mayura-ta",
+      "script": "உங்களுடைய UPI பணம் ₹1,25,000 வெற்றிகரமாகச் செலுத்தப்பட்டுள்ளது. 482910 என்ற OTP. அதை யாரிடமும் பகிர வேண்டாம்.",
+      "transcript": "உங்களுடைய யுபிஐ பணம் ஒரு லட்சத்தி இருபத்தி ஐந்தாயிரம் ருபீஸ் வெற்றிகரமாக செலுத்தப்பட்டுள்ளது நான்கு எட்டு இரண்டு ஒன்பது ஒன்று பூஜ்ஜியம் என்ற ஓடிபி அதை யாரிடமும் பகிர வேண்டாம்",
+      "wer": 0.0909,
+      "expected_text": "உங்களுடைய யுபிஐ பணம் ஒரு லட்சத்து இருபத்தி ஐந்தாயிரம் ரூபாய் வெற்றிகரமாக செலுத்தப்பட்டுள்ளது. நான்கு எட்டு இரண்டு ஒன்பது ஒன்று பூஜ்ஜியம் என்ற ஓடிபி. அதை யாரிடமும் பகிர வேண்டாம்."
+    },
+    {
+      "id": 12,
+      "slug": "gujarati-year-chain",
+      "title": "The year ૨૦૨૬ becomes the date 2-02-26, and the quality check passes it",
+      "severity": "high",
+      "products": [
+        "Bulbul",
+        "Dictate",
+        "Prism"
+      ],
+      "clip_count_label": "1 clip",
+      "shield_coverage": "warns",
+      "source_suite": "neon",
+      "summary": "Three products in a row turn a payment deadline into another date.",
+      "expected": "“બે હજાર છવ્વીસ” (two thousand twenty-six), and 2026 in the dictated text.",
+      "actual": "Bulbul read ૨૦૨૬ digit by digit. Dictate wrote that as 2-02-26, with a digit that nobody said. Prism gave the result a 94% chance of keeping the meaning.",
+      "audio_url": "/evidence/neon-num-gu.mp3",
+      "clip_duration_s": 9.68,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_d61db17d-76e4-4ef0-961a-9e3f272be706"
+      ],
+      "workaround": "Write Gujarati years in words, and compare numbers and dates outside Prism.",
+      "suggested_fix": "Read four-digit Gujarati years as Hindi and Bengali ones are read. In Dictate, never write more digits than were spoken. Teach Prism pairs such as 2026 and 2-02-26.",
+      "disagreement_chain": [
+        {
+          "stage": "Script",
+          "output": "૨૦૨૬ (2026)",
+          "status": "ok"
+        },
+        {
+          "stage": "Bulbul",
+          "output": "“two zero two six”",
+          "status": "fail",
+          "note": "બે શૂન્ય બે છ, digit by digit"
+        },
+        {
+          "stage": "Dictate",
+          "output": "2-02-26",
+          "status": "fail",
+          "note": "Four digits became a date with five"
+        },
+        {
+          "stage": "Prism",
+          "output": "94% meaning kept",
+          "status": "fail",
+          "note": "Missed it"
+        }
+      ],
+      "main_probe_id": "neon-num-gu",
+      "script": "તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે શૂન્ય બે છ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+      "wer": 0.625,
+      "expected_text": "તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે."
+    },
+    {
+      "id": 13,
+      "slug": "buzz-before-word",
+      "title": "“What?!” starts with over a second of buzz",
+      "severity": "medium",
+      "products": [
+        "Bulbul"
+      ],
+      "clip_count_label": "1 clip",
+      "shield_coverage": "postflight",
+      "source_suite": "astra",
+      "summary": "A drawn-out “vvvv” before the word, in a clip that scores 0% WER.",
+      "expected": "One short exclamation that starts at once.",
+      "actual": "The word starts at 1.371 s of a 2.08 s clip. The sound before it measures −22.7 dBFS. Five other punctuation clips start within 26 ms.",
+      "audio_url": "/evidence/what.mp3",
+      "clip_duration_s": 2.08,
+      "waveform_regions": [
+        {
+          "start_s": 0.0,
+          "end_s": 1.371,
+          "label": "Buzz before word · WER 0%",
+          "kind": "buzz"
+        }
+      ],
+      "request_ids": [
+        "20261226_a562d1b6-aaec-438d-a7a8-7b1612fc2734"
+      ],
+      "workaround": "Check the audio of one-word replies, or use a longer phrase such as “What happened?”.",
+      "suggested_fix": "Check for extreme phoneme durations before returning the audio.",
+      "main_probe_id": "what",
+      "script": "What?!",
+      "transcript": "What?",
+      "wer": 0.0,
+      "expected_text": "What?!"
+    },
+    {
+      "id": 14,
+      "slug": "we-won-becomes-v1",
+      "title": "“We won!” came back as “V1!” in one of three identical runs",
+      "severity": "medium",
+      "products": [
+        "Bulbul",
+        "Saaras"
+      ],
+      "clip_count_label": "1 of 3 runs",
+      "shield_coverage": "unfixable",
+      "source_suite": "astra",
+      "summary": "In a Hindi sentence, two English words turned into something like a product code.",
+      "expected": "अरे वाह! We won! किसी को मत बताना।",
+      "actual": "Run 1 came back with “V1!”, at 25% WER. Runs 2 and 3 matched. The clip sounds close to “vee one”, so the fault may be in the voice, the recognizer or both.",
+      "audio_url": "/evidence/repeat-1.mp3",
+      "clip_duration_s": 4.9,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_39ea47bb-c84f-4bd0-b26b-75837424dbfa",
+        "20261226_b2f1a76f-eba8-4a9e-89f3-0aa279c12d6b",
+        "20261226_36c161e1-b76e-4b48-bcc4-e07334bf5068"
+      ],
+      "workaround": "Use a longer phrase such as “We won the match!”, and check identifiers before use.",
+      "suggested_fix": "Test mixed-language decoding on near-homophones, and return alternatives when unsure.",
+      "main_probe_id": "repeat-1",
+      "script": "<shout> अरे वाह! We won! [LAUGH] <whisper> किसी को मत बताना।",
+      "transcript": "अरे वाह! V1! किसी को मत बताना।",
+      "wer": 0.25,
+      "expected_text": "अरे वाह! We won! किसी को मत बताना।"
+    },
+    {
+      "id": 15,
+      "slug": "dictate-transliterates-hinglish",
+      "title": "Dictate writes every English word of a Hinglish sentence in Devanagari",
+      "severity": "medium",
+      "products": [
+        "Dictate",
+        "Prism"
+      ],
+      "clip_count_label": "1 clip",
+      "shield_coverage": "unfixable",
+      "source_suite": "neon",
+      "summary": "Search and CRM tools that look for “client” or “deadline” find nothing.",
+      "expected": "client, deadline and Manager stay in Latin letters, as in Saaras' `codemix` mode.",
+      "actual": "All six English words came back in Devanagari and the sentence was split in two: 41.2% WER, against 0% adjusted for Saaras. Prism gave the two almost the same score.",
+      "audio_url": "/evidence/mix-hinglish.mp3",
+      "clip_duration_s": 7.06,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_24ecfbae-a774-4e2d-a2ee-3b99a407eb04"
+      ],
+      "workaround": "Use Saaras with mode=codemix for mixed speech.",
+      "suggested_fix": "Give Dictate a script option with `native` and `codemix`, like Saaras.",
+      "disagreement_chain": [
+        {
+          "stage": "Script",
+          "output": "client ने deadline extend कर दी",
+          "status": "ok"
+        },
+        {
+          "stage": "Saaras",
+          "output": "client ने deadline extend कर दी",
+          "status": "ok",
+          "note": "0% adjusted WER"
+        },
+        {
+          "stage": "Dictate",
+          "output": "क्लाइंट ने डेडलाइन एक्सटेंड कर दी",
+          "status": "fail",
+          "note": "41.2% WER"
+        },
+        {
+          "stage": "Prism",
+          "output": "97% meaning kept, 5% rewritten",
+          "status": "warn",
+          "note": "The meaning is kept, the script is not"
+        }
+      ],
+      "main_probe_id": "mix-hinglish",
+      "script": "<happy> कल का standup skip कर दो, client ने deadline extend कर दी है। [LAUGH] <whisper> Manager को मत बताना।",
+      "transcript": "कल का stand-up skip कर दो, client ने deadline extend कर दी है। Manager को मत बताना।",
+      "wer": 0.1176,
+      "expected_text": "कल का standup skip कर दो, client ने deadline extend कर दी है। Manager को मत बताना।"
+    },
+    {
+      "id": 16,
+      "slug": "dictate-currency-inconsistent",
+      "title": "Dictate writes rupees as ₹ in Tamil but as a word in Gujarati",
+      "severity": "medium",
+      "products": [
+        "Dictate"
+      ],
+      "clip_count_label": "2 clips compared",
+      "shield_coverage": "unfixable",
+      "source_suite": "neon",
+      "summary": "The same kind of amount comes back in two formats, depending on the language.",
+      "expected": "One rule for amounts in every language.",
+      "actual": "In Tamil, the spoken ரூபாய் was dropped twice and ₹ put in front. In Gujarati, રૂપિયા stayed and there was no ₹.",
+      "audio_url": "/evidence/neon-num-ta.mp3",
+      "clip_duration_s": 9.68,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_57e11dd9-b1f5-41b8-a0c1-185b5f3fa192",
+        "20261226_d61db17d-76e4-4ef0-961a-9e3f272be706"
+      ],
+      "workaround": "Bring ₹N and “N rupees” to one form before comparing.",
+      "suggested_fix": "Use one currency format across languages, or document each.",
+      "disagreement_chain": [
+        {
+          "stage": "Tamil script",
+          "output": "௧௨,௪௫௦ ரூபாய்",
+          "status": "ok"
+        },
+        {
+          "stage": "Dictate, Tamil",
+          "output": "₹12,450",
+          "status": "warn",
+          "note": "The word for rupees is gone"
+        },
+        {
+          "stage": "Gujarati script",
+          "output": "૧૨,૪૫૦ રૂપિયા",
+          "status": "ok"
+        },
+        {
+          "stage": "Dictate, Gujarati",
+          "output": "12,450 રૂપિયા",
+          "status": "warn",
+          "note": "No ₹"
+        }
+      ],
+      "main_probe_id": "neon-num-ta",
+      "script": "உங்கள் டோக்கன் எண் ௧௨௩ மற்றும் கட்டணம் ௧௨,௪௫௦ ரூபாய். கூடுதல் கட்டணம் 350 ரூபாய்.",
+      "transcript": "உங்கள் டோக்கன் எண் நூற்றி இருபத்து மூன்று மற்றும் கட்டணம் பன்னிரண்டாயிரத்து நானூற்று ஐம்பது ரூபாய் கூடுதல் கட்டணம் முந்நூற்று ஐம்பது ரூபாய்",
+      "wer": 0.6154,
+      "expected_text": "உங்கள் டோக்கன் எண் ௧௨௩ மற்றும் கட்டணம் ௧௨,௪௫௦ ரூபாய். கூடுதல் கட்டணம் 350 ரூபாய்."
+    },
+    {
+      "id": 17,
+      "slug": "dead-air-and-peaks",
+      "title": "Long digital silence inside a sentence, and peaks at full scale",
+      "severity": "medium",
+      "products": [
+        "Bulbul"
+      ],
+      "clip_count_label": "6 of 76 clips have a gap",
+      "shield_coverage": "postflight",
+      "source_suite": "neon and astra",
+      "summary": "A gap of over 600 ms sounds like a dropped call. WER cannot see it.",
+      "expected": "Pauses of 400 ms or less with some room tone, and peaks below −1 dBFS.",
+      "actual": "The Kannada clip goes silent for 669 ms, 503 ms of it exact zeros, and the Bengali one for 639 ms at 0% WER. 6 of 76 saved clips have a gap over 600 ms, and 28 touch full scale. None of those peaks lasts long enough to hear.",
+      "audio_url": "/evidence/neon-expr-kn.mp3",
+      "clip_duration_s": 11.4,
+      "waveform_regions": [
+        {
+          "start_s": 0.089,
+          "end_s": 0.109,
+          "label": "1 sample at full scale",
+          "kind": "clip"
+        },
+        {
+          "start_s": 7.722,
+          "end_s": 8.391,
+          "label": "669 ms gap (503 ms digital zero)",
+          "kind": "dead_air"
+        }
+      ],
+      "request_ids": [
+        "20261226_1c17a12c-eae6-477b-af91-72be0f00dfda",
+        "20261226_278afd2e-7e0b-455f-87f8-faa7b04c05ca",
+        "20261225_26abcb96-cf8a-49d0-b9a8-c7290e5af783",
+        "20261225_48a80331-a192-46a0-83b9-517c87a607fe",
+        "20261226_f1826ea9-b86e-4c74-b69a-fd06704ab30f",
+        "20261226_83e66dfb-50d1-4b62-b8c4-4a3497fd1d6e",
+        "20261226_cd5ea122-dbe3-44bd-a299-7b1968c352a4",
+        "20261226_5072e7f1-3b15-4115-bf01-2fb6fb2f4fae",
+        "20261226_71122eaf-a1f8-4e7e-8fe6-a309f707ec0e",
+        "20261226_684a5e64-ca16-4228-a41a-980ed3ada128"
+      ],
+      "workaround": "Shorten silence over 450 ms, and leave headroom before phone or Opus encoding.",
+      "suggested_fix": "Cap the pause around tags such as [SIGH], and limit peaks to −1 dBTP.",
+      "main_probe_id": "neon-expr-kn",
+      "script": "<excited> ನಾಳೆ ನಾವು ಮೈಸೂರಿಗೆ ಪ್ರವಾಸ ಹೋಗುತ್ತಿದ್ದೇವೆ! [LAUGH] <whisper> ಆದರೆ ಈ ವಿಷಯ ಇನ್ನೂ ಅಪ್ಪನಿಗೆ ಗೊತ್ತಿಲ್ಲ. [SIGH] <sad> ಮಳೆ ಬಂದರೆ ಎಲ್ಲಾ ಯೋಜನೆ ಹಾಳಾಗುತ್ತದೆ.",
+      "transcript": "ನಾಳೆ ನಾವು ಮೈಸೂರಿಗೆ ಪ್ರವಾಸ ಹೋಗುತ್ತಿದ್ದೇವೆ ಆದರೆ ಈ ವಿಷಯ ಇನ್ನೂ ಅಪ್ಪನಿಗೆ ಗೊತ್ತಿಲ್ಲ ಮಳೆ ಬಂದರೆ ಎಲ್ಲ ಯೋಜನೆ ಹಾಳಾಗುತ್ತದೆ",
+      "wer": 0.0625,
+      "expected_text": "ನಾಳೆ ನಾವು ಮೈಸೂರಿಗೆ ಪ್ರವಾಸ ಹೋಗುತ್ತಿದ್ದೇವೆ! ಆದರೆ ಈ ವಿಷಯ ಇನ್ನೂ ಅಪ್ಪನಿಗೆ ಗೊತ್ತಿಲ್ಲ. ಮಳೆ ಬಂದರೆ ಎಲ್ಲಾ ಯೋಜನೆ ಹಾಳಾಗುತ್ತದೆ."
+    },
+    {
+      "id": 18,
+      "slug": "prism-odia-confidence",
+      "title": "Prism scores an exact Odia match far below one with an error",
+      "severity": "medium",
+      "products": [
+        "Prism"
+      ],
+      "clip_count_label": "1 clip",
+      "shield_coverage": "unfixable",
+      "source_suite": "neon",
+      "summary": "The better transcript gets the worse score: 69% against 95%.",
+      "expected": "Text with every word right scores at least as high as text with 10% WER.",
+      "actual": "Dictate's text, with 0% WER, scored 68.7%. Saaras' text, with two words joined into one, scored 94.5%.",
+      "audio_url": "/evidence/neon-expr-od.mp3",
+      "clip_duration_s": 10.36,
+      "waveform_regions": [],
+      "request_ids": [
+        "20261226_744950a1-1e10-4d81-91be-193e4d6644ad"
+      ],
+      "workaround": "Pass exact matches by CER first, and do not use a strict Prism limit for Odia.",
+      "suggested_fix": "Calibrate Prism on Odia, and test that punctuation does not move the score.",
+      "disagreement_chain": [
+        {
+          "stage": "Saaras",
+          "output": "10% WER, two words joined",
+          "status": "warn"
+        },
+        {
+          "stage": "Prism on Saaras",
+          "output": "94.5% meaning kept",
+          "status": "ok"
+        },
+        {
+          "stage": "Dictate",
+          "output": "0% WER, every word right",
+          "status": "ok"
+        },
+        {
+          "stage": "Prism on Dictate",
+          "output": "68.7% meaning kept",
+          "status": "fail",
+          "note": "25.9 points lower for the better text"
+        }
+      ],
+      "main_probe_id": "neon-expr-od",
+      "script": "<excited> ଆଜି ଆମ ବିଦ୍ୟାଳୟରେ ବାର୍ଷିକ ଉତ୍ସବ ଅଛି! [LAUGH] <whisper> କିନ୍ତୁ ନାଟକର ଶେଷ ଦୃଶ୍ୟ କାହାକୁ କୁହ ନାହିଁ। [SIGH] <sad> ମୋର ପ୍ରିୟ ସାଙ୍ଗ ଆଜି ଆସି ପାରିଲା ନାହିଁ।",
+      "transcript": "ଆଜି ଆମ ବିଦ୍ୟାଳୟରେ ବାର୍ଷିକ ଉତ୍ସବ ଅଛି କିନ୍ତୁ ନାଟକର ଶେଷ ଦୃଶ୍ୟ କାହାକୁ କୁହ ନାହିଁ ମୋର ପ୍ରିୟ ସାଙ୍ଗ ଆଜି ଆସିପାରିଲା ନାହିଁ",
+      "wer": 0.1,
+      "expected_text": "ଆଜି ଆମ ବିଦ୍ୟାଳୟରେ ବାର୍ଷିକ ଉତ୍ସବ ଅଛି! କିନ୍ତୁ ନାଟକର ଶେଷ ଦୃଶ୍ୟ କାହାକୁ କୁହ ନାହିଁ। ମୋର ପ୍ରିୟ ସାଙ୍ଗ ଆଜି ଆସି ପାରିଲା ନାହିଁ।"
+    }
+  ]
+}

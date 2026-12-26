@@ -1,0 +1,234 @@
+{
+  "languages": [
+    {
+      "code": "hi-IN",
+      "name": "Hindi",
+      "native_name": "हिन्दी",
+      "baseline": {
+        "status": "pass",
+        "wer": 0.0526,
+        "leaks": 0,
+        "probe_id": "hi-secret"
+      },
+      "expressive_tags": {
+        "status": "pass",
+        "wer": 0.0606,
+        "leaks": 0,
+        "probe_id": "long-hi"
+      },
+      "native_numerals": {
+        "status": "pass",
+        "note": "All 3 numbers read correctly",
+        "probe_id": "neon-num-hi"
+      }
+    },
+    {
+      "code": "en-IN",
+      "name": "English (India)",
+      "native_name": "English",
+      "baseline": {
+        "status": "pass",
+        "wer": 0.0556,
+        "leaks": 0,
+        "probe_id": "en-midnight-cat"
+      },
+      "expressive_tags": {
+        "status": "pass",
+        "wer": 0.0167,
+        "leaks": 0,
+        "probe_id": "long-en"
+      },
+      "native_numerals": {
+        "status": "not_tested",
+        "note": "English has no numerals of its own."
+      }
+    },
+    {
+      "code": "bn-IN",
+      "name": "Bengali",
+      "native_name": "বাংলা",
+      "baseline": {
+        "status": "warn",
+        "wer": 0.0625,
+        "leaks": 0,
+        "probe_id": "bn-festival",
+        "note": "678 ms of silence inside the clip"
+      },
+      "expressive_tags": {
+        "status": "warn",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "neon-expr-bn",
+        "note": "639 ms of silence inside the clip"
+      },
+      "native_numerals": {
+        "status": "pass",
+        "note": "All 3 numbers read correctly",
+        "probe_id": "neon-num-bn"
+      }
+    },
+    {
+      "code": "ta-IN",
+      "name": "Tamil",
+      "native_name": "தமிழ்",
+      "baseline": {
+        "status": "pass",
+        "wer": 0.0625,
+        "leaks": 0,
+        "probe_id": "ta-journey"
+      },
+      "expressive_tags": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "neon-expr-ta"
+      },
+      "native_numerals": {
+        "status": "pass",
+        "note": "All 3 numbers read correctly",
+        "probe_id": "neon-num-ta"
+      }
+    },
+    {
+      "code": "te-IN",
+      "name": "Telugu",
+      "native_name": "తెలుగు",
+      "baseline": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "te-sleeping-baby"
+      },
+      "expressive_tags": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "neon-expr-te"
+      },
+      "native_numerals": {
+        "status": "not_tested"
+      }
+    },
+    {
+      "code": "gu-IN",
+      "name": "Gujarati",
+      "native_name": "ગુજરાતી",
+      "baseline": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "gu-guests"
+      },
+      "expressive_tags": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "neon-expr-gu"
+      },
+      "native_numerals": {
+        "status": "fail",
+        "note": "Misread ૨૦૨૬",
+        "probe_id": "neon-num-gu"
+      }
+    },
+    {
+      "code": "kn-IN",
+      "name": "Kannada",
+      "native_name": "ಕನ್ನಡ",
+      "baseline": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "kn-village-fair"
+      },
+      "expressive_tags": {
+        "status": "warn",
+        "wer": 0.0625,
+        "leaks": 0,
+        "probe_id": "neon-expr-kn",
+        "note": "669 ms of silence inside the clip"
+      },
+      "native_numerals": {
+        "status": "not_tested"
+      }
+    },
+    {
+      "code": "ml-IN",
+      "name": "Malayalam",
+      "native_name": "മലയാളം",
+      "baseline": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "ml-feast"
+      },
+      "expressive_tags": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "neon-expr-ml"
+      },
+      "native_numerals": {
+        "status": "not_tested"
+      }
+    },
+    {
+      "code": "mr-IN",
+      "name": "Marathi",
+      "native_name": "मराठी",
+      "baseline": {
+        "status": "warn",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "mr-forest-story",
+        "note": "718 ms of silence inside the clip"
+      },
+      "expressive_tags": {
+        "status": "not_tested"
+      },
+      "native_numerals": {
+        "status": "not_tested"
+      }
+    },
+    {
+      "code": "pa-IN",
+      "name": "Punjabi",
+      "native_name": "ਪੰਜਾਬੀ",
+      "baseline": {
+        "status": "warn",
+        "wer": 0.1333,
+        "leaks": 0,
+        "probe_id": "pa-mela"
+      },
+      "expressive_tags": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "neon-expr-pa"
+      },
+      "native_numerals": {
+        "status": "not_tested"
+      }
+    },
+    {
+      "code": "od-IN",
+      "name": "Odia",
+      "native_name": "ଓଡ଼ିଆ",
+      "baseline": {
+        "status": "pass",
+        "wer": 0.0,
+        "leaks": 0,
+        "probe_id": "od-pitha"
+      },
+      "expressive_tags": {
+        "status": "pass",
+        "wer": 0.1,
+        "leaks": 0,
+        "probe_id": "neon-expr-od"
+      },
+      "native_numerals": {
+        "status": "not_tested"
+      }
+    }
+  ]
+}

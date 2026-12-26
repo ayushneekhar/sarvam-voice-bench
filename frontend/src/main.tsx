@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowUpRight,
+
   AudioWaveform,
   CircleHelp,
   Cpu,
   FlaskConical,
   Headphones,
-  Layers,
+
   RefreshCw,
   X,
 } from 'lucide-react'
@@ -19,6 +19,7 @@ import {
   fallback,
   sampleClip,
   summarize,
+  supported,
   type Benchmarks,
   type BenchmarkRun,
   type Clip,
@@ -30,34 +31,28 @@ import { demoRuns, simulate } from './demo'
 import { Studio, type Action, type Execute } from './Studio'
 import { Bench, Dialog, RunDetail } from './Bench'
 import { VoiceAgent } from './VoiceAgent'
-import { StressMatrix } from './StressMatrix'
-import { Cowork } from './Cowork'
+import { Findings } from './Findings'
+import { Products } from './Products'
+import { preflight } from './shield'
 import { Showcase } from './Showcase'
 import type { DubJob } from './Dub'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
+import './verdict.css'
 
 const tabs = [
-  { name: 'Studio', icon: AudioWaveform, title: 'Catch what your voice model says by mistake.' },
-  { name: 'Stress Bench', icon: FlaskConical, title: 'WER & Tag-Leak Stress Bench' },
-  { name: 'Showcase', icon: Layers, title: 'Multilingual Showcase' },
-  { name: 'Findings', icon: CircleHelp, title: 'Beta tester findings' },
-  { name: 'Voice Agent', icon: Headphones, title: 'Voice Agent Lab' },
+  { path: '#/', name: 'Findings', icon: FlaskConical, title: 'Findings' },
+  { path: '#/studio', name: 'Studio', icon: AudioWaveform, title: 'Expressive Studio' },
+  { path: '#/voice-agent', name: 'Voice Agent', icon: Headphones, title: 'Voice Agent Lab' },
+  { path: '#/products', name: 'Products', icon: Cpu, title: '11 Sarvam products' },
 ]
-const products = [
-  ['Bulbul', 'synthesize', 'Synthesize speech'],
-  ['Saaras', 'stress', 'Run a WER stress test'],
-  ['Mayura', 'translate', 'Translate script'],
-  ['Sarvam 105B', 'direct', 'AI Script Director'],
-  ['Dictate', 'dictate', 'Voice Dictate'],
-  ['Document AI', 'import', 'Import PDF or image'],
-  ['Prism', 'quality', 'Quality Gate'],
-  ['Token Factory', 'opinion', 'Get a second opinion on a saved run'],
-  ['Content Studio', 'dub', 'Dub a clip'],
-  ['Voice Agents', 'agent', 'Open Voice Agent Lab'],
-  ['Cowork', 'cowork', 'Connect a Cowork agent'],
-]
+
+function route() {
+  const bug = location.hash.match(/^#\/bug\/(\d+)$/)
+  return { page: Math.max(0, tabs.findIndex(t => t.path === location.hash)), id: bug ? Number(bug[1]) : undefined }
+}
+
 const initial: Script = {
   text: example,
   speaker: 'aditya',
@@ -66,15 +61,16 @@ const initial: Script = {
 }
 
 function App() {
-  const [page, setPage] = useState(0)
-  const [agentOpened, setAgentOpened] = useState(false)
+  const [{page, id}, setRoute] = useState(route)
+  const [agentOpened, setAgentOpened] = useState(page === 2)
+  const [shield, setShield] = useState(true)
+  const [target, focusProduct] = useState('')
   const [help, setHelp] = useState(false)
   const [mode, setMode] = useState<'Connecting' | 'Demo mode' | 'API online'>('Connecting')
   const [options, setOptions] = useState(fallback)
   const [script, change] = useState(initial)
   const [clip, setClip] = useState<Clip & { input?: Script }>()
   const [dub, setDub] = useState<DubJob>()
-  const [featured, setFeatured] = useState(false)
   const [before, setBefore] = useState<BenchmarkRun>()
   const [history, setHistory] = useState<Benchmarks>(() => summarize(demoRuns()))
   const [run, inspect] = useState<BenchmarkRun>()
@@ -107,17 +103,30 @@ function App() {
     }
   }
   useEffect(() => {
+    if (!location.hash) window.history.replaceState(null, '', '#/')
     void connect()
+    function follow() {
+      const next = route()
+      notify('')
+      inspect(undefined)
+      setBefore(undefined)
+      if (next.page === 2) setAgentOpened(true)
+      document.querySelectorAll('audio').forEach(a => a.pause())
+      setRoute(next)
+      window.scrollTo(0,0)
+    }
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
   }, [])
   useEffect(() => {
-    if (!live || pending || (page !== 1 && history.runs.length)) return
+    if (!live || pending || (page !== 0 && history.runs.length)) return
     let active = true
     api<Benchmarks>('benchmarks')
       .then((data) => {
         if (active) setHistory(data)
       })
       .catch(() => {
-        if (active) notify('Could not refresh benchmark history. Reopen the bench to retry.')
+        if (active) notify('Could not refresh benchmark history. Return to Findings to retry.')
       })
     return () => {
       active = false
@@ -129,24 +138,6 @@ function App() {
         .getElementById('studio-output')
         ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [clip])
-  const leak =
-    history.featured_leak_run ??
-    history.runs
-      .filter((r) => r.tag_leak_detected)
-      .sort((a, b) => b.leaked_tags.length - a.leaked_tags.length || b.wer - a.wer)[0]
-  const hear = (
-    <button
-      className="primary compact"
-      disabled={!live || !leak || !!pending}
-      onClick={() => {
-        document.querySelector<HTMLAudioElement>('#studio-output audio')?.pause()
-        setFeatured(true)
-        inspect(leak)
-      }}
-    >
-      Hear a real tag leak →
-    </button>
-  )
   function remember(result: BenchmarkRun) {
     setHistory((prev) => ({
       ...summarize([result, ...prev.runs.filter((r) => r.id !== result.id)]),
@@ -154,60 +145,43 @@ function App() {
     }))
   }
   function navigate(index: number) {
-    notify('')
-    if (index === 4) setAgentOpened(true)
-    document.querySelectorAll('audio').forEach((player) => player.pause())
-    setPage(index)
-    window.scrollTo(0, 0)
+    location.hash = tabs[index].path
   }
   function openProduct(target: string) {
-    if (target === 'agent') return navigate(4)
-    if (target === 'cowork') {
-      navigate(3)
-    } else if (target === 'opinion') {
-      const saved = history.runs[0] ?? leak
-      if (!saved) {
-        navigate(0)
-        notify(
-          'Run a WER stress test first, then choose Second opinion to compare Sarvam 105B with a Token Factory model.',
-        )
-        target = 'stress'
-      } else {
-        document.querySelectorAll('audio').forEach((player) => player.pause())
-        inspect(saved)
-      }
-    } else {
-      navigate(0)
+    if (target === 'agent') return navigate(2)
+    if (target === 'opinion') {
+      const saved = history.featured_leak_run ?? history.runs[0]
+      if (saved) return inspect(saved)
+      target = 'stress'
     }
-    requestAnimationFrame(() => {
-      const control = document.getElementById(target)
-      if (!control) return
-      const fold = control.closest('details')
-      if (fold) fold.open = true
-      control.scrollIntoView({ block: 'center' })
-      control.focus({ preventScroll: true })
-      control.animate(
-        [
-          { outline: '2px solid var(--gold)', outlineOffset: '3px' },
-          { outline: '2px solid transparent', outlineOffset: '3px' },
-        ],
-        1800,
-      )
-    })
+    if (target !== 'cowork') navigate(1)
+    focusProduct(target)
   }
+  useEffect(() => {
+    if (!target) return
+    const control = document.getElementById(target)
+    if (!control) return
+    const fold = control.closest('details')
+    if (fold) fold.open = true
+    control.scrollIntoView({ block: 'center' })
+    control.focus({ preventScroll: true })
+    control.animate([{outline:'2px solid var(--gold)'},{outline:'2px solid transparent'}],1800)
+    focusProduct('')
+  }, [target,page])
+
   const execute: Execute = async (action, input) => {
     const { text, language_code, speaker, preset_id } = input
-    const body = { text, language_code, speaker }
+    const body = { text, language_code, speaker, shield }
     setPending({ action, text })
     notify('')
     try {
+      if (shield && (!live || !await supported('shield/examples'))) body.text = preflight(text, language_code).cleaned
       if (!live) await new Promise((resolve) => setTimeout(resolve, 400))
       if (action === 'stress-test') {
         const result = live
           ? await api<BenchmarkRun>(action, { ...body, preset_id })
-          : simulate(input)
+          : simulate({...input, text: body.text})
         remember(result)
-        navigate(1)
         inspect(result)
       } else if (live) {
         const result = await api<Synthesis>(action, body)
@@ -217,7 +191,7 @@ function App() {
           input,
           src: 'data:' + result.mime_type + ';base64,' + result.audio_base64,
         })
-        setPage(0)
+        navigate(1)
       } else {
         setClip({ ...sampleClip, id: String(Date.now()) })
         notify(
@@ -281,32 +255,14 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        <div className="page-title">
-          <div>
-            <h1>{tabs[page].title}</h1>
-            {page === 0 && (
-              <p className="muted mt-2">
-                Test speech across 11 Indian languages with {products.length} Sarvam products.
-              </p>
-            )}
-          </div>
-          {page === 0 && (
-            <div className="flex flex-wrap gap-2 items-center">
-              {hear}
-              <button className="secondary browse" onClick={() => navigate(2)}>
-                <Layers />
-                Browse presets
-                <ArrowUpRight />
-              </button>
-            </div>
-          )}
-          {page === 1 && (
-            <button className="secondary compact" onClick={() => navigate(3)}>
-              Stress Probe Matrix <ArrowUpRight />
-            </button>
-          )}
-          {page === 2 && <span className="muted">{options.presets.length} presets</span>}
-        </div>
+        {page !== 0 && <div className="page-title">
+          <h1>{tabs[page].title}</h1>
+          {page === 1 && <button className="secondary compact" onClick={() => {
+            const fold = document.querySelector<HTMLDetailsElement>('#presets')!
+            fold.open = true
+            fold.scrollIntoView({block: 'start'})
+          }}>Browse presets</button>}
+        </div>}
         {notice && (
           <div role="status" className="notice">
             {notice}
@@ -315,8 +271,11 @@ function App() {
             </button>
           </div>
         )}
-        {page === 0 && (
+        {page === 0 && <Findings id={id}><Bench data={history} inspect={inspect} /></Findings>}
+        {page === 1 && <>
           <Studio
+            shield={shield}
+            toggleShield={() => setShield(!shield)}
             catalog={options}
             script={script}
             change={change}
@@ -327,79 +286,36 @@ function App() {
             setDub={setDub}
             pending={mode === 'Connecting' ? 'connecting' : pending?.action}
           />
-        )}
-        {page === 1 && <Bench data={history} inspect={inspect} />}
-        {page === 2 && (
+          <details className="fold" id="presets">
+          <summary>Showcase · {options.presets.length} presets</summary>
           <Showcase
             presets={options.presets}
             execute={execute}
             pending={mode === 'Connecting' ? 'connecting' : pending?.text}
             load={(p) => {
               change(p)
-              navigate(0)
+              window.scrollTo(0,0)
             }}
           />
-        )}
+          </details>
+        </>}
         {agentOpened && mode !== 'Connecting' && (
-          <div hidden={page !== 4}>
+          <div hidden={page !== 2}>
             <VoiceAgent key={mode} live={live} languages={options.languages} />
           </div>
         )}
-        {page === 4 && mode === 'Connecting' && <p role="status">Connecting…</p>}
-        {page === 3 && (
-          <>
-            <StressMatrix />
-            <Cowork />
-            <section className="panel findings">
-              <h2>Unsupported tags can become speech</h2>
-              <p>
-                Bulbul read angle brackets aloud. Saaras heard “less than calm, greater than” and
-                “less than surprised, greater than”. The probe recorded 87.5% WER and zero API
-                warnings.
-              </p>
-              {hear}
-              <h2>Order codes can change letters</h2>
-              <p>
-                In 4 of 5 clips, IND-2026-049 was spelled “I D N” or “I D A”. The digits were right
-                and the API gave no warning. Listen under “OTPs, UPI IDs and codes” above.
-              </p>
-              <h2>Six exact matches in 11 languages</h2>
-              <p>
-                The baseline averaged 3.3% word error rate with no detected tag leaks. Each language
-                had one short script.
-              </p>
-              <h2>Hinglish can change scripts</h2>
-              <p>
-                The same word in Latin and Devanagari counts as a mismatch. Listen before treating
-                every edit as a pronunciation error.
-              </p>
-              <h2>Dictate and Saaras answer different questions</h2>
-              <p>
-                Dictate edits speech into finished text. Compare it with the Saaras transcript on
-                the same recording to see what the cleanup changes.
-              </p>
-            </section>
-          </>
-        )}
-        <footer aria-label="Sarvam products">
-          <Cpu />
-          {products.map(([product, target, action]) => (
-            <button key={product} title={action} onClick={() => openProduct(target)}>
-              {product}
-            </button>
-          ))}
-        </footer>
+        {page === 2 && mode === 'Connecting' && <p role="status">Connecting…</p>}
+        {page === 3 && <Products open={openProduct}/>}
       </main>
       {run && (
         <RunDetail
           key={run.id}
           run={run}
           demo={!live}
-          featured={featured}
+          shield={shield}
           before={before}
           retested={(next) => {
             setBefore(run)
-            setFeatured(false)
             remember(next)
             change({
               text: next.raw_text,
@@ -411,16 +327,14 @@ function App() {
           }}
           close={() => {
             inspect(undefined)
-            setFeatured(false)
             setBefore(undefined)
           }}
           load={(text) => {
             const { language_code, speaker } = run
             change({ text, language_code, speaker, preset_id: null })
             inspect(undefined)
-            setFeatured(false)
             setBefore(undefined)
-            navigate(0)
+            navigate(1)
           }}
         />
       )}
@@ -431,9 +345,8 @@ function App() {
             {!live ? (
               <>
                 <p>
-                  The API is offline or unconfigured. Demo mode uses a fixed English sample from
-                  Sound and simulated results for this session. Connecting replaces demo history
-                  with live results.
+                  Findings, Shield comparisons and the opening conversation replay saved recordings.
+                  New demo requests use a fixed English sample and simulated results.
                 </p>
                 <button
                   className="secondary"
@@ -455,7 +368,8 @@ function App() {
             <h3>Expressive Studio</h3>
             <p>
               Place the cursor in your script, then choose an emotion or sound. Live preview
-              highlights the tags as you type. Press Ctrl or ⌘ with Enter to synthesize.
+              highlights the tags as you type. Preflight removes unsupported markup before speech.
+              Turn it off to test the original. Press Ctrl or ⌘ with Enter to synthesize.
             </p>
             <h3>Script tools</h3>
             <p>
@@ -481,7 +395,7 @@ function App() {
               credits. Demo replies use a fixed recording. Copied turn reports include the preceding
               messages.
             </p>
-            <h3>Stress Bench</h3>
+            <h3>All Probes · Findings</h3>
             <p>
               A test sends speech back through Sarvam Saaras ASR. Word and character error rates
               (WER and CER) measure edits against the expected spoken text. Lower is better. A tag
@@ -497,7 +411,7 @@ function App() {
             </p>
             <h3>Cowork Connector</h3>
             <p>
-              The connector on the Findings page lets a Sarvam Cowork agent read the audit and the
+              The connector on the Products page lets a Sarvam Cowork agent read the audit and the
               findings report. The agent can run it every day. It uses saved evidence and no
               credits.
             </p>

@@ -14,6 +14,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import type { Clip } from './data'
+import type { Postflight, Region } from './evidence'
 
 export function CopyButton({
   value,
@@ -79,12 +80,13 @@ export function Inspector({ clip }: { clip: Clip }) {
   )
 }
 
-function Waveform({ src, progress }: { src: string; progress: number }) {
+function Waveform({ src, progress, regions }: { src: string; progress: number; regions: Region[] }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const el = canvas.current!
     const ctx = el.getContext('2d')!
     const controller = new AbortController()
+    let duration = 0
     let samples: Float32Array | undefined
     function draw() {
       const w = el.clientWidth
@@ -94,6 +96,16 @@ function Waveform({ src, progress }: { src: string; progress: number }) {
       el.width = w * scale
       el.height = h * scale
       ctx.scale(scale, scale)
+      for (const region of regions) {
+        if (!duration) break
+        const start = (region.start_s / duration) * w
+        const width = Math.max(3, ((region.end_s - region.start_s) / duration) * w)
+        const color = region.kind === 'dead_air' ? '#ffb341' : '#ff515e'
+        ctx.fillStyle = color + '44'
+        ctx.fillRect(start, 0, width, h)
+        ctx.fillStyle = color
+        ctx.fillRect(start, h - 3, width, 3)
+      }
       const n = Math.floor(w / 4)
       const peaks = new Float32Array(n)
       if (samples) {
@@ -123,6 +135,7 @@ function Waveform({ src, progress }: { src: string; progress: number }) {
       const context = new OfflineAudioContext(1, 1, 24000)
       const audio = await context.decodeAudioData(buffer)
       if (!controller.signal.aborted) {
+        duration = audio.duration
         samples = audio.getChannelData(0)
         draw()
       }
@@ -133,7 +146,7 @@ function Waveform({ src, progress }: { src: string; progress: number }) {
       controller.abort()
       observer.disconnect()
     }
-  }, [src])
+  }, [src, regions])
   return (
     <>
       <canvas ref={canvas} />
@@ -148,7 +161,26 @@ function time(s: number) {
     .join(':')
 }
 
-export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
+export function AudioQA({ qa }: { qa?: Postflight | null }) {
+  if (!qa) return <span className="badge neutral">Postflight · Unavailable</span>
+  const gaps = Array.isArray(qa.dead_air_gaps) ? qa.dead_air_gaps.length : qa.dead_air_gaps
+  const tone = qa.status === 'fail' ? 'fail' : qa.status === 'warn' || gaps ? 'review' : ''
+  return <div className="flex flex-wrap gap-2 items-center">
+    <span className={'badge ' + tone}>Postflight · {tone || 'pass'}</span>
+    <code>Peak {qa.peak_dbfs == null ? '—' : qa.peak_dbfs.toFixed(2)} dBFS</code>
+    <span className={'badge ' + (qa.clipped_samples && qa.status === 'fail' ? 'fail' : 'neutral')}>{qa.clipped_samples} clipped {qa.clipped_samples === 1 ? 'sample' : 'samples'}</span>
+    <span className={'badge ' + (gaps ? 'review' : 'neutral')}>{gaps} dead-air {gaps === 1 ? 'gap' : 'gaps'}</span>
+  </div>
+}
+
+const emptyRegions: Region[] = []
+export function Player({ clip, autoPlay, regions = clip.postflight?.regions ?? emptyRegions, compact, label = 'Audio output' }: {
+  clip: Clip
+  autoPlay?: boolean
+  regions?: Region[]
+  compact?: boolean
+  label?: string
+}) {
   const ref = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [elapsed, setElapsed] = useState(0)
@@ -170,21 +202,26 @@ export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
     ref.current!.currentTime = value
     setElapsed(value)
   }
+  function seekRegion(region: Region) {
+    seek(Math.max(0, region.start_s - 0.25))
+    ref.current!.play().catch(() => setError(true))
+  }
   function adjustVolume(value: number) {
     ref.current!.volume = value
     setVolume(value)
   }
   const ext = clip.src.startsWith('data:audio/mpeg') || clip.src.endsWith('.mp3') ? 'mp3' : 'wav'
   return (
-    <section className="panel player" aria-label="Audio output">
+    <section className={compact ? "mini player" : "panel player"} aria-label={label}>
+      {!compact && (
       <div className="flex items-center justify-between player-head">
         <h2>
-          <AudioLines /> Audio output{' '}
+          <AudioLines /> {label}{' '}
           {clip.demo && clip.src && <span className="label">Demo clip</span>}
         </h2>
         <div className="flex items-center gap-4">
-          {!clip.demo && (
-            <span className="badge" title="Synthesis latency">
+          {!clip.demo && clip.latency_ms > 0 && (
+            <span className="badge neutral" title="Synthesis latency">
               <Timer />
               {Math.round(clip.latency_ms)} ms
             </span>
@@ -202,6 +239,7 @@ export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
           )}
         </div>
       </div>
+      )}
       {!clip.src || error ? (
         <p className="muted px-5 pb-5">
           {clip.demo ? 'No recording for this simulated run.' : 'Recording unavailable.'}
@@ -213,7 +251,10 @@ export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
             src={clip.src}
             autoPlay={autoPlay}
             preload="metadata"
-            onPlay={() => setPlaying(true)}
+            onPlay={() => {
+              document.querySelectorAll('audio').forEach((a) => { if (a !== ref.current) a.pause() })
+              setPlaying(true)
+            }}
             onPause={() => setPlaying(false)}
             onTimeUpdate={(e) => setElapsed(e.currentTarget.currentTime)}
             onError={() => setError(true)}
@@ -224,7 +265,7 @@ export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
           <div className="transport">
             <button
               className="play"
-              aria-label={playing ? 'Pause' : 'Play'}
+              aria-label={(playing ? 'Pause' : 'Play') + (compact ? ' ' + label : '')}
               onClick={() => {
                 if (playing) ref.current!.pause()
                 else ref.current!.play().catch(() => setError(true))
@@ -238,7 +279,7 @@ export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
             </button>
             <div className="timeline">
               <div className="wave">
-                <Waveform src={clip.src} progress={duration ? elapsed / duration : 0} />
+                <Waveform regions={regions} src={clip.src} progress={duration ? elapsed / duration : 0} />
                 <input
                   type="range"
                   aria-label="Seek"
@@ -247,6 +288,13 @@ export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
                   step="any"
                   value={elapsed}
                   onChange={(e) => seek(Number(e.target.value))}
+                  onClick={(e) => {
+                    if (!duration || !e.detail) return
+                    const box = e.currentTarget.getBoundingClientRect()
+                    const t = ((e.clientX - box.left) / box.width) * duration
+                    const hit = regions.find(r => r.start_s <= t && t <= Math.max(r.end_s, r.start_s + 3 * duration / box.width))
+                    if (hit) seekRegion(hit)
+                  }}
                 />
               </div>
               <div className="ruler">
@@ -256,7 +304,12 @@ export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
               </div>
             </div>
           </div>
-          <div className="controls flex items-center gap-3">
+          {!!regions.length && <div className="faults">
+            {regions.map((r, i) => <button key={i} className={'badge ' + (r.kind === 'dead_air' ? 'review' : 'fail')} onClick={() => seekRegion(r)}>
+              <Play /> {r.start_s.toFixed(2)}–{r.end_s.toFixed(2)}s · {r.label}
+            </button>)}
+          </div>}
+          {!compact && <div className="controls flex items-center gap-3">
             <button className="quiet" onClick={() => seek(0)} aria-label="Restart" title="Restart">
               <RotateCcw />
             </button>
@@ -298,10 +351,20 @@ export function Player({ clip, autoPlay }: { clip: Clip; autoPlay?: boolean }) {
               step={0.01}
               onChange={(e) => adjustVolume(Number(e.target.value))}
             />
-          </div>
+          </div>}
         </>
       )}
-      <Inspector clip={clip} />
+      {!compact && clip.request_id && <>
+        <div className="qa"><AudioQA qa={clip.postflight} /></div>
+        <Inspector clip={clip} />
+      </>}
     </section>
   )
+}
+
+export function Recording({ src, label, regions, compact = true }: {
+  src?: string | null; label: string; regions?: Region[]; compact?: boolean
+}) {
+  return <Player key={src} label={label} regions={regions} compact={compact}
+    clip={{ id: label, src: src || '', request_id: '', latency_ms: 0, warnings: [] }} />
 }

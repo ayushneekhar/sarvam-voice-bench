@@ -1,48 +1,19 @@
-import { useState } from 'react'
-import { CircleCheck, TriangleAlert } from 'lucide-react'
-import { CopyButton } from './Player'
-import { Highlight } from './Studio'
-import type { RoundTrip } from './data'
+import { AudioQA, CopyButton, Recording } from './Player'
+import { verdict, type RoundTrip } from './data'
 import { spokenText } from './diff'
 
 export const percent = (n: number) => (100 * n).toFixed(1) + '%'
 
 export function Score({ result }: { result: RoundTrip }) {
-  const leaks = result.tag_leaks
+  const status = verdict(result)
   return (
     <span className="pills items-center">
       <code>WER {percent(result.wer)}</code>
-      {leaks.length ? (
-        <span className="badge fail">
-          <TriangleAlert />
-          Tag leak · {leaks.join(', ')}
-        </span>
-      ) : (
-        <span className="badge">
-          <CircleCheck />
-          No leak flagged
-        </span>
-      )}
+      <span className={'badge ' + ({fail: 'fail', warn: 'review', pass: '', unknown: 'neutral'})[status]}>
+        {result.tag_leaks.length ? 'Tag leak · ' + result.tag_leaks.join(', ') :
+          ({fail: 'Fault', warn: 'Review', pass: 'Pass', unknown: 'Unrated'})[status]}
+      </span>
     </span>
-  )
-}
-
-function Recording({ src, demo }: { src: string; demo: boolean }) {
-  const [failed, setFailed] = useState(false)
-  return failed ? (
-    <p className="muted">Recording unavailable.</p>
-  ) : (
-    <audio
-      controls
-      preload="none"
-      src={src}
-      aria-label={demo ? 'Sample recording' : 'Bulbul recording'}
-      onError={() => setFailed(true)}
-      onPlay={(e) => {
-        for (const player of document.querySelectorAll('audio'))
-          if (player !== e.currentTarget) player.pause()
-      }}
-    />
   )
 }
 
@@ -69,8 +40,15 @@ export function Evidence({
   context: string
   turn?: boolean
 }) {
+  const details = [
+    ['Missed entities', result.missed_entities?.join(', ')],
+    ['Lost tags', result.lost_tags?.join(', ')],
+    ['Whisper transcript', result.whisper_transcript],
+  ].filter(([, value]) => value)
   const report = [
     '## ' + title + (demo ? ' (simulated)' : ''),
+    '- Verdict: ' + verdict(result),
+    ...details.map(([title, value]) => '- ' + title + ': ' + value),
     '- Language: ' + language,
     ...(result.speaker ? ['- Voice: ' + result.speaker] : []),
     '- Request ID: ' + (request || 'Unavailable'),
@@ -101,19 +79,23 @@ export function Evidence({
   return (
     <div className="evidence">
       <div className="evidence-text">
-        <div>
+        {!turn && <div>
           <h3>Bulbul script</h3>
-          <p>
-            <Highlight text={script} />
-          </p>
-        </div>
+          <p>{script}</p>
+        </div>}
         <div>
           <h3>Saaras transcript</h3>
           <p>{result.transcript || 'No words detected.'}</p>
         </div>
+        {details.map(([label, value]) => <div key={label}>
+          <h3>{label}</h3><p>{value}</p>
+        </div>)}
+        {!!result.bug_ids?.length && <div className="pills">{result.bug_ids.map(id =>
+          <a key={id} href={'#/bug/' + id} className="amber">Bug #{id} ↗</a>)}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        {clip && <Recording key={clip} src={clip} demo={demo} />}
+        {clip && <Recording src={clip} label={demo ? 'Sample recording' : title} regions={result.postflight?.regions} />}
+        {(turn || result.postflight) && <AudioQA qa={result.postflight} />}
         <CopyButton
           visible
           label={turn ? 'Copy Turn Bug Report' : 'Copy Reproducible Bug Report'}

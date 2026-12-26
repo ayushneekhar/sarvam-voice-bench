@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AudioLines,
   ChevronDown,
@@ -13,6 +13,8 @@ import {
   Trash2,
   Waves,
 } from 'lucide-react'
+import { preflight } from './shield'
+import { Preflight } from './Preflight'
 import { CopyButton, Player } from './Player'
 import { DubPanel, type DubJob } from './Dub'
 import { ScriptTools } from './Tools'
@@ -21,7 +23,7 @@ import type { Catalog, Choice, Clip, Script } from './data'
 export function Highlight({ text }: { text: string }) {
   return text.split(/(<[^<>\n]+>|\[[^\]\n]+\])/g).map((part, i) =>
     i % 2 ? (
-      <span className={part.startsWith('<') ? 'amber' : 'mint'} key={i}>
+      <span className={part.startsWith('<') ? 'amber' : 'cue'} key={i}>
         {part}
       </span>
     ) : (
@@ -116,6 +118,7 @@ function MobileFold({ label, children }: { label: string; children: ReactNode })
 }
 
 export function Studio({
+  shield, toggleShield,
   catalog,
   script,
   change,
@@ -126,6 +129,8 @@ export function Studio({
   dub,
   setDub,
 }: {
+  shield: boolean
+  toggleShield: () => void
   catalog: Catalog
   script: Script
   change: (script: Script) => void
@@ -142,7 +147,8 @@ export function Studio({
   const [preview, setPreview] = useState(true)
   const cues = Array.from(text.matchAll(/<[^<>\n]+>|\[[^\]\n]+\]/g))
   const [limit, setLimit] = useState(false)
-  const disabled = !!pending || !text.trim() || text.length > 500
+  const result = useMemo(() => preflight(text, language_code), [text,language_code])
+  const disabled = (shield && !result.cleaned) || !!pending || !text.trim() || text.length > 500
   function edit(changes: Partial<Script>) {
     setLimit(false)
     change({ ...script, ...changes, preset_id: null })
@@ -233,7 +239,7 @@ export function Studio({
                   cues.map(({ 0: tag, index }) => (
                     <button
                       key={index}
-                      className={tag.startsWith('<') ? 'amber' : 'mint'}
+                      className={tag.startsWith('<') ? 'amber' : 'cue'}
                       title={'Select ' + tag}
                       aria-label={'Select ' + tag + ' at position ' + (index + 1)}
                       onClick={() => {
@@ -251,6 +257,7 @@ export function Studio({
               </code>
             </div>
           </div>
+          <Preflight raw={text} result={result} enabled={shield} toggle={toggleShield} apply={text => edit({text})}/>
           <MobileFold label="Emotions & sounds">
             <div className="tag-tray">
               <TagRow tags={catalog.emotion_tags} insert={insert} />
@@ -338,7 +345,7 @@ export function Studio({
         {clip ? (
           <Player key={clip.id} clip={clip} />
         ) : (
-          <p className="panel p-5 muted">Click Synthesize or Hear a real tag leak</p>
+          <p className="panel p-5 muted">Synthesize a script to inspect the recording and audio quality.</p>
         )}
       </div>
       <DubPanel catalog={catalog} clip={clip} live={live} job={dub} setJob={setDub} />
