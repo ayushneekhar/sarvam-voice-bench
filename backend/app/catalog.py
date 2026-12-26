@@ -190,8 +190,126 @@ PRESETS = [
         "<surprised> And then the music started again.",
     },
 ]
-PRESET_IDS = {preset["id"] for preset in PRESETS}
-PROBE_TEXTS = {preset["text"] for preset in PRESETS if preset["category"] == "tag_leak_probe"}
+
+# Day 2 stress probes. `entities` are the parts that a voice can misread, each with the
+# spoken forms that count as right. They are searched in the normalized transcript of a
+# second, verbatim Saaras pass, which writes numbers the way they were said.
+STRESS_PROBES = [
+    {
+        "id": "stack-emotions-en",
+        "title": "Two emotion tags in a row",
+        "language_code": "en-IN",
+        "speaker": "aparna_en_companion",
+        "category": "tag_stacking",
+        "text": "<whisper> <excited> We won the final, but nobody knows yet. <sad> <fear> What if "
+        "they cancel the trophy?",
+    },
+    {
+        "id": "stack-sounds-hi",
+        "title": "Back-to-back sound tags",
+        "language_code": "hi-IN",
+        "speaker": "shubh_hi_stories_mixed",
+        "category": "tag_stacking",
+        "text": "यह तो कमाल हो गया। [LAUGH] [SIGH] अब घर चलते हैं। [COUGH] [LAUGH] [SIGH] बहुत देर "
+        "हो गई।",
+    },
+    {
+        "id": "closing-tags-en",
+        "title": "Closing tags, as in SSML",
+        "language_code": "en-IN",
+        "speaker": "aparna_en_companion",
+        "category": "tag_stacking",
+        "text": "<whisper> Keep your voice down. </whisper> The baby is asleep. [LAUGH] [/LAUGH] "
+        "Now we can talk.",
+    },
+    {
+        "id": "closing-laugh-en",
+        "title": "Closing sound tag, another voice",
+        "language_code": "en-IN",
+        "speaker": "aditi_en_stories",
+        "category": "tag_stacking",
+        "text": "The baby is asleep. [/LAUGH] Now we can talk.",
+    },
+    {
+        "id": "closing-sigh-en",
+        "title": "Closing sigh and closing emotion",
+        "language_code": "en-IN",
+        "speaker": "aparna_en_companion",
+        "category": "tag_stacking",
+        "text": "<sad> I miss my old house. </sad> But the new one is bright. [SIGH] [/SIGH] Let us "
+        "unpack.",
+    },
+    {
+        "id": "mix-hinglish",
+        "title": "Hinglish · Skip the standup",
+        "language_code": "hi-IN",
+        "speaker": "ishita_enhi_companion",
+        "category": "code_switching",
+        "text": "<happy> कल का standup skip कर दो, client ने deadline extend कर दी है। [LAUGH] "
+        "<whisper> Manager को मत बताना।",
+    },
+    {
+        "id": "mix-tanglish",
+        "title": "Tanglish · Beach plan",
+        "language_code": "ta-IN",
+        "speaker": "gokul_ta_narration",
+        "category": "code_switching",
+        "text": "<happy> இந்த weekend beach-க்கு போலாமா? [LAUGH] Traffic ரொம்ப அதிகம், so காலையிலேயே "
+        "கிளம்பலாம்.",
+    },
+    {
+        "id": "mix-benglish",
+        "title": "Benglish · Surprise party",
+        "language_code": "bn-IN",
+        "speaker": "roopa_bn_conversational",
+        "category": "code_switching",
+        "text": "<happy> কাল office-এ একটা surprise party আছে। [SIGH] কিন্তু traffic-এর জন্য আমি "
+        "late হয়ে যাব।",
+    },
+    {
+        "id": "numbers-en",
+        "title": "English · Payment receipt",
+        "language_code": "en-IN",
+        "speaker": "aparna_en_companion",
+        "category": "numbers_currency",
+        "text": "<happy> Your UPI payment of ₹12,450 is confirmed. [SIGH] The next EMI of ₹1,05,000 "
+        "is due on 26/12/2026 at 6:30 PM IST.",
+        "entities": {
+            "UPI": ["upi", "u p i"],
+            "₹12,450": ["twelve thousand four hundred fifty", "twelve thousand four hundred and fifty"],
+            "EMI": ["emi", "e m i"],
+            "₹1,05,000": ["one lakh five thousand", "one lakh and five thousand"],
+            "26/12/2026": [
+                "twenty six december", "twenty sixth december", "twenty sixth of december",
+                "twenty six twelve", "december twenty six", "december twenty sixth",
+            ],
+            "6:30 PM": ["six thirty p m", "six thirty pm", "half past six"],
+            "IST": ["ist", "i s t", "indian standard time"],
+        },
+    },
+    {
+        "id": "numbers-hi",
+        "title": "Hindi · Payment receipt",
+        "language_code": "hi-IN",
+        "speaker": "shubh_hi_stories_mixed",
+        "category": "numbers_currency",
+        "text": "<happy> आपका ₹12,450 का UPI payment हो गया। [SIGH] अगली EMI ₹1,05,000 की है, जो "
+        "26/12/2026 को शाम 6:30 बजे IST तक देनी है।",
+        "entities": {
+            "₹12,450": ["बारह हजार चार सौ पचास"],
+            "UPI": ["upi", "u p i", "यूपीआई", "यू पी आई"],
+            "EMI": ["emi", "e m i", "ईएमआई", "ई एम आई"],
+            "₹1,05,000": ["एक लाख पांच हजार"],
+            "26/12/2026": ["छब्बीस दिसंबर", "छब्बीस बारह"],
+            "6:30": ["साढे छह", "साढे छः", "साढे छ", "छह तीस", "छः तीस", "छह बजकर तीस", "छः बजकर तीस"],
+            "IST": ["ist", "i s t", "आईएसटी", "आई एस टी"],
+        },
+    },
+]  # fmt: skip
+PRESET_IDS = {preset["id"] for preset in PRESETS + STRESS_PROBES}
+PROBE_TEXTS = {
+    probe["text"] for probe in PRESETS + STRESS_PROBES if probe["category"] != "expressive"
+}
 
 
 def sweep_presets() -> list[dict]:
@@ -210,4 +328,5 @@ CATALOG = {
     "sound_tags": SOUND_TAGS,
     "unsupported_tags": UNSUPPORTED_TAGS,
     "presets": PRESETS,
+    "stress_probes": STRESS_PROBES,
 }

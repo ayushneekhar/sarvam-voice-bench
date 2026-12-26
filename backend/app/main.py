@@ -11,7 +11,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
-from . import config, director, dubbing, metrics, quality, sarvam, store, uploads
+from . import (
+    config, director, dubbing, findings, metrics, quality, sarvam, store, uploads, voice_agent,
+)  # fmt: skip
 from .catalog import CATALOG, LANGUAGE_CODES, LANGUAGES, PRESET_IDS
 from .config import MAX_TEXT_CHARS, get_settings
 from .limits import PaidEndpointGuard
@@ -219,6 +221,65 @@ class SimilarityResponse(BaseModel):
     latency_ms: int
 
 
+class CompareRequest(BaseModel):
+    run_id: str = Field(max_length=64)
+    model: Literal[config.JUDGE_MODELS] = config.JUDGE_MODELS[0]
+
+
+class Verdict(BaseModel):
+    model: str
+    category: Literal[tuple(quality.CATEGORIES)]
+    severity: Literal["none", "low", "medium", "high"]
+    reason: str
+    latency_ms: int
+    request_id: str | None
+
+
+class Comparison(BaseModel):
+    run_id: str
+    agree: bool  # both name the same category
+    primary: Verdict  # Sarvam 105B
+    second_opinion: Verdict  # the open-weight model
+
+
+class Turn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2 * MAX_TEXT_CHARS)
+
+
+class VoiceAgentRequest(BaseModel):
+    persona_id: Literal[tuple(voice_agent.PERSONAS)]
+    language: Language
+    message: str = Field(max_length=MAX_TEXT_CHARS)
+    history: list[Turn] = Field(default=[], max_length=20)  # oldest first, without `message`
+    engine: Literal["pipeline", "hosted"] = "pipeline"
+
+    @field_validator("message")
+    @classmethod
+    def has_words(cls, value: str) -> str:
+        return _spoken(value.strip())
+
+
+class VoiceAgentTurn(BaseModel):
+    run_id: str  # the reply is saved as a community run, so it can be diagnosed like one
+    persona_id: str
+    engine: Literal["pipeline", "hosted"]
+    language: str
+    speaker: str
+    reply_script: str  # send it back as `content` of the assistant's turn
+    dropped_tags: list[str]  # tags that the agent wrote and the voice cannot perform
+    audio_url: str
+    expected_text: str
+    transcript: str
+    wer: float
+    adjusted_wer: float
+    cer: float
+    tag_leaks: list[str]
+    warnings: list[str]
+    latencies_ms: dict[Literal["llm", "tts", "asr", "caller_wait", "total"], int]
+    request_ids: dict[Literal["llm", "tts", "asr"], str | None]
+
+
 class DubResponse(BaseModel):
     id: str
     status: Literal["running", "completed", "failed"]
@@ -262,8 +323,8 @@ async def synthesize(body: SynthesizeRequest) -> SynthesizeResponse:
     )
 
 
-@app.post("/api/stress-test")
-async def stress_test(body: StressTestRequest) -> BenchmarkRun:
+async def round_trip(body: StressTestRequest) -> tuple[BenchmarkRun, sarvam.Transcript]:
+    """Say it, hear it, score it and save it."""
     settings = get_settings()
     expected = metrics.strip_tags(body.text)
     speech = await sarvam.synthesize(body.text, body.language_code, body.speaker, settings)
@@ -289,7 +350,62 @@ async def stress_test(body: StressTestRequest) -> BenchmarkRun:
         audio_url=f"/api/clips/{run_id}.wav",
     )
     store.save_run(run.model_dump())
+    return run, heard
+
+
+@app.post("/api/stress-test")
+async def stress_test(body: StressTestRequest) -> BenchmarkRun:
+    run, _ = await round_trip(body)
     return run
+
+
+@app.get("/api/voice-agent/personas")
+def voice_agent_personas() -> dict:
+    return {
+        "personas": voice_agent.personas(),
+        "languages": LANGUAGES,
+        "model": config.AGENT_MODEL,
+        "engines": {"pipeline": True, "hosted": get_settings().hosted_agent_configured},
+    }
+
+
+@app.post("/api/voice-agent/turn")
+async def voice_agent_turn(body: VoiceAgentRequest) -> VoiceAgentTurn:
+    persona = voice_agent.PERSONAS[body.persona_id]
+    history = [turn.model_dump() for turn in body.history]
+    script, dropped, answer = await voice_agent.reply(
+        persona, body.language, body.message, history, body.engine, get_settings()
+    )
+    speaker = voice_agent.speaker_for(persona, body.language)
+    run, heard = await round_trip(
+        StressTestRequest(text=script, language_code=body.language, speaker=speaker)
+    )
+    wait = answer.latency_ms + run.tts_latency_ms
+    return VoiceAgentTurn(
+        run_id=run.id,
+        persona_id=body.persona_id,
+        engine=body.engine,
+        language=body.language,
+        speaker=speaker,
+        reply_script=script,
+        dropped_tags=dropped,
+        audio_url=run.audio_url,
+        expected_text=run.expected_text,
+        transcript=run.asr_transcript,
+        wer=run.wer,
+        adjusted_wer=run.adjusted_wer,
+        cer=run.cer,
+        tag_leaks=run.leaked_tags,
+        warnings=run.warnings,
+        latencies_ms={
+            "llm": answer.latency_ms,
+            "tts": run.tts_latency_ms,
+            "asr": run.asr_latency_ms,
+            "caller_wait": wait,
+            "total": wait + run.asr_latency_ms,
+        },
+        request_ids={"llm": answer.request_id, "tts": run.request_id, "asr": heard.request_id},
+    )
 
 
 @app.post("/api/translate")
@@ -385,6 +501,21 @@ async def evaluate(body: EvaluateRequest) -> Evaluation:
 @app.post("/api/semantic-similarity")
 async def semantic_similarity(body: SimilarityRequest) -> SimilarityResponse:
     return SimilarityResponse(**await quality.similarity(body.text, body.other, get_settings()))
+
+
+@app.post("/api/token-factory/compare")
+async def token_factory_compare(body: CompareRequest) -> Comparison:
+    run = store.get_run(body.run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found")
+    return Comparison(
+        run_id=body.run_id, **await quality.second_opinion(run, body.model, get_settings())
+    )
+
+
+@app.get("/api/findings/matrix")
+def findings_matrix() -> dict:
+    return findings.matrix()
 
 
 @app.post("/api/dub")

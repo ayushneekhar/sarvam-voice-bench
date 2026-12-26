@@ -8,8 +8,8 @@ from functools import lru_cache
 
 from .catalog import EMOTION_TAGS, SOUND_TAGS
 
-# `<happy>`, `</happy>`, `[LAUGH]`. A tag starts with a letter, so "x < 5" and "[1]" survive.
-TAG_RE = re.compile(r"<\s*/?\s*[^\W\d_][^<>\n]{0,39}>|\[\s*[^\W\d_][^\[\]\n]{0,39}\]")
+# `<happy>`, `</happy>`, `[LAUGH]`, `[/LAUGH]`. A tag starts with a letter, so "x < 5" and "[1]" survive.
+TAG_RE = re.compile(r"<\s*/?\s*[^\W\d_][^<>\n]{0,39}>|\[\s*/?\s*[^\W\d_][^\[\]\n]{0,39}\]")
 
 
 def extract_tags(text: str) -> list[str]:
@@ -68,6 +68,16 @@ def cer(reference: str, hypothesis: str) -> float:
     )
 
 
+def missed_entities(entities: dict[str, list[str]], spoken: str) -> list[str]:
+    """The numbers, dates and abbreviations that were not said in any accepted form."""
+    heard = f" {normalize(spoken)} "
+    return [
+        written
+        for written, forms in entities.items()
+        if not any(f" {normalize(form)} " in heard for form in forms)
+    ]
+
+
 # --- adjusted WER ------------------------------------------------------------
 
 # Forms with one reading only. "he'd" (had, would) and "neighbour's" (is, possessive)
@@ -116,7 +126,11 @@ def _align(
                 options.append((best[i][j - 1] + 1, (0, 1)))
             for di, dj in ((1, 2), (1, 3), (2, 1), (3, 1)):
                 if i >= di and j >= dj:
-                    joined = "".join(reference[i - di : i]), "".join(hypothesis[j - dj : j])
+                    left, right = reference[i - di : i], hypothesis[j - dj : j]
+                    # "asleep" against "asleep by la" is a word and an insertion, not a split.
+                    if left[0] == right[0]:
+                        continue
+                    joined = "".join(left), "".join(right)
                     if joined[0][0] == joined[1][0] and (price := cost(*joined)) <= 0.25:
                         options.append((best[i - di][j - dj] + price, (di, dj)))
             if options:
@@ -260,6 +274,13 @@ def _count(tokens: list[str], tag_words: list[str]) -> int:
 
 
 _SUPPORTED = {normalize(tag) for tag in EMOTION_TAGS + SOUND_TAGS}
+
+
+def _is_supported(tag: str) -> bool:
+    # No closing tag is: the voice reads [/LAUGH] out loud, as "by LA".
+    return normalize(tag) in _SUPPORTED and "/" not in tag
+
+
 # Sounds rather than words: an unsupported [GASP] heard as "ah" was not read out loud.
 _INTERJECTIONS = {"a", "ah", "ha", "haha", "hahaha", "hm", "huh", "m", "o", "oh", "uh", "um"}
 
@@ -298,7 +319,7 @@ def _leaked_by_position(raw_text: str, transcript: str) -> set[str]:
         slots.setdefault(len(expected), []).append(match.group())
         end = match.end()
     expected += _adjusted_tokens(raw_text[end:])
-    if all(normalize(tag) in _SUPPORTED for tags in slots.values() for tag in tags):
+    if all(_is_supported(tag) for tags in slots.values() for tag in tags):
         return set()
 
     _, inserted = _align(expected, _adjusted_tokens(transcript), _difference)
@@ -316,7 +337,7 @@ def _leaked_by_position(raw_text: str, transcript: str) -> set[str]:
         brackets -= sum(tag.startswith("<") for tag in tags if tag not in unclaimed)
         extra = [word for word in extra if _phonetic(word) not in _INTERJECTIONS]
         for tag in unclaimed:
-            if normalize(tag) in _SUPPORTED:
+            if _is_supported(tag):
                 continue
             if extra:
                 extra.pop(0)
@@ -325,7 +346,7 @@ def _leaked_by_position(raw_text: str, transcript: str) -> set[str]:
             else:
                 continue
             leaked.add(tag)
-    return {tag for tag in leaked if normalize(tag) not in _SUPPORTED}
+    return {tag for tag in leaked if not _is_supported(tag)}
 
 
 def detect_leaked_tags(raw_text: str, transcript: str) -> list[str]:

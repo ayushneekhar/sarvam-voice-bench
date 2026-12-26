@@ -6,17 +6,21 @@ import io
 import re
 import time
 import wave
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 
 import httpx
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
 from .audio import join_wavs, split_for_asr
 from .catalog import LANGUAGE_CODES
 from .config import (
+    AGENT_GREETING_S,
+    AGENT_MAX_TOKENS,
+    AGENT_MODEL,
+    AGENT_TIMEOUT_S,
     ASR_MODEL,
     CHAT_MAX_TOKENS,
     CHAT_MODEL,
@@ -56,6 +60,7 @@ class Speech:
 class Transcript:
     text: str
     latency_ms: int
+    request_id: str | None = None  # of the first part, if the clip had to be split
 
 
 def _http_client() -> httpx.AsyncClient:
@@ -138,10 +143,15 @@ def asr_mode(expected_text: str, language_code: str) -> str:
 
 
 async def transcribe(
-    wav: bytes, expected_text: str, language_code: str, settings: Settings
+    wav: bytes,
+    expected_text: str,
+    language_code: str,
+    settings: Settings,
+    mode: str | None = None,
 ) -> Transcript:
     step = "Speech recognition"
     texts = []
+    request_id = None
     async with _http_client() as http:
         client = AsyncSarvamAI(api_subscription_key=settings.api_key, httpx_client=http)
         started = time.perf_counter()
@@ -150,15 +160,16 @@ async def transcribe(
                 response = await client.speech_to_text.transcribe(
                     file=("clip.wav", part, "audio/wav"),
                     model=ASR_MODEL,
-                    mode=asr_mode(expected_text, language_code),
+                    mode=mode or asr_mode(expected_text, language_code),
                     language_code=language_code,
                     request_options=_REQUEST_OPTIONS,
                 )
                 texts.append((response.transcript or "").strip())
+                request_id = request_id or response.request_id
         except (ApiError, httpx.HTTPError) as error:
             raise _translate(error, settings, step) from None
         latency_ms = round((time.perf_counter() - started) * 1000)
-    return Transcript(text=" ".join(t for t in texts if t), latency_ms=latency_ms)
+    return Transcript(" ".join(t for t in texts if t), latency_ms, request_id)
 
 
 @asynccontextmanager
@@ -374,7 +385,54 @@ async def decide(state: dict, questions: dict[str, dict], settings: Settings) ->
     )
 
 
-# --- Token Factory -----------------------------------------------------------
+# --- Token Factory: open-weight chat models and embeddings ---------------------
+
+
+@dataclass
+class Completion:
+    text: str
+    model: str
+    latency_ms: int
+    request_id: str | None
+
+
+async def _token_factory_chat(
+    model: str, messages: list[dict], max_tokens: int, settings: Settings, step: str, **options
+) -> Completion:
+    """One answer from Token Factory's OpenAI-compatible /v2/chat/completions."""
+    started = time.perf_counter()
+    async with _session(settings, step) as client:
+        response = await client.chat.completions_v2(
+            model=model,
+            messages=messages,
+            max_tokens=max_tokens,
+            request_options=_REQUEST_OPTIONS,
+            **options,
+        )
+    content = response.choices[0].message.content if response.choices else None
+    return Completion(
+        text=settings.scrub((content or "").strip()),
+        model=model,
+        latency_ms=round((time.perf_counter() - started) * 1000),
+        request_id=response.id,
+    )
+
+
+async def token_factory_judge(
+    model: str, system: str, user: str, schema: dict, settings: Settings
+) -> Completion:
+    """A JSON answer from any Token Factory chat model, such as Gemma, Qwen or DeepSeek."""
+    json_schema = {"name": "verdict", "schema": schema, "strict": True}
+    return await _token_factory_chat(
+        model,
+        [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        # DeepSeek reasons before it answers, even with a schema.
+        max_tokens=4_000,
+        settings=settings,
+        step=f"Token Factory ({model})",
+        temperature=0,
+        response_format={"type": "json_schema", "json_schema": json_schema},
+    )
 
 
 @dataclass
@@ -415,6 +473,82 @@ async def embed(texts: list[str], settings: Settings) -> Embeddings:
     if len(vectors) != len(texts) or len({len(v) for v in vectors}) != 1 or not vectors[0]:
         raise SarvamError(502, f"{step} returned no usable embeddings.")
     return Embeddings(vectors, round((time.perf_counter() - started) * 1000))
+
+
+# --- Voice Agents ------------------------------------------------------------
+
+
+async def agent_reply(messages: list[dict], settings: Settings) -> Completion:
+    """The next line of an agent that this app runs itself, from the dialogue model that
+    Voice Agents documents. It is served by Token Factory's chat endpoint."""
+    return await _token_factory_chat(
+        AGENT_MODEL, messages, AGENT_MAX_TOKENS, settings, "Voice agent", temperature=0.7
+    )
+
+
+async def hosted_agent_reply(message: str, settings: Settings) -> Completion:
+    """The reply of an agent hosted on Sarvam's Voice Agents platform (Samvaad), over its
+    WebSocket text channel. One session per call. The agent must have a committed version.
+    """
+    step = "Voice Agents"
+    if not settings.hosted_agent_configured:
+        raise SarvamError(
+            503,
+            "No hosted Voice Agent is configured on this server. Use the pipeline engine, or set "
+            "the SARVAM_VOICE_AGENT_* values.",
+        )
+    try:
+        from sarvam_conv_ai_sdk import AsyncSamvaadAgent, InteractionConfig, InteractionType
+        from sarvam_conv_ai_sdk.messages.types import UserIdentifierType
+    except ImportError:
+        raise SarvamError(503, "The server is missing the sarvam-conv-ai-sdk package.") from None
+
+    replies: asyncio.Queue[str] = asyncio.Queue()
+    chunks: list[str] = []
+
+    async def on_text(message) -> None:
+        chunks.append(message.text)
+        if getattr(message, "status", "completed") == "completed":
+            replies.put_nowait("".join(chunks).strip())
+            chunks.clear()
+
+    agent = AsyncSamvaadAgent(
+        api_key=SecretStr(settings.agent_key),
+        config=InteractionConfig(
+            user_identifier_type=UserIdentifierType.CUSTOM,
+            user_identifier="voice-lab",
+            org_id=settings.agent_org,
+            workspace_id=settings.agent_workspace,
+            app_id=settings.agent_app,
+            interaction_type=InteractionType.CHAT,
+            sample_rate=16000,
+        ),
+        text_callback=on_text,
+    )
+    try:
+        async with asyncio.timeout(AGENT_TIMEOUT_S):
+            await agent.start()
+            if not await agent.wait_for_connect(timeout=AGENT_TIMEOUT_S):
+                raise SarvamError(502, f"{step} failed: the agent did not connect.")
+            # An agent may greet first. That line is not the answer to our message.
+            with suppress(TimeoutError):
+                await asyncio.wait_for(replies.get(), AGENT_GREETING_S)
+            started = time.perf_counter()
+            await agent.send_text(message)
+            text = ""
+            while not text:
+                text = await replies.get()
+            latency_ms = round((time.perf_counter() - started) * 1000)
+            interaction_id = agent.get_interaction_id()
+    except TimeoutError:
+        raise SarvamError(504, f"{step} timed out after {AGENT_TIMEOUT_S} seconds.") from None
+    except SarvamError:
+        raise
+    except Exception:  # the SDK raises bare Exceptions, which can quote a signed URL
+        raise SarvamError(502, f"{step} failed: the hosted agent could not be reached.") from None
+    finally:
+        await agent.stop()
+    return Completion(settings.scrub(text), "voice-agents", latency_ms, interaction_id)
 
 
 # --- Content Studio (dubbing) ------------------------------------------------

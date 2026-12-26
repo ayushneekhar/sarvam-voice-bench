@@ -86,19 +86,23 @@ def _diagnosis(answer: str) -> dict | None:
     return parsed if parsed and str(parsed.get("summary") or "").strip() else None
 
 
-async def analyze(run: dict, settings: Settings) -> dict:
-    changes = word_changes(run["expected_text"], run["asr_transcript"])
-    data = {
+def evidence(run: dict) -> dict:
+    """What a judge gets to see of a run."""
+    return {
         "language": _NAMES[run["language_code"]],
         "tagged_script": run["raw_text"],
         "expected_words": run["expected_text"],
         "transcript": run["asr_transcript"],
-        "word_changes": changes,
+        "word_changes": word_changes(run["expected_text"], run["asr_transcript"]),
         "wer": run["wer"],
         "cer": run["cer"],
         "leaked_tags": run["leaked_tags"],
         "synthesis_warnings": run["warnings"],
     }
+
+
+async def analyze(run: dict, settings: Settings) -> dict:
+    data = evidence(run)
     request = f"{_ANALYST_TASK}\n\n{json.dumps(data, ensure_ascii=False)}"
     parsed = _diagnosis(await sarvam.chat(_ANALYST, request, settings))
     if parsed is None:  # it reasoned for too long: take the quick answer instead
@@ -114,5 +118,5 @@ async def analyze(run: dict, settings: Settings) -> dict:
         "causes": [str(cause).strip() for cause in causes if cause][:4],
         "tag_notes": str(parsed.get("tag_notes") or "").strip(),
         "suggested_script": script if metrics.normalize(metrics.strip_tags(script)) else "",
-        "word_changes": changes,
+        "word_changes": data["word_changes"],
     }

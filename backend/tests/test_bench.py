@@ -1,4 +1,5 @@
 import array
+import asyncio
 import base64
 import contextlib
 import io
@@ -16,7 +17,8 @@ from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
 from app import (
-    audio, catalog, config, dubbing, limits, metrics, quality, sarvam, script, store, uploads,
+    audio, catalog, config, dubbing, findings, limits, metrics, quality, sarvam, script, store,
+    uploads, voice_agent,
 )  # fmt: skip
 from app.main import app
 
@@ -62,6 +64,8 @@ class FakeSarvam:
         self.translate = lambda text: text.replace("hello", "vanakkam")
         self.answer: str | None = "<happy> hello there"
         self.quick_answer = ""  # with a JSON schema
+        self.agent_line = "<happy> hello there"
+        self.verdicts = {}  # by model, for the Token Factory judges
         self.dictation = {"transcript": "um hello", "text": "Hello.", "language_code": "en-IN"}
         self.job_states = ["completed"]
         self.blocks = [("paragraph", "Hello there.")]
@@ -109,6 +113,19 @@ class FakeSarvam:
                 200,
                 json={
                     "id": "c", "created": 1, "model": "m", "object": "chat.completion",
+                    "choices": [{"finish_reason": "stop", "index": 0, "message": message}],
+                },
+            )  # fmt: skip
+        if request.url.path == "/v2/chat/completions":
+            sent = json.loads(request.content)
+            verdict = {"category": "tag_leak", "severity": "high", "reason": "heard a tag"}
+            verdict = self.verdicts.get(sent["model"], json.dumps(verdict))
+            content = verdict if "response_format" in sent else self.agent_line
+            message = {"role": "assistant", "content": content, "reasoning_content": "secret"}
+            return httpx.Response(
+                200,
+                json={
+                    "id": "req-3", "created": 1, "model": sent["model"], "object": "chat.completion",
                     "choices": [{"finish_reason": "stop", "index": 0, "message": message}],
                 },
             )  # fmt: skip
@@ -281,10 +298,10 @@ def test_normalize_keeps_vowel_signs():
 
 
 def test_strip_and_extract_tags():
-    text = "<happy> Hello [LAUGH], my friend. </happy> [LONG PAUSE] Bye <whisper>!"
+    text = "<happy> Hello [LAUGH], my friend. </happy> [LONG PAUSE] Bye <whisper>! [/LAUGH]"
     assert metrics.strip_tags(text) == "Hello, my friend. Bye!"
     assert metrics.extract_tags(text) == [
-        "<happy>", "[LAUGH]", "</happy>", "[LONG PAUSE]", "<whisper>",
+        "<happy>", "[LAUGH]", "</happy>", "[LONG PAUSE]", "<whisper>", "[/LAUGH]",
     ]  # fmt: skip
 
 
@@ -324,6 +341,11 @@ def test_strip_tags_leaves_ordinary_brackets_alone():
         ("Sit. [GASP] We'll go", "Sit. Ah, we will go", []),
         ("Hi [LAUGH] there", "Hi so there", []),
         ("<calm> 2 is less than 5", "2 is less than 5", []),
+        # Closing sound tags are spoken, as heard in three live clips on 26 December 2026.
+        ("is asleep. [/LAUGH] Now we", "is asleep. By La. Now we", ["[/LAUGH]"]),
+        ("is asleep. [LAUGH] [/LAUGH] Now we", "is asleep. By LA. Now we", ["[/LAUGH]"]),
+        ("<sad> It is bright. [SIGH] [/SIGH] Let us", "It is bright. By Let us", ["[/SIGH]"]),
+        ("<whisper> Hush. </whisper> The baby", "Hush. The baby", []),
         # The ASR writes a leaked tag in the script of the clip.
         ("<happy> नमस्ते दोस्तों", "हैप्पी नमस्ते दोस्तों", ["<happy>"]),
         ("[LAUGH] नमस्ते", "लाफ नमस्ते", ["[LAUGH]"]),
@@ -1169,6 +1191,236 @@ def test_old_dubs_are_deleted():
     assert store.get_dub("a" * 32) is None and store.get_dub("b" * 32)
 
 
+# --- voice agent -------------------------------------------------------------
+
+
+def turn_body(**extra) -> dict:
+    return {"persona_id": "support-agent", "language": "en-IN", "message": "hi", **extra}
+
+
+def test_personas(client):
+    data = client.get("/api/voice-agent/personas").json()
+    assert [p["id"] for p in data["personas"]] == ["support-agent", "storyteller", "hinglish-coach"]
+    assert data["engines"] == {"pipeline": True, "hosted": False}
+    voices = {voice["id"] for voice in catalog.VOICES}
+    for persona in data["personas"]:
+        assert set(persona["speakers"]) == catalog.LANGUAGE_CODES
+        assert set(persona["speakers"].values()) <= voices
+        assert "<whisper>" in persona["instructions"] and persona["sample_messages"]
+
+
+def test_voice_agent_turn(client, upstream):
+    upstream.agent_line = "<happy> hello there </happy> [LAUGH] [/LAUGH] <calm> bye"
+    upstream.transcripts = ["hello there laugh bye"]
+    history = [{"role": "user", "content": "first"}, {"role": "assistant", "content": "second"}]
+    data = client.post("/api/voice-agent/turn", json=turn_body(history=history)).json()
+    assert data["reply_script"] == "<happy> hello there [LAUGH] bye"
+    assert data["dropped_tags"] == ["</happy>", "[/LAUGH]", "<calm>"]
+    assert data["transcript"] == "hello there laugh bye"
+    assert (data["wer"], data["tag_leaks"]) == (0.3333, ["[LAUGH]"])
+    assert data["request_ids"] == {"llm": "req-3", "tts": "req-1", "asr": "req-2"}
+    times = data["latencies_ms"]
+    assert times["caller_wait"] == times["llm"] + times["tts"]
+    assert times["total"] == times["caller_wait"] + times["asr"]
+    assert client.get(data["audio_url"]).status_code == 200
+
+    assert upstream.paths() == ["/v2/chat/completions", "/text-to-speech", "/speech-to-text"]
+    sent = json.loads(upstream.requests[0].content)
+    assert sent["model"] == config.AGENT_MODEL
+    assert [m["role"] for m in sent["messages"]] == ["system", "user", "assistant", "user"]
+    spoken = json.loads(upstream.requests[1].content)
+    assert spoken["text"] == data["reply_script"] and spoken["speaker"] == data["speaker"]
+    # The reply is a run like any other, so it can be diagnosed.
+    assert store.get_run(data["run_id"])["suite"] == "community"
+
+
+@pytest.mark.parametrize("line", [None, "", "[LAUGH]", "</happy>"])
+def test_voice_agent_without_a_reply(client, upstream, line):
+    upstream.agent_line = line
+    response = client.post("/api/voice-agent/turn", json=turn_body())
+    assert response.status_code == 502 and "secret" not in response.text
+    assert upstream.paths() == ["/v2/chat/completions"]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"persona_id": "nobody"}, {"language": "fr-FR"}, {"message": " "}, {"message": "x" * 501},
+        {"history": [{"role": "system", "content": "x"}]}, {"engine": "other"},
+        {"history": [{"role": "user", "content": "x"}] * 21},
+    ],
+)  # fmt: skip
+def test_invalid_turn(client, upstream, extra):
+    assert client.post("/api/voice-agent/turn", json=turn_body(**extra)).status_code == 422
+    assert upstream.requests == []
+
+
+def test_hosted_agent_needs_its_own_settings(client, upstream):
+    response = client.post("/api/voice-agent/turn", json=turn_body(engine="hosted"))
+    assert response.status_code == 503 and "SARVAM_VOICE_AGENT" in response.json()["detail"]
+    assert upstream.requests == []
+
+
+AGENT = config.Settings("key", FAKE_MODEL, "agent-key", "org", "space", "app")
+
+
+def hosted_reply(monkeypatch, *events: dict | None, greeting: bool = True) -> tuple:
+    """The answer of the real SDK, connected to a stand-in for the hosted platform."""
+    sdk = pytest.importorskip("sarvam_conv_ai_sdk")
+    serve = pytest.importorskip("websockets.asyncio.server").serve
+    received = []
+
+    def text(words: str, **extra) -> str:
+        message = {"type": "server.media.text", "text": words, "timestamp": 1.0, "origin": "server"}
+        return json.dumps({**message, **extra})
+
+    async def platform(socket):
+        received.append(json.loads(await socket.recv()))
+        connected = {"reference_id": "ref", "interaction_id": "call-1", "timestamp": 1.0}
+        await socket.send(
+            json.dumps({"type": "server.action.interaction_connected", "origin": "server", **connected})
+        )
+        if greeting:
+            await socket.send(text("Welcome!"))
+        async for message in socket:
+            received.append(json.loads(message))
+            for event in events:
+                await socket.send(text(**event))
+
+    async def main():
+        async with serve(platform, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+
+            async def signed_url(_):
+                return f"ws://127.0.0.1:{port}/", "ref"
+
+            monkeypatch.setattr(sdk.AsyncSamvaadAgent, "_get_signed_url", signed_url)
+            return await sarvam.hosted_agent_reply("hello", AGENT)
+
+    return asyncio.run(main()), received
+
+
+def test_hosted_agent_reply(monkeypatch):
+    reply, received = hosted_reply(monkeypatch, {"words": f"<happy> Hi from {FAKE_MODEL}"})
+    assert reply.text == f"<happy> Hi from {config.PUBLIC_MODEL_NAME}"  # not the greeting
+    assert (reply.model, reply.request_id) == ("voice-agents", "call-1")
+    assert received[0]["type"] == "client.action.interaction_start"
+    assert received[1]["text"] == "hello"
+
+
+def test_hosted_agent_streams_its_reply(monkeypatch):
+    kind = "server.media.text_chunk"
+    chunks = [{"words": "<sad> Oh", "type": kind, "status": "pending"},
+              {"words": " no.", "type": kind, "status": "completed"}]  # fmt: skip
+    assert hosted_reply(monkeypatch, *chunks, greeting=False)[0].text == "<sad> Oh no."
+
+
+def test_hosted_agent_failures(monkeypatch):
+    monkeypatch.setattr(sarvam, "AGENT_TIMEOUT_S", 0.5)
+    monkeypatch.setattr(sarvam, "AGENT_GREETING_S", 0.1)
+    with pytest.raises(sarvam.SarvamError) as error:
+        hosted_reply(monkeypatch)  # it never answers
+    assert error.value.status_code == 504
+
+    sdk = pytest.importorskip("sarvam_conv_ai_sdk")
+
+    async def refused(_):
+        raise Exception("401 at wss://x?token=agent-key")
+
+    monkeypatch.setattr(sdk.AsyncSamvaadAgent, "_get_signed_url", refused)
+    with pytest.raises(sarvam.SarvamError) as error:
+        asyncio.run(sarvam.hosted_agent_reply("hello", AGENT))
+    assert error.value.status_code == 502 and "agent-key" not in error.value.message
+
+
+# --- Token Factory second opinion --------------------------------------------
+
+
+def test_second_opinion(client, upstream):
+    run_id = saved_run(client, upstream)
+    upstream.verdicts["qwen38-27b"] = '{"category":"asr_error","severity":"low","reason":"misheard"}'
+    upstream.requests.clear()
+    for model, agree in (("gemma4", True), ("qwen38-27b", False)):
+        body = {"run_id": run_id, "model": model}
+        data = client.post("/api/token-factory/compare", json=body).json()
+        assert (data["run_id"], data["agree"]) == (run_id, agree)
+        assert data["primary"]["model"] == "sarvam-105b"
+        assert data["second_opinion"]["model"] == model
+        assert data["second_opinion"]["request_id"] == "req-3"
+    assert set(upstream.paths()) == {"/v2/chat/completions"}
+    prompts = [json.loads(request.content)["messages"] for request in upstream.requests]
+    assert all(prompt == prompts[0] for prompt in prompts)  # neither judge sees the other
+
+
+@pytest.mark.parametrize("answer", ["", "no", "[]", '{"category":"x","severity":"low","reason":""}'])
+def test_unusable_second_opinion(client, upstream, answer):
+    run_id = saved_run(client, upstream)
+    upstream.verdicts["gemma4"] = answer
+    response = client.post("/api/token-factory/compare", json={"run_id": run_id})
+    assert response.status_code == 502 and "gemma4" in response.json()["detail"]
+
+
+def test_invalid_comparison(client, upstream):
+    path = "/api/token-factory/compare"
+    assert client.post(path, json={"run_id": "f" * 32}).status_code == 404
+    assert client.post(path, json={"run_id": "x", "model": "other"}).status_code == 422
+    assert upstream.requests == []
+
+
+# --- findings matrix and stress probes ---------------------------------------
+
+
+def test_stress_probes(client, upstream):
+    probes = client.get("/api/catalog").json()["stress_probes"]
+    assert {p["category"] for p in probes} == {"tag_stacking", "code_switching", "numbers_currency"}
+    voices = {voice["id"] for voice in catalog.VOICES}
+    for probe in probes:
+        assert probe["speaker"] in voices and probe["language_code"] in catalog.LANGUAGE_CODES
+        assert all(written in probe["text"] for written in probe.get("entities", {}))
+    probe = probes[0]
+    request = {key: probe[key] for key in ("text", "language_code", "speaker")}
+    run = client.post("/api/stress-test", json={**request, "preset_id": probe["id"]}).json()
+    assert (run["suite"], run["preset_id"]) == ("probe", probe["id"])
+
+
+def test_missed_entities():
+    forms = {"₹1,05,000": ["one lakh five thousand"], "IST": ["ist", "i s t"]}
+    assert metrics.missed_entities(forms, "One lakh, five thousand rupees, I S T.") == []
+    assert metrics.missed_entities(forms, "one hundred five thousand, a list") == list(forms)
+
+
+def test_findings_matrix(client):
+    data = client.get("/api/findings/matrix").json()
+    categories = {category["id"]: category for category in data["categories"]}
+    assert list(categories) == [
+        "language_baseline", "unsupported_tags", "tag_stacking", "code_switching", "numbers_currency",
+    ]  # fmt: skip
+    baseline = categories["language_baseline"]
+    assert {run["language_code"] for run in baseline["runs"]} == catalog.LANGUAGE_CODES
+    assert baseline["summary"]["avg_wer"] == 0.0333 and baseline["summary"]["runs_with_leaks"] == 0
+
+    runs = {run["probe_id"]: run for c in categories.values() for run in c["runs"]}
+    assert data["totals"]["runs"] == len(runs) == sum(len(c["runs"]) for c in categories.values())
+    for probe in catalog.STRESS_PROBES:  # the saved evidence is of the probes as they are now
+        assert runs[probe["id"]]["script"] == probe["text"]
+    assert runs["closing-laugh-en"]["tag_leaks"] == ["[/LAUGH]"]
+    assert runs["closing-laugh-en"]["status"] == "fail"
+    assert (runs["numbers-en"]["wer"], runs["numbers-en"]["missed_entities"]) == (0.9615, [])
+    assert [f["number"] for f in data["findings"]] == [1, 2, 3, 4, 5, 6]
+    assert all(f["category"] in categories and all(f["request_ids"]) for f in data["findings"])
+
+
+def test_matrix_only_links_clips_that_exist(client):
+    def urls() -> set:
+        data = client.get("/api/findings/matrix").json()
+        return {run["audio_url"] for category in data["categories"] for run in category["runs"]}
+
+    assert urls() == {None}
+    run_id = json.loads(findings.EVIDENCE["day2"].read_text())[0]["id"]
+    store.save_clip(run_id, b"clip")
+    assert urls() == {None, f"/api/clips/{run_id}.wav"}
+
+
 # --- every paid endpoint -----------------------------------------------------
 
 
@@ -1183,6 +1435,7 @@ def paid_calls(run_id: str) -> dict:
             "/api/prism/evaluate", {"json": {"text": "hello", "language_code": "en-IN"}},
         ),
         "/v2/embeddings": ("/api/semantic-similarity", {"json": {"text": "hi", "other": "hey"}}),
+        "/v2/chat/completions": ("/api/token-factory/compare", {"json": {"run_id": run_id}}),
         **({"/dubbing/jobs": ("/api/dub", dub_body())} if FFMPEG else {}),
     }  # fmt: skip
 
@@ -1383,7 +1636,7 @@ def test_no_committable_file_contains_the_real_values(monkeypatch):
         path = REPO / name
         content = path.read_text(errors="ignore") if path.is_file() else ""
         if (parts and model.search(name + content)) or (
-            settings.api_key and settings.api_key in content
+            any(key and key in content for key in (settings.api_key, settings.agent_key))
         ):
             leaking.append(name)
     assert leaking == []
