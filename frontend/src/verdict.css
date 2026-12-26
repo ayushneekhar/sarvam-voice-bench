@@ -161,3 +161,24 @@ main.shell {padding-bottom: 54px}
 .observation {margin:8px 0 16px; color:#c5c6cc}
 .verdict-head h1 {text-wrap:balance}
 .notes .player + .diff {margin-top:12px}
+.verdict-actions {display:flex;flex-direction:column;gap:8px;flex:none}
+.film,.verdict-actions .secondary {justify-content:center}
+.film {display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:9px;background:var(--gold);color:#1b1206;font-size:13px;font-weight:600;white-space:nowrap}
+.film:hover {background:#ffc077}
+.film svg {width:13px;height:13px}
+.detail h1,.bug-row strong {text-wrap:balance}
+.drop {margin-left:5px;color:var(--mint);font:11px var(--font-mono)}
+.drop s {color:#ff918e;text-decoration:none}
+.pairs .before strong {color:#ff918e}
+.pairs .after strong {color:var(--mint)}
+.pairs .badge,.pairs code {font-size:11px}
+.pairs .player + div {margin-top:10px;gap:6px}
+@media(min-width:761px){.settings {align-self:start;position:sticky;top:16px}}
+@media(min-width:761px){
+  .chain {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:18px}
+  .chain li,.chain li:last-child {flex-direction:column;gap:10px;padding:0}
+  .chain li:not(:last-child):before {width:auto;height:1px;left:36px;right:-10px;top:13px;bottom:auto}
+}
+@media(max-width:760px){
+  .verdict-actions {flex-flow:row wrap}
+}

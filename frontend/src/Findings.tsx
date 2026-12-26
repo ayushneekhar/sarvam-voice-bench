@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Download, Check, X, TriangleAlert, Shield, Languages as Globe, Grid2X2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Download, Check, Play, X, TriangleAlert, Shield, Languages as Globe, Grid2X2 } from 'lucide-react'
 import type { Bug, Dossier, Languages, Severity, TestCell } from './evidence'
 import { useArchive } from './archive'
 import { supported } from './data'
 import { compare } from './diff'
-import { CopyButton, Recording } from './Player'
+import { CopyButton, Recording, Unbroken } from './Player'
 import { StressMatrix } from './StressMatrix'
 import { percent } from './RoundTrip'
 import savedBugs from './saved/bugs.json'
@@ -82,13 +82,25 @@ function Detail({bug}: {bug?: Bug}) {
     {!bug ? <h1>Finding unavailable</h1> : <>
       <div className="detail-head">
         <div>
-          <div className="eyebrow">Bug #{bug.id} · {bug.source_suite}</div>
-          <h1>{bug.title}</h1>
+          <div className="eyebrow">Bug #{bug.id} · {bug.source_suite} suite</div>
+          <h1><Unbroken text={bug.title}/></h1>
         </div>
         <CopyButton visible label="Copy Bug Report" value={report(bug)} />
       </div>
       <div className="flex gap-3 flex-wrap items-center"><Badges bug={bug}/></div>
       <p className="synopsis">{bug.summary}</p>
+      {!!bug.disagreement_chain?.length && <section className="panel notes">
+        <h2>Where the systems disagreed</h2>
+        <ol className="chain">
+          {bug.disagreement_chain.map((s,i) => {
+            const Icon = s.status === 'ok' ? Check : s.status === 'warn' ? TriangleAlert : X
+            return <li key={i}>
+              <span className={'badge ' + (s.status === 'ok' ? 'neutral' : s.status === 'fail' ? 'fail' : 'review')}><Icon aria-label={s.status}/></span>
+              <div><strong>{s.stage}</strong><p>{s.output}</p>{s.note && <p className="muted">{s.note}</p>}</div>
+            </li>
+          })}
+        </ol>
+      </section>}
       <Recording label="Saved recording" compact={false} src={bug.audio_url} regions={bug.waveform_regions}/>
       <div className="detail-grid">
         <section className="panel notes">
@@ -97,18 +109,6 @@ function Detail({bug}: {bug?: Bug}) {
           <Comparison bug={bug}/>
           {bug.script && <details className="raw-speech"><summary>Recorded script {bug.wer != null && '· ' + percent(bug.wer) + ' WER'}</summary>
             <p>{bug.script}</p>{!bug.expected_text && <><h3>Saaras</h3><p>{bug.transcript}</p></>}</details>}
-          {!!bug.disagreement_chain?.length && <>
-            <h2>Where the systems disagreed</h2>
-            <ol className="chain">
-              {bug.disagreement_chain.map((s,i) => {
-                const Icon = s.status === 'ok' ? Check : s.status === 'warn' ? TriangleAlert : X
-                return <li key={i}>
-                  <span className={'badge ' + (s.status === 'ok' ? 'neutral' : s.status === 'fail' ? 'fail' : 'review')}><Icon aria-label={s.status}/></span>
-                  <div><strong>{s.stage}</strong><p>{s.output}</p>{s.note && <p className="muted">{s.note}</p>}</div>
-                </li>
-              })}
-            </ol>
-          </>}
         </section>
         <section className="panel notes">
           <h2>Workaround</h2><p>{bug.workaround}</p>
@@ -174,7 +174,10 @@ export function Findings({id, children}: {id?: number; children: ReactNode}) {
         <div className="eyebrow">Voice QA / Findings</div>
         <h1>Hear the bug. See why WER missed it. <span>Stop it before it ships.</span></h1>
       </div>
-      <button className="secondary compact" onClick={() => download({...dossier,bugs})}><Download/>Export All Bugs (.md)</button>
+      <div className="verdict-actions">
+        <a className="film" href="/demo-v3.mp4" target="_blank" rel="noreferrer"><Play fill="currentColor"/>Watch 60s Demo Film</a>
+        <button className="secondary compact" onClick={() => download({...dossier,bugs})}><Download/>Export All Bugs (.md)</button>
+      </div>
     </section>
     <div className="totals">
       <div><h2>{summary.total_bugs} bugs · {archive ? 6 : summary.products_count} products · {archive || summary.total_clips === 90 ? '90+' : summary.total_clips} clips</h2>
@@ -210,7 +213,7 @@ export function Findings({id, children}: {id?: number; children: ReactNode}) {
       </div>
       <div className="panel">
         {rows.slice(0,all ? undefined : 6).map(b => <a key={b.id} href={'#/bug/' + b.id} className="bug-row">
-          <code>#{String(b.id).padStart(2,'0')}</code><strong>{b.title}</strong><Badges bug={b}/><ChevronRight/>
+          <code>#{String(b.id).padStart(2,'0')}</code><strong><Unbroken text={b.title}/></strong><Badges bug={b}/><ChevronRight/>
         </a>)}
         {!rows.length && <p className="p-5 muted">No findings match both filters.</p>}
         {rows.length > 6 && <button className="more-bugs" aria-expanded={all} onClick={() => expand(!all)}>
