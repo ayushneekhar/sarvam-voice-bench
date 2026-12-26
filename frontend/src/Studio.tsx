@@ -282,6 +282,7 @@ export function Studio({
           <div className="actions">
             <button
               className="primary"
+              id="synthesize"
               disabled={disabled}
               onClick={() => execute('synthesize', script)}
             >
@@ -301,6 +302,7 @@ export function Studio({
             </button>
             <button
               className="secondary"
+              id="stress"
               disabled={disabled}
               onClick={() => execute('stress-test', script)}
             >

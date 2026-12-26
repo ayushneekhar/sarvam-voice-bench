@@ -6,6 +6,7 @@ import {
   CircleHelp,
   Cpu,
   FlaskConical,
+  Headphones,
   Layers,
   RefreshCw,
   X,
@@ -28,6 +29,8 @@ import {
 import { demoRuns, simulate } from './demo'
 import { Studio, type Action, type Execute } from './Studio'
 import { Bench, Dialog, RunDetail } from './Bench'
+import { VoiceAgent } from './VoiceAgent'
+import { StressMatrix } from './StressMatrix'
 import { Showcase } from './Showcase'
 import type { DubJob } from './Dub'
 import '@fontsource-variable/geist'
@@ -39,6 +42,19 @@ const tabs = [
   { name: 'Stress Bench', icon: FlaskConical, title: 'WER & Tag-Leak Stress Bench' },
   { name: 'Showcase', icon: Layers, title: 'Multilingual Showcase' },
   { name: 'Findings', icon: CircleHelp, title: 'Beta tester findings' },
+  { name: 'Voice Agent', icon: Headphones, title: 'Voice Agent Lab' },
+]
+const products = [
+  ['Bulbul', 'synthesize', 'Synthesize speech'],
+  ['Saaras', 'stress', 'Run a WER stress test'],
+  ['Mayura', 'translate', 'Translate script'],
+  ['Sarvam 105B', 'direct', 'AI Script Director'],
+  ['Dictate', 'dictate', 'Voice Dictate'],
+  ['Document AI', 'import', 'Import PDF or image'],
+  ['Prism', 'quality', 'Quality Gate'],
+  ['Token Factory', 'meaning', 'Check meaning on a saved run'],
+  ['Content Studio', 'dub', 'Dub a clip'],
+  ['Voice Agents', 'agent', 'Open Voice Agent Lab'],
 ]
 const initial: Script = {
   text: example,
@@ -49,6 +65,7 @@ const initial: Script = {
 
 function App() {
   const [page, setPage] = useState(0)
+  const [agentOpened, setAgentOpened] = useState(false)
   const [help, setHelp] = useState(false)
   const [mode, setMode] = useState<'Connecting' | 'Demo mode' | 'API online'>('Connecting')
   const [options, setOptions] = useState(fallback)
@@ -136,8 +153,43 @@ function App() {
   }
   function navigate(index: number) {
     notify('')
+    if (index === 4) setAgentOpened(true)
+    document.querySelectorAll('audio').forEach((player) => player.pause())
     setPage(index)
     window.scrollTo(0, 0)
+  }
+  function openProduct(target: string) {
+    if (target === 'agent') return navigate(4)
+    if (target === 'meaning') {
+      const saved = history.runs[0] ?? leak
+      if (!saved) {
+        navigate(0)
+        notify(
+          'Run a WER stress test first, then choose Check meaning to compare Token Factory embeddings.',
+        )
+        target = 'stress'
+      } else {
+        document.querySelectorAll('audio').forEach((player) => player.pause())
+        inspect(saved)
+      }
+    } else {
+      navigate(0)
+    }
+    requestAnimationFrame(() => {
+      const control = document.getElementById(target)
+      if (!control) return
+      const fold = control.closest('details')
+      if (fold) fold.open = true
+      control.scrollIntoView({ block: 'center' })
+      control.focus({ preventScroll: true })
+      control.animate(
+        [
+          { outline: '2px solid var(--gold)', outlineOffset: '3px' },
+          { outline: '2px solid transparent', outlineOffset: '3px' },
+        ],
+        1800,
+      )
+    })
   }
   const execute: Execute = async (action, input) => {
     const { text, language_code, speaker, preset_id } = input
@@ -230,7 +282,7 @@ function App() {
             <h1>{tabs[page].title}</h1>
             {page === 0 && (
               <p className="muted mt-2">
-                Test speech across 11 Indian languages with 9 Sarvam products.
+                Test speech across 11 Indian languages with 10 Sarvam products.
               </p>
             )}
           </div>
@@ -245,7 +297,9 @@ function App() {
             </div>
           )}
           {page === 1 && (
-            <span className="muted">{live ? 'Sarvam Saaras ASR' : 'Simulated results'}</span>
+            <button className="secondary compact" onClick={() => navigate(3)}>
+              Stress Probe Matrix <ArrowUpRight />
+            </button>
           )}
           {page === 2 && <span className="muted">{options.presets.length} presets</span>}
         </div>
@@ -282,36 +336,48 @@ function App() {
             }}
           />
         )}
-        {page === 3 && (
-          <section className="panel findings">
-            <h2>Unsupported tags can become speech</h2>
-            <p>
-              Bulbul read angle brackets aloud. Saaras heard “less than calm, greater than” and
-              “less than surprised, greater than”. The probe recorded 87.5% WER and zero API
-              warnings.
-            </p>
-            {hear}
-            <h2>Six exact matches in 11 languages</h2>
-            <p>
-              The baseline averaged 3.3% word error rate with no detected tag leaks. Each language
-              had one short script.
-            </p>
-            <h2>Hinglish can change scripts</h2>
-            <p>
-              The same word in Latin and Devanagari counts as a mismatch. Listen before treating
-              every edit as a pronunciation error.
-            </p>
-            <h2>Dictate and Saaras answer different questions</h2>
-            <p>
-              Dictate edits speech into finished text. Compare it with the Saaras transcript on the
-              same recording to see what the cleanup changes.
-            </p>
-          </section>
+        {agentOpened && mode !== 'Connecting' && (
+          <div hidden={page !== 4}>
+            <VoiceAgent key={mode} live={live} languages={options.languages} />
+          </div>
         )}
-        <footer>
-          <Cpu /> Built on Bulbul <span>·</span> Saaras <span>·</span> Mayura <span>·</span> Sarvam
-          105B <span>·</span> Dictate <span>·</span> Document AI{' '}
-          <span>·</span> Prism <span>·</span> Token Factory <span>·</span> Content Studio
+        {page === 4 && mode === 'Connecting' && <p role="status">Connecting…</p>}
+        {page === 3 && (
+          <>
+            <StressMatrix />
+            <section className="panel findings">
+              <h2>Unsupported tags can become speech</h2>
+              <p>
+                Bulbul read angle brackets aloud. Saaras heard “less than calm, greater than” and
+                “less than surprised, greater than”. The probe recorded 87.5% WER and zero API
+                warnings.
+              </p>
+              {hear}
+              <h2>Six exact matches in 11 languages</h2>
+              <p>
+                The baseline averaged 3.3% word error rate with no detected tag leaks. Each language
+                had one short script.
+              </p>
+              <h2>Hinglish can change scripts</h2>
+              <p>
+                The same word in Latin and Devanagari counts as a mismatch. Listen before treating
+                every edit as a pronunciation error.
+              </p>
+              <h2>Dictate and Saaras answer different questions</h2>
+              <p>
+                Dictate edits speech into finished text. Compare it with the Saaras transcript on
+                the same recording to see what the cleanup changes.
+              </p>
+            </section>
+          </>
+        )}
+        <footer aria-label="Sarvam products">
+          <Cpu />
+          {products.map(([product, target, action]) => (
+            <button key={product} title={action} onClick={() => openProduct(target)}>
+              {product}
+            </button>
+          ))}
         </footer>
       </main>
       {run && (
@@ -389,15 +455,21 @@ function App() {
               Recordings and documents are sent to Sarvam and are not stored by this app.
             </p>
             <p>
-              Quality Gate asks Sarvam Prism how likely it is that the script sounds natural and that
-              each emotion tag fits its words. Right after a translation it also checks that the
-              meaning survived.
+              Quality Gate asks Sarvam Prism how likely it is that the script sounds natural and
+              that each emotion tag fits its words. Right after a translation it also checks that
+              the meaning survived.
             </p>
             <h3>Dub clip</h3>
             <p>
               Sarvam Content Studio repeats a clip of up to 30 seconds in another language with the
-              same voice. The upload goes to Sarvam and is not stored by this app. The dubbed clip is
-              kept for about a day under a private link.
+              same voice. The upload goes to Sarvam and is not stored by this app. The dubbed clip
+              is kept for about a day under a private link.
+            </p>
+            <h3>Voice Agent Lab</h3>
+            <p>
+              Send a prompt or type a follow-up. Live turns send the conversation to the API and use
+              credits. Demo replies use a fixed recording. Copied turn reports include the preceding
+              messages.
             </p>
             <h3>Stress Bench</h3>
             <p>

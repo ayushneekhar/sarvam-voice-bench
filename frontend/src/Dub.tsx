@@ -111,6 +111,7 @@ export function DubPanel({
           <button
             className="secondary"
             disabled={!live || starting || running}
+            id="dub"
             title="WAV, MP3, OGG, M4A, MP4, MOV or WebM, up to 10 MB"
             onClick={() => input.current!.click()}
           >

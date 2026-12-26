@@ -262,7 +262,7 @@ export function RunDetail({
           {busy === 'dictate' ? <LoaderCircle className="animate-spin" /> : <Mic />}
           Compare with Dictate
         </button>
-        <button className="secondary compact" disabled={!!busy} onClick={checkMeaning}>
+        <button className="secondary compact" disabled={!!busy} id="meaning" onClick={checkMeaning}>
           {busy === 'meaning' ? <LoaderCircle className="animate-spin" /> : <ShieldCheck />}
           Check meaning
         </button>

@@ -39,3 +39,9 @@ export function compare(left: string[], right: string[]) {
 }
 export const words = (text: string) =>
   (text.match(/\S+/gu) || []).filter((word) => /[\p{L}\p{N}\p{M}]/u.test(word))
+
+export const spokenText = (script: string) =>
+  script
+    .replace(/<[^>]*>|\[[^\]]*\]/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ')
