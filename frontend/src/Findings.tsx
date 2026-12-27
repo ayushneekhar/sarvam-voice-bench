@@ -173,6 +173,7 @@ export function Findings({id, children}: {id?: number; children: ReactNode}) {
       <div>
         <div className="eyebrow">Voice QA / Findings</div>
         <h1>Hear the bug. See why WER missed it. <span>Stop it before it ships.</span></h1>
+        <p className="muted" style={{marginTop: '0.5rem', maxWidth: '46rem'}}>A voice QA lab for Indian AI text-to-speech: listen to real spoken glitches (markup tags read aloud, dead buzz, mangled digits) that transcription accuracy (WER) misses, then strip triggers before users hear them.</p>
       </div>
       <div className="verdict-actions">
         <a className="film" href="/demo-v3.mp4" target="_blank" rel="noreferrer"><Play fill="currentColor"/>Watch 60s Demo Film</a>

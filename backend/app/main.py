@@ -784,6 +784,14 @@ def checkpoint2_video() -> FileResponse:
     return FileResponse(path, media_type="video/mp4", headers=VIDEO_CACHE)
 
 
+@app.api_route("/checkpoint3.mp4", methods=["GET", "HEAD"], include_in_schema=False)
+def checkpoint3_video() -> FileResponse:
+    path = config.STATIC_DIR / "checkpoint3.mp4"
+    if not path.is_file():
+        raise HTTPException(404, "Not found")
+    return FileResponse(path, media_type="video/mp4", headers=VIDEO_CACHE)
+
+
 @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 def frontend(path: str) -> FileResponse:
     """The built frontend. Must stay the last route: it matches everything."""
