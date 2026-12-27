@@ -51,6 +51,21 @@ def test_shield_case(case):
     assert not shield_text(result["cleaned"], case["language_code"])["changed"]
 
 
+@pytest.mark.parametrize("digits", ["૨૦૨૬", "२०२६", "২০২৬"])
+def test_shield_normalizes_native_numerals(digits):
+    result = shield_text(f"Year {digits}")
+    assert result["cleaned"] == "Year 2026"
+    assert result["fixes"] == [{"rule": "normalized_native_numerals", "before": digits, "after": "2026"}]
+    assert result["warnings"] == []
+
+
+@pytest.mark.parametrize("text", ["Year 2026", "वर्ष 2026", "বাংলা", "ગુજરાતી", "௰ ² ١٢ １２"])
+def test_shield_leaves_other_text_unchanged(text):
+    result = shield_text(text)
+    assert result["cleaned"] == text
+    assert not result["changed"] and not result["fixes"]
+
+
 def test_shield_cases_cover_every_rule():
     fixed = {fix["rule"] for case in CASES for fix in case["fixes"]}
     warned = {rule for case in CASES for rule in case["warning_rules"]}

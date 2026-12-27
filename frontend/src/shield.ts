@@ -29,7 +29,9 @@ const emotion = '<(?:' + emotions.join('|') + ')>'
 const stacked = new RegExp(emotion + '(?:\\s*' + emotion + ')+', 'gi')
 const code = /(?<![A-Za-z0-9-])(?:#(?=[A-Z0-9-]*[A-Z])(?=[A-Z0-9-]*\d)[A-Z0-9]+(?:-[A-Z0-9]+)*|(?=[A-Z0-9-]*\d[A-Z0-9-]*\d[A-Z0-9-]*\d)[A-Z]{2,}[A-Z0-9]*(?:-[A-Z0-9]+)*)(?![A-Za-z0-9])/g
 const upi = /(?<![A-Za-z0-9._-])[A-Za-z0-9][A-Za-z0-9._-]{1,60}@[A-Za-z]{2,30}(?![A-Za-z0-9.@-]*[A-Za-z0-9])/g
-const year = /(?<![૦-૯,.])[૦-૯]{4}(?![૦-૯]|[,.][૦-૯])/g
+const nativeDigits = Array.from('०০੦૦୦௦౦೦൦', zero =>
+  Array.from({length: 10}, (_, n) => String.fromCharCode(zero.charCodeAt(0) + n)).join('')).join('')
+const nativeRuns = new RegExp('[' + nativeDigits + ']+', 'g')
 const scripts: Record<string, [string, RegExp]> = {
   'hi-IN': ['Hindi', /[\u0900-\u0963\u0966-\u097f]/],
   'mr-IN': ['Marathi', /[\u0900-\u0963\u0966-\u097f]/],
@@ -72,6 +74,8 @@ export function preflight(original: string, language = 'en-IN'): ShieldResult {
     cleaned = cleaned.replace(gap, (_, left, right, end, index) =>
       (left || right) && end === undefined && index && cleaned[index - 1] !== '\n' ? ' ' : '').trim()
   }
+  cleaned = cleaned.replace(nativeRuns, before =>
+    fix('normalized_native_numerals', before, Array.from(before, digit => nativeDigits.indexOf(digit) % 10).join('')))
   for (const match of cleaned.match(stacked) ?? []) warnings.push({
     rule: 'stacked_emotions', message: 'Only the last of ' + match.match(/<[^>]+>/g)?.join(' ') + ' is performed. Keep one per sentence.',
   })
@@ -83,8 +87,6 @@ export function preflight(original: string, language = 'en-IN'): ShieldResult {
     warnings.push({rule:'language_mismatch',message:'This has Indic script but is sent as en-IN, so its numbers are read in English.'})
   else if (script && /\p{L}/u.test(words) && !script[1].test(words))
     warnings.push({rule:'language_mismatch',message:'This has no ' + script[0] + ' script but is sent as ' + language + ', so its numbers are read in ' + script[0] + '.'})
-  if (language === 'gu-IN') for (const id of new Set(words.match(year)))
-    warnings.push({rule:'native_digits',message:id + ': a Gujarati year can be read digit by digit. Write it in words.'})
   return {original, cleaned, changed: original !== cleaned, fixes, warnings, elapsed_ms: performance.now() - start}
 }
 

@@ -149,7 +149,7 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
         const result = preflight(raw, selected)
         reply.llm_raw = raw
         if (shield) {
-          reply.shield_removed = result.fixes.map(f => f.before)
+          reply.shield_result = result
           reply.reply_script = result.cleaned
         }
       }
@@ -344,7 +344,9 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
         )}
         {turns
           .map(({ message, reply, demo, seeded }, i) => {
-            const removed = reply.shield_removed ?? reply.shield_result?.fixes.map(f => f.before) ?? reply.dropped_tags ?? []
+            const fixes = reply.shield_result?.fixes
+            const removed = fixes?.filter(f => !f.after).map(f => f.before) ?? reply.shield_removed ?? reply.dropped_tags ?? []
+            const normalized = fixes?.filter(f => f.rule === 'normalized_native_numerals') ?? []
             const timings = (['llm', 'tts', 'asr', 'total'] as const).map(
               (k) =>
                 (k === 'total' ? 'Total' : k.toUpperCase()) +
@@ -367,6 +369,7 @@ export function VoiceAgent({ live, languages }: { live: boolean; languages: Choi
                 <ol className="turn-script">
                   <li><h3>LLM wrote</h3>{reply.llm_raw || reply.shield_result?.original || (removed.length ? 'Raw reply unavailable' : reply.reply_script)}</li>
                   <li><h3>Shield removed</h3><span className="amber">{removed.join(' · ') || 'Nothing removed'}</span></li>
+                  {normalized.length > 0 && <li><h3>Normalized</h3>{normalized.map(f => f.before + ' → ' + f.after).join(' · ')}</li>}
                   <li><h3>Bulbul said</h3>{reply.spoken_script ?? reply.reply_script}</li>
                 </ol>
                 <Evidence

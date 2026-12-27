@@ -10,6 +10,7 @@ const traps = [
   ['Markdown', '## Welcome\n- **Listen** to me. _Please_.'],
   ['Closing tag', '[LAUGH] That was close. [/LAUGH]'],
   ['Unknown tag', '<calm> Welcome back, please take a seat. [GASP] The lights went out.'],
+  ['Native numerals', '૨૦૨૬'],
   ['SSML', '<break time="1s"/>Wait for it.'],
 ]
 
@@ -67,6 +68,8 @@ export function Preflight({raw, result, apply, enabled, toggle}: {
       </div>
       <button className="secondary compact" onClick={() => apply(text)}>Apply</button>
     </div>}
+    {fixes.map((fix, i) => fix.rule === 'normalized_native_numerals' &&
+      <p key={i}>Normalized {fix.before} → {fix.after}</p>)}
     {!enabled && <p className="amber">Shield off · The original script will be sent.</p>}
     {warnings.map((w,i) => <p key={i} className="amber">{w.message}</p>)}
     {compare && <><h3>Shield before and after · Postflight checks the audio · Free replay</h3><Pairs/></>}

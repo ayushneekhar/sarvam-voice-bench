@@ -4,14 +4,14 @@
     "markdown",
     "html",
     "closing_tag",
-    "unsupported_tag"
+    "unsupported_tag",
+    "normalized_native_numerals"
   ],
   "warning_rules": [
     "stacked_emotions",
     "order_code",
     "upi_id",
-    "language_mismatch",
-    "native_digits"
+    "language_mismatch"
   ],
   "cases": [
     {
@@ -551,15 +551,29 @@
       ]
     },
     {
-      "id": "warn-gujarati-year",
+      "id": "normalize-gujarati-year",
       "language_code": "gu-IN",
       "text": "બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે.",
-      "cleaned": "બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે.",
-      "changed": false,
-      "fixes": [],
-      "warning_rules": [
-        "native_digits"
-      ]
+      "cleaned": "બિલ 12,450 રૂપિયા છે, જે 2026 સુધીમાં ભરવાનું છે.",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "normalized_native_numerals",
+          "before": "૧૨",
+          "after": "12"
+        },
+        {
+          "rule": "normalized_native_numerals",
+          "before": "૪૫૦",
+          "after": "450"
+        },
+        {
+          "rule": "normalized_native_numerals",
+          "before": "૨૦૨૬",
+          "after": "2026"
+        }
+      ],
+      "warning_rules": []
     },
     {
       "id": "fix-and-warn",
@@ -599,6 +613,21 @@
           "rule": "closing_tag",
           "before": "[/LAUGH]",
           "after": ""
+        }
+      ],
+      "warning_rules": []
+    },
+    {
+      "id": "normalize-mixed-indic-digits",
+      "language_code": "en-IN",
+      "text": "०१२३४५६७८९০১২৩৪৫৬৭৮৯੦੧੨੩੪੫੬੭੮੯૦૧૨૩૪૫૬૭૮૯୦୧୨୩୪୫୬୭୮୯௦௧௨௩௪௫௬௭௮௯౦౧౨౩౪౫౬౭౮౯೦೧೨೩೪೫೬೭೮೯൦൧൨൩൪൫൬൭൮൯",
+      "cleaned": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+      "changed": true,
+      "fixes": [
+        {
+          "rule": "normalized_native_numerals",
+          "before": "०१२३४५६७८९০১২৩৪৫৬৭৮৯੦੧੨੩੪੫੬੭੮੯૦૧૨૩૪૫૬૭૮૯୦୧୨୩୪୫୬୭୮୯௦௧௨௩௪௫௬௭௮௯౦౧౨౩౪౫౬౭౮౯೦೧೨೩೪೫೬೭೮೯൦൧൨൩൪൫൬൭൮൯",
+          "after": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
         }
       ],
       "warning_rules": []

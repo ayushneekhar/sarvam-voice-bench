@@ -64,7 +64,9 @@ _CODE = re.compile(
 _UPI = re.compile(
     r"(?<![A-Za-z0-9._-])[A-Za-z0-9][A-Za-z0-9._-]{1,60}@[A-Za-z]{2,30}(?![A-Za-z0-9]|[.@-][A-Za-z0-9])"
 )
-_GUJARATI_YEAR = re.compile(r"(?<![૦-૯,.])[૦-૯]{4}(?![૦-૯]|[,.][૦-૯])")
+# Each supported script has ten consecutive decimal digits starting at its zero.
+_DIGIT_MAP = {ord(zero) + n: str(n) for zero in "०০੦૦୦௦౦೦൦" for n in range(10)}
+_NATIVE_DIGITS = re.compile("[" + "".join(map(chr, _DIGIT_MAP)) + "]+")
 
 _SCRIPTS = {
     "hi-IN": ("Hindi", "\u0900-\u0963\u0966-\u097f"), "mr-IN": ("Marathi", "\u0900-\u0963\u0966-\u097f"),
@@ -77,6 +79,11 @@ _NATIVE = {code: re.compile(f"[{letters}]") for code, (_, letters) in _SCRIPTS.i
 _INDIC = re.compile("[\u0900-\u0963\u0966-\u0d7f]")
 _LETTER = re.compile(r"[^\W\d_]")
 _ANY_TAG = re.compile(r"<[^<>\n]*>|\[[^\[\]\n]*\]")
+
+
+def normalize_native_numerals(text: str) -> str:
+    """Convert only decimal digits from the nine supported Indic scripts."""
+    return text.translate(_DIGIT_MAP)
 
 
 def _tidy(match: re.Match) -> str:
@@ -108,9 +115,6 @@ def _warnings(text: str, language_code: str) -> list[dict]:
         name = _SCRIPTS[language_code][0]
         warn("language_mismatch", f"This has no {name} script but is sent as {language_code}, so its "
              f"numbers are read in {name}.")  # fmt: skip
-    if language_code == "gu-IN":
-        for year in dict.fromkeys(_GUJARATI_YEAR.findall(words)):
-            warn("native_digits", f"{year}: a Gujarati year can be read digit by digit. Write it in words.")
     return found
 
 
@@ -151,6 +155,9 @@ def shield_text(text: str, language_code: str = "en-IN") -> dict:
     cleaned = _BRACKET.sub(bracket, cleaned)
     if fixes:
         cleaned = _GAP.sub(_tidy, cleaned).strip()
+    cleaned = _NATIVE_DIGITS.sub(
+        lambda m: fix("normalized_native_numerals", m.group(), normalize_native_numerals(m.group())), cleaned
+    )
     warnings = _warnings(cleaned, language_code)
     return {
         "original": text,

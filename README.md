@@ -196,7 +196,7 @@ Every script, request ID and recommendation is in **[docs/BASELINE_VS_LATEST.md]
 
 ## Shield and Postflight
 
-**Shield** cleans a script before synthesis. It removes Markdown, HTML, closing sound tags and tags that the voice does not know, and warns about codes, UPI IDs, stacked emotions, a wrong language code and Gujarati years. It is a set of regular expressions and lists every edit in `shield_result`. It is on for `/api/synthesize`, `/api/stress-test` and `/api/voice-agent/turn`. **Send `"shield": false` to hear what the markup does.** The frontend has the same rules, and both are tested against [`shared/shield_cases.json`](shared/shield_cases.json).
+**Shield** cleans a script before synthesis. It removes Markdown, HTML, closing sound tags and tags that the voice does not know, converts native decimal digits in nine Indic scripts to ASCII (૨૦૨૬ → 2026), and warns about codes, UPI IDs, stacked emotions and language mismatches. It is a set of regular expressions and lists every edit in `shield_result`. It is on for `/api/synthesize`, `/api/stress-test` and `/api/voice-agent/turn`. **Send `"shield": false` to hear what the markup does.** The frontend has the same rules, and both are tested against [`shared/shield_cases.json`](shared/shield_cases.json).
 
 ```bash
 curl -s localhost:8787/api/shield/preview -H 'Content-Type: application/json' \
