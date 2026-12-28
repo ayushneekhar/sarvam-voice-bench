@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Download, Check, Play, X, TriangleAlert, Shield, Languages as Globe, Grid2X2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Download, Check, Headphones, Play, X, TriangleAlert, Shield, Languages as Globe, Grid2X2 } from 'lucide-react'
 import type { Bug, Dossier, Languages, Severity, TestCell } from './evidence'
 import { useArchive } from './archive'
 import { supported } from './data'
 import { compare } from './diff'
 import { CopyButton, Recording, Unbroken } from './Player'
 import { FixPreview } from './FixPreview'
+import { QuickShield } from './Preflight'
+import { Benchmark, RepeatBadge, useComparison } from './Benchmark'
 import { StressMatrix } from './StressMatrix'
 import { percent } from './RoundTrip'
 import savedBugs from './saved/bugs.json'
@@ -13,10 +15,13 @@ import savedLanguages from './saved/languages.json'
 
 const levels: Severity[] = ['high', 'medium', 'low']
 const coverage = { fixes: 'Fixes', warns: 'Warns', postflight: 'Postflight', unfixable: 'Upstream' }
-const featured: Record<number,string[]> = {
-  1: ['Spoken tags', '“Less than calm, greater than” · 87.5% WER'],
-  7: ['Order code · IND → I D N', 'Four of five clips changed the letters.'],
-  12: ['Gujarati date corruption', '૨૦૨૬ became 2-02-26. Prism gave it 94%.'],
+const saved = savedBugs as Dossier
+const HERO_BUGS = saved.hero_bug_ids
+const featured: Record<number, [string, string]> = {
+  13: ['A caller hears 1.37s of buzz before “What?!”', 'Word error rate (WER) is 0%. The waveform marks the buzz in red.'],
+  1: ['The voice greets callers with “less than calm”', 'It reads all four unsupported cues aloud. WER reaches 87.5%.'],
+  7: ['A customer writes down the wrong order code', 'The voice spells IND as I D N. Every digit is correct.'],
+  12: ['A Gujarati bill’s deadline changes from 2026 to 2-02-26', 'The voice reads ૨૦૨૬ digit by digit. Dictate turns the year into a date.'],
 }
 function report(bug: Bug) {
   return [
@@ -149,14 +154,38 @@ function LanguageGrid({held}: {held: string[]}) {
   </section>
 }
 
+function Highlights({bugs}: {bugs: Bug[]}) {
+  const study = useComparison()
+  return <>
+    <section className="heroes" aria-label="Featured recordings">
+      {HERO_BUGS.map(hero => {
+        const b = bugs.find(b => b.id === hero) ?? saved.bugs.find(b => b.id === hero)!
+        const [title, consequence] = featured[hero] ?? [b.title, b.summary]
+        const repeat = study.repeats?.cases.find(row => row.bug_id === hero && row.text === b.script)
+        return <article className="panel hero" key={hero}>
+          <a href={'#/bug/' + hero}>
+            <span className="eyebrow">Bug #{hero} / {b.products.join(' · ')}<RepeatBadge row={repeat}/><ArrowUpRight/></span>
+            <h2><Unbroken text={title}/></h2>
+            <p className="muted">{consequence}</p>
+          </a>
+          <Recording src={b.audio_url} label={b.title} regions={hero === 13 ? b.waveform_regions : undefined}/>
+          {hero !== 13 && b.script && <FixPreview script={b.script} language={hero === 12 ? 'gu-IN' : 'en-IN'}/>}
+        </article>
+      })}
+    </section>
+    <Benchmark {...study}/>
+  </>
+}
+
 export function Findings({id, children}: {id?: number; children: ReactNode}) {
-  const dossier = useArchive<Dossier>('findings/bugs', savedBugs as Dossier, d => !!d.summary && !!d.bugs?.length)
-  const {summary, hero_bug_ids} = dossier
+  const dossier = useArchive<Dossier>('findings/bugs', saved, d => !!d.summary && !!d.bugs?.length)
+  const {summary} = dossier
   const bugs = dossier.bugs.map(b => {
-    const local = (savedBugs as Dossier).bugs.find(s => s.id === b.id && s.main_probe_id === b.main_probe_id)
+    const local = saved.bugs.find(s => s.id === b.id && s.main_probe_id === b.main_probe_id)
     const recording = b.evidence_clips?.find(c => c.probe_id === b.main_probe_id)
+    const sameTake = local?.request_ids.includes(recording?.request_id ?? b.request_ids[0])
     return { ...local, ...b, ...recording && {script: recording.script, transcript: recording.transcript, wer: recording.wer},
-      audio_url: b.audio_url || local?.audio_url || null }
+      audio_url: local && sameTake ? local.audio_url : b.audio_url || local?.audio_url || null }
   })
   const [severity, setSeverity] = useState<Severity>()
   const [product, setProduct] = useState('')
@@ -172,15 +201,17 @@ export function Findings({id, children}: {id?: number; children: ReactNode}) {
   return <div className="verdict">
     <section className="verdict-head">
       <div>
-        <div className="eyebrow">Voice QA / Findings</div>
-        <h1>Hear the bug. See why WER missed it. <span>Stop it before it ships.</span></h1>
-        <p className="muted" style={{marginTop: '0.5rem', maxWidth: '46rem'}}>A voice QA lab for Indian AI text-to-speech: listen to real spoken glitches (markup tags read aloud, dead buzz, mangled digits) that transcription accuracy (WER) misses, then strip triggers before users hear them.</p>
+        <div className="eyebrow">Voice QA / {summary.total_bugs} findings · {archive || summary.total_clips === 90 ? '90+' : summary.total_clips} clips</div>
+        <h1>Hear the bug. <span>See why WER missed it.</span></h1>
+        <p className="muted mt-2">Listen to real speech glitches across Indian languages, then test your own script before it goes live.</p>
       </div>
       <div className="verdict-actions">
-        <a className="film" href="/demo-v3.mp4" target="_blank" rel="noreferrer"><Play fill="currentColor"/>Watch 60s Demo Film</a>
-        <button className="secondary compact" onClick={() => download({...dossier,bugs})}><Download/>Export All Bugs (.md)</button>
+        <a className="ear-link" href="#/ear-test"><Headphones/>Can Your Ear Beat WER? <span>30s</span></a>
+        <a className="quiet" href="/demo-v3.mp4" target="_blank" rel="noreferrer"><Play fill="currentColor"/>Watch 60s Demo Film</a>
       </div>
     </section>
+    <QuickShield/>
+    <Highlights bugs={bugs}/>
     <div className="totals">
       <div><h2>{summary.total_bugs} bugs · {archive ? 6 : summary.products_count} products · {archive || summary.total_clips === 90 ? '90+' : summary.total_clips} clips</h2>
         {archive && <p className="muted">Includes Voice Agents · {summary.total_clips} clips in the probe matrix</p>}</div>
@@ -191,24 +222,10 @@ export function Findings({id, children}: {id?: number; children: ReactNode}) {
         </button>)}
       </div>
     </div>
-    <section className="heroes" aria-label="Featured recordings">
-      {hero_bug_ids.map((hero) => {
-        const b = bugs.find(b => b.id === hero)
-        if (!b) return null
-        return <article className="panel hero" key={hero}>
-          <a href={'#/bug/' + hero}>
-            <span className="eyebrow">#{String(hero).padStart(2,'0')} / {b.products.join(' · ')}<ArrowUpRight/></span>
-            <h2>{featured[b.id]?.[0] || b.title}</h2>
-            <p className="muted">{featured[b.id]?.[1] || b.summary}</p>
-          </a>
-          <Recording src={b.audio_url} label={b.title}/>
-          {b.script && <FixPreview script={b.script} language={hero === 12 ? 'gu-IN' : 'en-IN'}/>}
-        </article>
-      })}
-    </section>
     <section className="catalogue">
       <div className="catalogue-head">
         <h2>{severity ? severity[0].toUpperCase()+severity.slice(1)+' severity' : 'All findings'} <code>{rows.length}</code></h2>
+        <button className="secondary compact" onClick={() => download({...dossier,bugs})}><Download/>Export All Bugs (.md)</button>
         <div className="filters">
           {['', ...products].map(p => <button key={p} aria-pressed={product === p} onClick={() => {setProduct(p);expand(false)}}>{p || 'All products'}</button>)}
           {severity && <button onClick={() => setSeverity(undefined)}>Clear severity <X/></button>}

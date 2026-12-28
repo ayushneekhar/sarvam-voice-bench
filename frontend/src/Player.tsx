@@ -194,10 +194,15 @@ export function Player({ clip, autoPlay, regions = clip.postflight?.regions ?? e
   const [speed, setSpeed] = useState(1)
   const [error, setError] = useState(false)
   useEffect(() => {
+    const audio = ref.current
+    return () => audio?.pause()
+  }, [])
+  useEffect(() => {
     if (!playing) return
     let frame = 0
     function update() {
-      setElapsed(ref.current!.currentTime)
+      if (!ref.current) return
+      setElapsed(ref.current.currentTime)
       frame = requestAnimationFrame(update)
     }
     update()
@@ -367,9 +372,9 @@ export function Player({ clip, autoPlay, regions = clip.postflight?.regions ?? e
   )
 }
 
-export function Recording({ src, label, regions, compact = true }: {
-  src?: string | null; label: string; regions?: Region[]; compact?: boolean
+export function Recording({ src, label, regions, compact = true, autoPlay }: {
+  src?: string | null; label: string; regions?: Region[]; compact?: boolean; autoPlay?: boolean
 }) {
-  return <Player key={src} label={label} regions={regions} compact={compact}
+  return <Player key={src} label={label} regions={regions} compact={compact} autoPlay={autoPlay}
     clip={{ id: label, src: src || '', request_id: '', latency_ms: 0, warnings: [] }} />
 }
