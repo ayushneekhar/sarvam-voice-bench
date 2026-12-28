@@ -6,11 +6,12 @@
 
 **Hear the bug. See why WER missed it. Stop it before it ships.**
 
-[**Open live app →**](https://bulbul.neekhar.dev) · [Watch 60s film](https://bulbul.neekhar.dev/demo-v3.mp4) · [Try it in 60 seconds](#try-it-in-60-seconds) · [18 Verified Bugs](#18-verified-bugs) · [How all 11 Sarvam products are used](#how-sarvam-is-used) · [Architecture](#architecture)
+[**Open live app →**](https://bulbul.neekhar.dev) · [Can Your Ear Beat WER?](https://bulbul.neekhar.dev/#/ear-test) · [Watch 60s film](https://bulbul.neekhar.dev/demo-v3.mp4) · [Checkpoint 3 Stranger Test](https://bulbul.neekhar.dev/checkpoint3.mp4) · [1-Page Engineering Report](docs/TTS_ENGINEERING_REPORT.md) · [18 Verified Bugs](#18-verified-bugs) · [Architecture](#architecture)
 
+[![CI](https://github.com/ayushneekhar/sarvam-voice-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/ayushneekhar/sarvam-voice-bench/actions/workflows/ci.yml)
 [![11 Sarvam products](https://img.shields.io/badge/Sarvam_products-11-34d399?style=flat-square&labelColor=0b0f0e)](#how-sarvam-is-used)
 [![18 verified bugs](https://img.shields.io/badge/verified_bugs-18-ff5a5f?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
-[![329 tests passing](https://img.shields.io/badge/tests-329_passing-34d399?style=flat-square&labelColor=0b0f0e)](backend/tests)
+[![338+ backend & 42+ frontend tests](https://img.shields.io/badge/tests-338%2B_backend_%26_42%2B_frontend-34d399?style=flat-square&labelColor=0b0f0e)](backend/tests)
 [![Preflight Shield under 0.12 ms](https://img.shields.io/badge/Preflight_Shield-%3C0.12_ms-34d399?style=flat-square&labelColor=0b0f0e)](#shield-and-postflight)
 [![Beta Testers Track](https://img.shields.io/badge/track-Beta_Testers-ffac4a?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
 [![Live](https://img.shields.io/badge/live-bulbul.neekhar.dev-34d399?style=flat-square&labelColor=0b0f0e)](https://bulbul.neekhar.dev)
@@ -19,16 +20,17 @@
 
 </div>
 
-A voice clip can score a perfect 0% word error rate (WER) and still open with 1.37 seconds of buzz. Sarvam Voice Lab speaks a script with **Bulbul**, transcribes it with **Saaras**, checks the audio signal itself, and asks other Sarvam products what they heard. It found **18 bugs** across 11 Indian languages, and a **Shield** that runs before synthesis now removes three of them.
+A voice clip can score a perfect 0% word error rate (WER) and still open with 1.37 seconds of buzz. Sarvam Voice Lab speaks a script with **Bulbul**, transcribes it with **Saaras**, checks the audio signal itself, and asks other Sarvam products what they heard. It found **18 bugs** across 11 Indian languages, and a **Shield** that runs before synthesis now removes four of them (bugs 1, 4, 8 and 12).
 
 ## Try it in 60 seconds
 
 No sign-up, no key, no credits. Everything below replays saved recordings.
 
-1. **Hear a bug that WER scores as perfect.** Open [bug #13](https://bulbul.neekhar.dev/#/bug/13) and press play. The red region is 1.37 s of buzz before "What?!", at 0% WER.
-2. **Watch three products miss one date.** Open [bug #12](https://bulbul.neekhar.dev/#/bug/12). The year `૨૦૨૬` is spoken digit by digit, Dictate writes `2-02-26`, and Prism gives it a 94% chance of keeping the meaning.
-3. **Set off the Shield.** Open [Studio](https://bulbul.neekhar.dev/#/studio), choose **Markdown** next to *Try a trap*, then **Hear before / after**. WER drops from 92.9% to 0%.
-4. **Watch the [60-second film](https://bulbul.neekhar.dev/demo-v3.mp4)**, or open [Products](https://bulbul.neekhar.dev/#/products) to try all 11.
+1. **Test your ear against WER.** Open [**"Can Your Ear Beat WER?"**](https://bulbul.neekhar.dev/#/ear-test) and judge real clips blind before the WER score is revealed.
+2. **Hear a bug that WER scores as perfect.** Open [bug #13](https://bulbul.neekhar.dev/#/bug/13) and press play. The red region is 1.37 s of buzz before "What?!", at 0% WER.
+3. **Watch three products miss one date — and see the Shield stop it.** Open [bug #12](https://bulbul.neekhar.dev/#/bug/12). The year `૨૦૨૬` is spoken digit by digit, Dictate writes `2-02-26`, and Prism gives it a 94% chance of keeping the meaning; Preflight Shield now normalizes `૨૦૨૬ → 2026` deterministically across 9 Indic scripts.
+4. **Set off the Shield.** Open [Studio](https://bulbul.neekhar.dev/#/studio), choose **Markdown** next to *Try a trap*, then **Hear before / after**. WER drops from 92.9% to 0%.
+5. **Watch the [60-second film](https://bulbul.neekhar.dev/demo-v3.mp4)** or the **[Checkpoint 3 Stranger Test video](https://bulbul.neekhar.dev/checkpoint3.mp4)**, read the **[1-page TTS Engineering Report](docs/TTS_ENGINEERING_REPORT.md)**, or open [Products](https://bulbul.neekhar.dev/#/products) to try all 11.
 
 ## See it
 
@@ -151,7 +153,7 @@ WER counts words, so it punishes a Hinglish word written in the other script as 
 
 ## 18 Verified Bugs
 
-5 high, 11 medium and 2 low. Each one has a saved clip, the request IDs, a workaround and a suggested fix, both in the app and in **[FINDINGS.md](FINDINGS.md)**. Several rest on a single clip, and FINDINGS.md says which.
+5 high, 11 medium and 2 low. Each one has a saved clip, the request IDs, a workaround and a suggested fix, in the app, in **[FINDINGS.md](FINDINGS.md)**, and condensed for engineers in the **[1-Page TTS Engineering Report](docs/TTS_ENGINEERING_REPORT.md)**. Several rest on a single clip, and FINDINGS.md notes which (alongside our 50× repeat study).
 
 | # | Severity | Bug | Product | Our cover |
 | --- | --- | --- | --- | --- |
@@ -159,7 +161,7 @@ WER counts words, so it punishes a Hinglish word written in the other script as 
 | [4](https://bulbul.neekhar.dev/#/bug/4) | 🔴 High | Closing sound tags are spoken without a warning | Bulbul | Fixes |
 | [7](https://bulbul.neekhar.dev/#/bug/7) | 🔴 High | Letters in order codes and UPI IDs are swapped or added | Bulbul | Warns |
 | [8](https://bulbul.neekhar.dev/#/bug/8) | 🔴 High | Markdown headings, HTML tags and empty brackets are spoken | Bulbul | Fixes |
-| [12](https://bulbul.neekhar.dev/#/bug/12) | 🔴 High | The year ૨૦૨૬ becomes the date 2-02-26, and the quality check passes it | Bulbul, Dictate, Prism | Warns |
+| [12](https://bulbul.neekhar.dev/#/bug/12) | 🔴 High | The year ૨૦૨૬ becomes the date 2-02-26, and the quality check passes it | Bulbul, Dictate, Prism | Fixes |
 | [2](https://bulbul.neekhar.dev/#/bug/2) | 🟠 Medium | Romanized Hinglish does not match Saaras' Devanagari | Saaras | Warns |
 | [5](https://bulbul.neekhar.dev/#/bug/5) | 🟠 Medium | Saaras writes Hindi numbers as digits but often leaves English ones as words | Saaras | Upstream |
 | [9](https://bulbul.neekhar.dev/#/bug/9) | 🟠 Medium | Numbers are read in the language of the code, not of the sentence | Bulbul | Warns |
@@ -192,7 +194,7 @@ Nine scripts, the same text for both models, one take each:
 
 **Streaming cuts the wait for speech by 87.8%.** Over three voice agent turns, the first playable audio of the latest model arrived after **213 ms** from `POST /text-to-speech/stream`, against 1,744 ms for REST. With the language model's time added, the caller waits 0.54 s instead of 2.07 s. The WebSocket endpoint rejects the latest model with error 400, while `bulbul:v3` answers there in 33 ms on an open connection. This is a benchmark: the app itself still uses REST.
 
-Every script, request ID and recommendation is in **[docs/BASELINE_VS_LATEST.md](docs/BASELINE_VS_LATEST.md)**.
+Every script, request ID and recommendation is in **[docs/BASELINE_VS_LATEST.md](docs/BASELINE_VS_LATEST.md)** and summarized in the **[1-Page TTS Engineering Report](docs/TTS_ENGINEERING_REPORT.md)**.
 
 ## Shield and Postflight
 
@@ -215,6 +217,32 @@ Four failing scripts, synthesized again after the Shield (one take each, `GET /a
 | Closing `[/LAUGH]` | 25.0% | 0.0% |
 | Four unsupported tags | 87.5% | 0.0% |
 | `<break time="1s"/>` | 300.0% | 0.0%, but without the pause |
+
+### Drop-in OpenAI-compatible shielded proxy (`POST /v1/audio/speech`)
+
+Point any existing OpenAI TTS client or `curl` call at `/v1/audio/speech` to get automatic Preflight Shield cleaning (Markdown, HTML, closing/unsupported tags, and 9-script native Indic numerals like `૨૦૨૬ → 2026`) in front of Sarvam TTS with zero SDK changes:
+
+```bash
+curl -sS https://bulbul.neekhar.dev/v1/audio/speech \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "model": "bulbul:v3",
+    "voice": "aparna_en_companion",
+    "input": "## Your appointment: bring <b>original</b> documents. [/LAUGH]",
+    "response_format": "wav"
+  }' \
+  --output shielded-speech.wav
+```
+
+For local use, replace `https://bulbul.neekhar.dev` with `http://localhost:8787` (or set `base_url="http://localhost:8787/v1"` in the OpenAI Python/Node SDK).
+
+### One-command release-gate CLI (`voice_gate.py`)
+
+Run Preflight Shield and Postflight audio QA checks in CI or before a release with one command — exits non-zero when scripts leak markup/tags or clips fail audio quality gates:
+
+```bash
+python backend/scripts/voice_gate.py
+```
 
 ## Architecture
 
@@ -409,4 +437,13 @@ cd ../backend && .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8787
 
 - Endpoints that cost money share a limit of 20 requests per minute and 60 per hour for each IP. Change it with `RATE_LIMIT_PER_MINUTE` and `RATE_LIMIT_PER_HOUR` in `.env.local`; 0 turns a limit off. `GLOBAL_DAILY_LIMIT` (250) caps paid calls per UTC day for all visitors together, and `DUBBING_DAILY_LIMIT` (10) caps dubbing jobs within it. Counts per IP are kept in memory, so run one worker.
 - Behind a Cloudflare Tunnel on the same machine, visitors are told apart by `CF-Connecting-IP`. The header is ignored on connections from anywhere else.
-- Optional videos in `backend/static/` are served at `/demo-v3.mp4`, `/demo-v2.mp4`, `/demo.mp4` and `/checkpoint2.mp4`.
+- Optional videos in `backend/static/` are served at `/demo-v3.mp4`, `/demo-v2.mp4`, `/demo.mp4`, `/checkpoint2.mp4` and `/checkpoint3.mp4`.
+
+### Power-cut-proof static mirror (Cloudflare Pages / GitHub Pages)
+
+Build a 100% self-contained static site in `dist-static/` with zero Python dependencies — bundling the built frontend, all public saved WAV clips, videos (`/demo-v3.mp4`, `/checkpoint3.mp4`), static `/api/*` JSON files, and Cloudflare Pages `_headers` / `_redirects` so every finding, clip, comparison, Ear Test, and client-side Preflight Shield stays online with **no backend server**:
+
+```bash
+python3 scripts/build_static_mirror.py
+# Deploy dist-static/ directly to Cloudflare Pages (wrangler pages deploy dist-static) or GitHub Pages
+```

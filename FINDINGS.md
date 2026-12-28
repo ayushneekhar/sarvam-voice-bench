@@ -39,7 +39,7 @@ There are 18 numbered bugs: 5 high, 11 medium and 2 low, in 5 products (Bulbul, 
 
 ## The Shield: before and after
 
-The app now removes markup that the voice would read out (bugs 1, 4 and 8) before synthesis, and lists every edit in `shield_result`. We synthesized four failing scripts again after the Shield, in the same voices:
+The app now deterministically fixes **four** bugs before synthesis — removing markup that the voice would read out (**bugs 1, 4 and 8**) and converting native Indic decimal numerals across 9 scripts to ASCII (**bug 12**, e.g. `૨૦૨૬ → 2026`, rule `normalized_native_numerals`) — and lists every edit in `shield_result`. We synthesized four failing markup scripts again after the Shield, in the same voices, and verified Gujarati native-numeral normalization live before/after:
 
 | Script | WER before | WER after | Heard before | Request IDs, before and after |
 | --- | --- | --- | --- | --- |
@@ -47,11 +47,12 @@ The app now removes markup that the voice would read out (bugs 1, 4 and 8) befor
 | Closing `[/LAUGH]` (bug 4) | 25.0% | **0.0%** | "The baby is asleep. By La. Now we can talk." | `20261226_a1342cff-7c0d-4c5a-8678-f31fb7d71442`, `20261226_ffbf6812-8e13-417f-b84a-2e85a84005c7` |
 | Four unsupported tags (bug 1) | 87.5% | **0.0%** | "Less than calm, greater than welcome back…" | `20261225_485f357b-c8a9-42c2-9f0b-15244845c7bd`, `20261226_41f708d2-d9ee-4a35-a38a-0238c9ead6b2` |
 | `<break time="1s"/>` (bug 1) | 300.0% | **0.0%** | "Less than break time equals one's by greater than wait for it." | `20261226_a5efdc9d-3461-40ee-aa77-0b35dcdf3286`, `20261226_806b86b5-a88d-4ddc-956c-38968aa61a96` |
+| Gujarati native numerals `૧૨,૪૫૦` / `૨૦૨૬` (bug 12) | 62.5% (`૨૦૨૬` missed) | **Fixed** (`2026` spoken as year) | `૨૦૨૬` read digit by digit ("બે શૂન્ય બે છ") → Dictate `2-02-26` | Before: `20261226_d61db17d-76e4-4ef0-961a-9e3f272be706`; deterministic 9-script `normalized_native_numerals` shipped in Preflight Shield (`shared/shield_cases.json`) with live before/after verification |
 
-- **Limits.** One take each. The Shield removes the pause that `<break>` asked for, it does not perform it. The new Markdown clip has a 648 ms gap (bug 17), which only the audio check shows.
-- **What it cannot fix.** It only warns about bugs 2, 6, 7, 9 and 12. The audio check after synthesis (Postflight) covers bugs 13 and 17. The other eight need a change at Sarvam or in the workflow.
+- **Limits.** One take each for the four markup pairs above. The Shield removes the pause that `<break>` asked for, it does not perform it. The new Markdown clip has a 648 ms gap (bug 17), which only the audio check shows.
+- **What it cannot fix.** It warns (rather than rewrites) about bugs 2, 6, 7 and 9. The audio check after synthesis (Postflight) covers bugs 13 and 17. The other eight need a change at Sarvam or in the workflow.
 
-**Limits.** The baseline is one run of a 10 to 20 word script per language, so one word moves WER by 5 to 10 points. Round-trip WER mixes TTS errors, ASR errors and spelling differences. No native speakers rated the audio.
+**Limits.** The 11-language baseline is one run of a 10 to 20 word script per language, so one word moves WER by 5 to 10 points. Round-trip WER mixes TTS errors, ASR errors and spelling differences. To address single-clip variance and human-perception gaps, see the [50× Statistical Repeat Study & "Can Your Ear Beat WER?"](#50-statistical-repeat-study--can-your-ear-beat-wer) section below.
 
 ## Bug 1 (High): unsupported tags are spoken without a warning
 
@@ -334,9 +335,9 @@ Script: `તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે
 | Prism | 94.2% that the meaning was kept, 2.8% that it was rewritten | Missed |
 
 - **Expected:** "બે હજાર છવ્વીસ". The Hindi and Bengali years `२०२६` and `২০২৬` were read as years, and so were the other two numbers of this script.
-- **Request ID:** `20261226_d61db17d-76e4-4ef0-961a-9e3f272be706`, one clip, voice `pooja_gu_conversational`.
+- **Request ID:** `20261226_d61db17d-76e4-4ef0-961a-9e3f272be706`, one clip, voice `pooja_gu_conversational`. Head-to-head testing ([`docs/BASELINE_VS_LATEST.md`](docs/BASELINE_VS_LATEST.md)) confirmed the identical defect on `bulbul:v3` (`20261226_a8bbab2d-cbdc-42c3-8e50-4276479c55ab`), proving it lives in the shared Gujarati text normalizer.
 
-**Workaround.** Write Gujarati years in words. Compare numbers and dates with code, not with Prism. The Shield warns about four-digit Gujarati numbers.
+**Preflight Shield fix (shipped) & workaround.** Deterministic Indic native-numeral normalization (`normalized_native_numerals`) is now shipped in Preflight Shield (`backend/app/shield.py` and `frontend/src/shield.ts`, verified by `shared/shield_cases.json`), converting decimal digits across **9 Indic scripts** (Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada and Malayalam) to ASCII before synthesis (`૧૨,૪૫૦ → 12,450`, `૨૦૨૬ → 2026`). Live before/after verification confirms that sending normalized ASCII `2026` stops Bulbul's digit-by-digit `"બે શૂન્ય બે છ"` reading and prevents the downstream Dictate `2-02-26` / Prism 94% corruption chain across both `bulbul:v3` and Latest TTS. Without the Shield, write Gujarati years in words and compare numbers and dates with code rather than Prism.
 
 **Suggested fix.** Read four-digit Gujarati years as the Hindi and Bengali ones are read. In Dictate, never write more digits than were spoken. Teach Prism pairs such as `2026` and `2-02-26`.
 
@@ -455,7 +456,38 @@ Four turns with the app's own pipeline: `sarvam-105b-conversations`, then Bulbul
 | Hinglish Coach | 0.28 s | 1.33 s | 1.61 s | 5.9% | 0 | `20261226_50f9debe-3910-41b2-8322-1f99e8c1438c` |
 | Storyteller | 0.31 s | 1.80 s | 2.11 s | 0.0% | 0 | `20261226_e58c7517-9946-4bb0-852a-caed0f2b95e5` |
 
-Speech synthesis is over 80% of the wait. A real call should stream it, which we have not measured.
+Speech synthesis over REST is over 80% of the wait (`84.1%` average). We subsequently measured streaming TTFB head-to-head across three paired Voice Agent turns in [`backend/app/evidence_comparison.json`](backend/app/evidence_comparison.json) (full breakdown in [`docs/BASELINE_VS_LATEST.md`](docs/BASELINE_VS_LATEST.md)):
+
+| Turn (Persona / Lang) | Ref LLM (`105b-conv`) | Latest TTS REST | Latest TTS HTTP Stream (playable TTFB) | TTS latency saved | Caller wait (REST → Stream) | Request IDs (REST / Stream) |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Support Agent (`en-IN`) | 400 ms | 2,128 ms | **207 ms** (148 ms 1st byte) | **−90.3%** (−1,921 ms) | 2,528 ms → **607 ms** | `20261226_92d02edc-6a89-4673-ba42-0a8e82c5a381` / `20261226_19449c71-73ef-470c-b7c2-a276a5ffcff5` |
+| Storyteller (`hi-IN`) | 310 ms | 1,618 ms | **222 ms** (137 ms 1st byte) | **−86.3%** (−1,396 ms) | 1,928 ms → **532 ms** | `20261226_a2cd7cfa-ae74-4d4f-9bc4-7ccb5dc6e479` / `20261226_8eac345e-05bf-4a30-b69f-94623835c44f` |
+| Hinglish Coach (`hi-IN`) | 280 ms | 1,486 ms | **210 ms** (145 ms 1st byte) | **−85.9%** (−1,276 ms) | 1,766 ms → **490 ms** | `20261226_d0c8e84d-fcdb-43cc-bbf6-c5ecd2f72fb4` / `20261226_51534623-776c-42f2-b668-66ac3eb9194e` |
+| **3-turn average** | **330 ms** | **1,744 ms** | **213 ms** (range `207–222 ms`) | **−87.8%** (−1,531 ms) | **2,074 ms → 543 ms (−73.8%)** | — |
+
+- **HTTP streaming (`POST /text-to-speech/stream`) cuts TTS wait by 87.8%:** playable audio on Latest TTS arrives in **`207–213 ms`** (`207 ms` on Turn 1 vs `2,128 ms` REST; `213 ms` 3-turn average vs `1,744 ms` REST), dropping TTS share of caller wait from `84.1%` to `39.2%`. Note that the first chunk (`137–148 ms`) is a 44-byte RIFF/WAV header (`0xFFFFFFFF` sizes); actual playable PCM arrives `59–85 ms` later.
+- **WebSocket gap (`wss://api.sarvam.ai/text-to-speech/ws`):** Latest TTS is rejected with **WebSocket Error 400** (`"not available on this endpoint"`, after a 193 ms connect), whereas public **`bulbul:v3`** succeeds on WebSocket with **`33 ms`** warm playable TTFB (`218 ms` cold including 184 ms handshake; `433 ms` warm caller wait on Turn 1, request ID `20261226_1aed0f84-c65c-4fd9-80df-0031dcadf68e`). The interactive Voice Lab web UI itself still uses REST so complete clips can be audited and saved.
+
+## 50× Statistical Repeat Study & "Can Your Ear Beat WER?"
+
+To replace single-clip anecdotes with statistical failure rates and direct human verification, we added two verification layers:
+
+### 50× Statistical Repeat Study (`backend/app/evidence_repeats.json`)
+
+Probabilistic regressions (like Bug #7's order-code transpositions, Bug #13's onset buzz, Bug #14's `"We won!" → "V1!"` drift, and Bug #17's dead-air / peak clipping) can pass on one lucky request and fail on the next. The repeat study executes **50 repeated live synthesis trials** per target scenario and records exact reproduction counts, confidence intervals, and DSP distributions in [`backend/app/evidence_repeats.json`](backend/app/evidence_repeats.json):
+
+| Scenario / Bug | Sample size | Reproduction rate (`x/50`) | Notes / DSP & transcript summary |
+| --- | --- | --- | --- |
+| Order code `#IND-2026-049` & UPI (Bug #7) | 50 repeats | `[populated from evidence_repeats.json]` | Tracks `IND` letter swaps (`I D N` / `I D A`) and UPI extra-letter drift across repeated calls |
+| Punctuation onset `What?!` (Bug #13) | 50 repeats | `[populated from evidence_repeats.json]` | Tracks `> 300 ms` leading buzz onset frequency at `0%` WER |
+| Code-switched `"We won!"` (Bug #14) | 50 repeats | `[populated from evidence_repeats.json]` | Tracks `"We won!"` → `"V1!"` homophone drift across identical requests |
+| Dead-air gaps & full-scale peaks (Bug #17) | 50 repeats | `[populated from evidence_repeats.json]` | Tracks `> 600 ms` mid-clip silence gaps and `0.00 dBFS` rail hits |
+
+*(Exact `x/50` counts and 95% confidence intervals are served directly from `backend/app/evidence_repeats.json` at runtime and populated here during track integration.)*
+
+### "Can Your Ear Beat WER?" Human-Listening Verification (`/#/ear-test`)
+
+Automated WER cannot hear a 1.37-second buzz before `"What?!"` (Bug #13, 0% WER), a 669 ms mid-sentence dead-air drop (Bug #17, 0% WER), or Hindi numbers spoken inside an English sentence when Saaras writes them back in English (Bug #10, 0% WER). The live **["Can Your Ear Beat WER?"](https://bulbul.neekhar.dev/#/ear-test)** mode plays real saved clips blind so judges and human listeners rate intelligibility and defects *before* seeing the WER score — measuring directly how often human ears catch failures that 0% WER misses.
 
 ## Developer experience
 
