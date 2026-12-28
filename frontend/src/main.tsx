@@ -4,6 +4,7 @@ import {
   AudioWaveform,
   CircleHelp,
   Cpu,
+  Ear,
   FlaskConical,
   Github,
   Headphones,
@@ -33,6 +34,7 @@ import { Studio, type Action, type Execute } from './Studio'
 import { Bench, Dialog, RunDetail } from './Bench'
 import { VoiceAgent } from './VoiceAgent'
 import { Findings } from './Findings'
+import { EarTest } from './EarTest'
 import { Products } from './Products'
 import { preflight } from './shield'
 import { Showcase } from './Showcase'
@@ -48,6 +50,7 @@ const tabs = [
   { path: '#/studio', name: 'Studio', icon: AudioWaveform, title: 'Expressive Studio' },
   { path: '#/voice-agent', name: 'Voice Agent', icon: Headphones, title: 'Voice Agent Lab' },
   { path: '#/products', name: 'Products', icon: Cpu, title: '11 Sarvam products' },
+  { path: '#/ear-test', name: 'Ear Test', icon: Ear, title: 'Can Your Ear Beat WER?' },
 ]
 
 const repo = 'https://github.com/ayushneekhar/sarvam-voice-bench'
@@ -261,7 +264,7 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        {page !== 0 && <div className="page-title">
+        {page !== 0 && page !== 4 && <div className="page-title">
           <h1>{tabs[page].title}</h1>
           {page === 1 && <button className="secondary compact" onClick={() => {
             const fold = document.querySelector<HTMLDetailsElement>('#presets')!
@@ -313,6 +316,7 @@ function App() {
         )}
         {page === 2 && mode === 'Connecting' && <p role="status">Connecting…</p>}
         {page === 3 && <Products open={openProduct}/>}
+        {page === 4 && <EarTest/>}
         </ErrorBoundary>
       </main>
       <footer className="shell site-footer">

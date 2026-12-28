@@ -3,7 +3,7 @@ import { Headphones, Shield, X } from 'lucide-react'
 import { useArchive } from './archive'
 import { AudioQA, Recording } from './Player'
 import type { Examples, Region, SavedExamples } from './evidence'
-import type { preflight } from './shield'
+import { gujaratiYearHint, preflight } from './shield'
 import saved from './saved/examples.json'
 
 const traps = [
@@ -15,6 +15,38 @@ const traps = [
 ]
 
 const none: Region[] = []
+
+const lines = ['<calm> Welcome', 'Order #IND-2026', '૨૦૨૬ બિલ']
+
+export function QuickShield() {
+  const [line, setLine] = useState(lines[0])
+  // No synthesis language is selected here. Only show warnings about the text itself.
+  const {cleaned, fixes, warnings} = preflight(line, '')
+  const yearHint = gujaratiYearHint(line, cleaned)
+  return <section className="panel quick-shield" aria-label="Preflight Shield">
+    <div className="quick-input">
+      <label htmlFor="quick-line"><Shield/>Paste your own line</label>
+      <input id="quick-line" value={line} placeholder="Type or paste a line…" autoComplete="off"
+        onFocus={event => event.target.select()} onChange={event => setLine(event.target.value)}/>
+    </div>
+    <div className="quick-result" role="status">
+      <h3>After Preflight Shield</h3>
+      {line.trim() ? <>
+        <p className="mint">{cleaned || 'No speech left'}</p>
+        {fixes.map(({before, after}, i) => <span className="muted" key={i}>
+          {after ? <>{before} → {after}</> : <>Removed <s>{before}</s></>}
+        </span>)}
+        {!fixes.length && <span className="muted">No changes</span>}
+        {yearHint && <p className="amber">{yearHint}</p>}
+        {warnings.map(({message}, i) => <p className="amber" key={i}>{message}</p>)}
+      </> : <p className="muted">Try a line to see what changes before speech.</p>}
+    </div>
+    <div className="filters" role="group" aria-label="Example lines">
+      {lines.map(text => <button key={text} aria-pressed={line === text} onClick={() => setLine(text)}>{text}</button>)}
+    </div>
+  </section>
+}
+
 function Pairs() {
   const data = useArchive<Examples | SavedExamples>('shield/examples', saved,
     d => 'examples' in d ? !!d.examples.length : !!d.pairs?.length)
@@ -51,6 +83,7 @@ export function Preflight({raw, result, apply, enabled, toggle}: {
 }) {
   const [compare, show] = useState(false)
   const {cleaned: text, fixes, warnings, elapsed_ms: ms} = result
+  const yearHint = gujaratiYearHint(raw, text)
   return <section className="preflight">
     <div className="flex flex-wrap gap-2 items-center">
       <button className="quiet" aria-pressed={enabled} onClick={toggle}><Shield/>Preflight {enabled ? 'ON' : 'OFF'} <span className="toggle"/></button>
@@ -71,6 +104,7 @@ export function Preflight({raw, result, apply, enabled, toggle}: {
     {fixes.map((fix, i) => fix.rule === 'normalized_native_numerals' &&
       <p key={i}>Normalized {fix.before} → {fix.after}</p>)}
     {!enabled && <p className="amber">Shield off · The original script will be sent.</p>}
+    {yearHint && <p className="amber">{yearHint}</p>}
     {warnings.map((w,i) => <p key={i} className="amber">{w.message}</p>)}
     {compare && <><h3>Shield before and after · Postflight checks the audio · Free replay</h3><Pairs/></>}
   </section>

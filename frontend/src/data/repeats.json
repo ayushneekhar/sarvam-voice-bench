@@ -1,0 +1,91 @@
+{
+  "recorded_to": "2026-12-28T05:25:52.872098+00:00",
+  "cases": [
+    {
+      "id": "bug13-what-buzz",
+      "bug_id": 13,
+      "title": "“What?!” starts with a buzz",
+      "text": "What?!",
+      "models": {
+        "Latest TTS": {
+          "failures": 1,
+          "trials": 50
+        }
+      }
+    },
+    {
+      "id": "bug1-tag-leak",
+      "bug_id": 1,
+      "title": "Unsupported tag <calm> is read aloud",
+      "text": "<calm> Welcome back, please take a seat. [GASP] The lights went out. [CHUCKLE] <surprised> And then the music started again.",
+      "models": {
+        "Latest TTS": {
+          "failures": 50,
+          "trials": 50
+        }
+      }
+    },
+    {
+      "id": "bug7-order-code",
+      "bug_id": 7,
+      "title": "Letters of the order code IND are wrong",
+      "text": "Your order IND-2026-049 has shipped. Your ticket is #TRX-4471. Your cab is MH 12 AB 3407.",
+      "models": {
+        "Latest TTS": {
+          "failures": 34,
+          "trials": 50
+        }
+      }
+    },
+    {
+      "id": "bug12-gujarati-year-before",
+      "bug_id": 12,
+      "title": "૨૦૨૬ as typed, before the Shield",
+      "text": "તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "models": {
+        "Latest TTS": {
+          "failures": 50,
+          "trials": 50
+        }
+      }
+    },
+    {
+      "id": "bug12-gujarati-year-after",
+      "bug_id": 12,
+      "title": "2026, after the Shield",
+      "text": "તમારું બિલ 12,450 રૂપિયા છે, જે 2026 સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "models": {
+        "Latest TTS": {
+          "failures": 20,
+          "trials": 20
+        }
+      }
+    },
+    {
+      "id": "bug12-gujarati-year-words",
+      "bug_id": 12,
+      "title": "The year written in words",
+      "text": "તમારું બિલ 12,450 રૂપિયા છે, જે બે હજાર છવ્વીસ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "models": {
+        "Latest TTS": {
+          "failures": 0,
+          "trials": 20
+        }
+      }
+    }
+  ],
+  "bug12_clips": {
+    "before": {
+      "audio_url": "/evidence/bug12-before.mp3",
+      "request_id": "20261228_958e2bfb-c8bf-494f-9af0-e436ba63d25b"
+    },
+    "after": {
+      "audio_url": "/evidence/bug12-after.mp3",
+      "request_id": "20261228_be9194fb-66e1-4fc7-b4f2-7b76df7dbb9a"
+    },
+    "words": {
+      "audio_url": "/evidence/bug12-words.mp3",
+      "request_id": "20261228_6b1be72d-fbd3-4831-91a5-483304a402d5"
+    }
+  }
+}

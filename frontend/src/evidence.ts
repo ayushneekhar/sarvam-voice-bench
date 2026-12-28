@@ -45,7 +45,7 @@ export interface Bug {
   script?: string
   transcript?: string
   wer?: number
-  evidence_clips?: {probe_id: string; script: string;transcript: string; wer: number}[]
+  evidence_clips?: {probe_id: string; request_id?: string; script: string; transcript: string; wer: number}[]
 }
 export interface Dossier {
   summary: Record<'total_bugs' | Severity | 'products_count', number> & {

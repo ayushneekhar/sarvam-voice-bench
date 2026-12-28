@@ -32,6 +32,15 @@ const upi = /(?<![A-Za-z0-9._-])[A-Za-z0-9][A-Za-z0-9._-]{1,60}@[A-Za-z]{2,30}(?
 const nativeDigits = Array.from('०০੦૦୦௦౦೦൦', zero =>
   Array.from({length: 10}, (_, n) => String.fromCharCode(zero.charCodeAt(0) + n)).join('')).join('')
 const nativeRuns = new RegExp('[' + nativeDigits + ']+', 'g')
+
+export function gujaratiYearHint(original: string, cleaned: string) {
+  if (!/\p{Script=Gujarati}/u.test(original)) return
+  const year = cleaned.match(/(?<![\d.,/:-])(?:19|20)\d\d(?![\d/:-]|[.,]\d)/)?.[0]
+  if (!year) return
+  const example = year === '2026' ? ' as “બે હજાર છવ્વીસ”' : ' in words'
+  return 'If ' + year + ' is a year, write it' + example + '. The voice can still read the digits separately.'
+}
+
 const scripts: Record<string, [string, RegExp]> = {
   'hi-IN': ['Hindi', /[\u0900-\u0963\u0966-\u097f]/],
   'mr-IN': ['Marathi', /[\u0900-\u0963\u0966-\u097f]/],

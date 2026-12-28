@@ -1,6 +1,6 @@
 import { ChevronDown, Shield } from 'lucide-react'
 import { compareExact } from './diff'
-import { preflight } from './shield'
+import { gujaratiYearHint, preflight } from './shield'
 
 // Preserve spacing and punctuation, including tags touching the spoken text.
 const tokens = (text: string) =>
@@ -16,6 +16,7 @@ export function FixPreview({script, language}: {script: string; language: string
   const after = tokens(cleaned)
   const {removed, added} = compareExact(before, after)
   const codes = warnings.some(w => w.rule === 'order_code')
+  const yearHint = gujaratiYearHint(script, cleaned)
   return <details className="fix-preview">
     <summary><Shield/>See Preflight Fix<ChevronDown/></summary>
     <div className="contrast">
@@ -23,6 +24,7 @@ export function FixPreview({script, language}: {script: string; language: string
       <div><h3>After Shield</h3><p>{cleaned ? highlight(after, added) : 'No speech left'}</p></div>
     </div>
     {codes && <p className="amber">Shield leaves codes unchanged. Check each letter in the audio or show the code on screen.</p>}
+    {yearHint && <p className="amber">{yearHint}</p>}
     {!changed && !codes && <p className="muted">No automatic changes.</p>}
   </details>
 }
