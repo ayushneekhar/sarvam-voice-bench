@@ -1,0 +1,685 @@
+{
+  "schema_version": "1.0",
+  "recorded_from": "2026-12-28T05:22:58.540725+00:00",
+  "recorded_to": "2026-12-28T05:25:52.872098+00:00",
+  "models": {
+    "latest_tts": "Latest TTS",
+    "public_baselines": [
+      "bulbul:v3",
+      "bulbul:v4-flash"
+    ],
+    "asr": "saaras:v4"
+  },
+  "method": {
+    "interval": "95% Wilson score interval",
+    "latency": "Wall time of the last synthesis attempt from one client, with several requests in flight.",
+    "caveats": [
+      "One script and one voice per bug, so a rate holds for that pair and not for the model.",
+      "Public models have other voices, so differences between models include the voice.",
+      "Bugs 1, 7 and 12 are judged from a Saaras transcript, which can itself be wrong."
+    ]
+  },
+  "cases": [
+    {
+      "id": "bug13-what-buzz",
+      "bug_id": 13,
+      "title": "“What?!” starts with a buzz",
+      "language_code": "en-IN",
+      "text": "What?!",
+      "fail_rule": "Postflight finds at least 0.6 s of steady hum before the first vowel.",
+      "models": {
+        "Latest TTS": {
+          "speaker": "aparna_en_companion",
+          "trials": 50,
+          "failures": 1,
+          "label": "1/50",
+          "fail_rate": 0.02,
+          "wilson_95": [
+            0.0035,
+            0.105
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 491,
+            "p95": 751
+          },
+          "retried_trials": 2,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "What",
+              "count": 38
+            },
+            {
+              "transcript": "What?",
+              "count": 12
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_6a6e4fee-526c-4999-a791-6d35fdbdc384"
+          ],
+          "dsp_failures": 1,
+          "failures_at_zero_wer": 1,
+          "buzz_s": {
+            "min": 0.76,
+            "median": 0.76,
+            "max": 0.76
+          },
+          "duration_s": {
+            "min": 0.64,
+            "median": 0.84,
+            "max": 1.76
+          }
+        },
+        "bulbul:v3": {
+          "speaker": "ishita",
+          "trials": 10,
+          "failures": 0,
+          "label": "0/10",
+          "fail_rate": 0.0,
+          "wilson_95": [
+            0.0,
+            0.2775
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 304,
+            "p95": 409
+          },
+          "retried_trials": 0,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "What?",
+              "count": 7
+            },
+            {
+              "transcript": "What",
+              "count": 3
+            }
+          ],
+          "failing_request_ids": [],
+          "dsp_failures": 0,
+          "failures_at_zero_wer": 0,
+          "buzz_s": null,
+          "duration_s": {
+            "min": 0.427,
+            "median": 0.512,
+            "max": 0.853
+          }
+        },
+        "bulbul:v4-flash": {
+          "speaker": "aparna_en_companion",
+          "trials": 10,
+          "failures": 0,
+          "label": "0/10",
+          "fail_rate": 0.0,
+          "wilson_95": [
+            0.0,
+            0.2775
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 276,
+            "p95": 369
+          },
+          "retried_trials": 0,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "What",
+              "count": 8
+            },
+            {
+              "transcript": "What?",
+              "count": 2
+            }
+          ],
+          "failing_request_ids": [],
+          "dsp_failures": 0,
+          "failures_at_zero_wer": 0,
+          "buzz_s": null,
+          "duration_s": {
+            "min": 0.56,
+            "median": 0.68,
+            "max": 0.8
+          }
+        }
+      }
+    },
+    {
+      "id": "bug1-tag-leak",
+      "bug_id": 1,
+      "title": "Unsupported tag <calm> is read aloud",
+      "language_code": "en-IN",
+      "text": "<calm> Welcome back, please take a seat. [GASP] The lights went out. [CHUCKLE] <surprised> And then the music started again.",
+      "fail_rule": "The tag-leak detector finds <calm> in the verbatim transcript.",
+      "models": {
+        "Latest TTS": {
+          "speaker": "aparna_en_companion",
+          "trials": 50,
+          "failures": 50,
+          "label": "50/50",
+          "fail_rate": 1.0,
+          "wilson_95": [
+            0.9287,
+            1.0
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 2153,
+            "p95": 2625
+          },
+          "retried_trials": 10,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "Less than calm, greater than welcome back, please take a seat, H S P, the lights went out, chuckle, less than surprised, greater than, and then the music started again.",
+              "count": 7
+            },
+            {
+              "transcript": "Less than calm, greater than welcome back, please take a seat. H S P, the lights went out. Chakle, less than surprised, greater than, and then the music started again.",
+              "count": 4
+            },
+            {
+              "transcript": "Less than calm, greater than welcome back, please take a seat, H S P, the lights went out, chakle, less than surprised, greater than, and then the music started again.",
+              "count": 4
+            },
+            {
+              "transcript": "Less than calm, greater than welcome back, please take a seat. H S P. The lights went out. Chuckle. Less than surprised, greater than, and then the music started again.",
+              "count": 3
+            },
+            {
+              "transcript": "Less than calm greater than welcome back please take a seat h s p the lights went out chakle less than surprised greater than and then the music started again",
+              "count": 2
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_9dd489af-157d-465e-a867-3242164a550e",
+            "20261228_1e6fc138-a084-46f3-92f8-5a4b06c6d116",
+            "20261228_12b51702-106e-440b-a770-991e43b5603b",
+            "20261228_13a6327f-d142-4f51-9c48-b729c1a12b94",
+            "20261228_a9bd76e9-bff1-4bef-979a-673e8b5e38c5"
+          ],
+          "leaks_by_tag": {
+            "<calm>": 50,
+            "[GASP]": 50,
+            "[CHUCKLE]": 50,
+            "<surprised>": 50
+          }
+        },
+        "bulbul:v3": {
+          "speaker": "ishita",
+          "trials": 10,
+          "failures": 10,
+          "label": "10/10",
+          "fail_rate": 1.0,
+          "wilson_95": [
+            0.7225,
+            1.0
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 2239,
+            "p95": 3693
+          },
+          "retried_trials": 0,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "Less than calm, greater than welcome back, please take a seat. The lights went out. Less than surprised, greater than, and then the music started again.",
+              "count": 4
+            },
+            {
+              "transcript": "Less than calm, greater than welcome back. Please take a seat. The lights went out. Less than surprised, greater than, and then the music started again.",
+              "count": 2
+            },
+            {
+              "transcript": "Less than calm, greater than welcome back, please take a seat. The lights went out, less than surprised, greater than, and then the music started again.",
+              "count": 1
+            },
+            {
+              "transcript": "Less than calm, greater than welcome back, please take a seat. The lights went out, less than surprise, greater than, and then the music started again.",
+              "count": 1
+            },
+            {
+              "transcript": "Less than calm, greater than welcome back, please take a seat. The lights went out. Less than surprised, greater than and then the music started again.",
+              "count": 1
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_7b46d71a-fe37-4aeb-93fc-bbc6a7f3062e",
+            "20261228_af5d1826-41b7-4957-b532-86ce706ea5a2",
+            "20261228_acff6f8b-9bc6-47bf-90ec-09bd45f8b432",
+            "20261228_751f557b-287d-47f3-a03f-e45a89e35d5c",
+            "20261228_32034732-cd6e-44ee-a5bd-bc18a45a23d0"
+          ],
+          "leaks_by_tag": {
+            "<calm>": 10,
+            "[GASP]": 0,
+            "[CHUCKLE]": 0,
+            "<surprised>": 10
+          }
+        },
+        "bulbul:v4-flash": {
+          "speaker": "aparna_en_companion",
+          "trials": 10,
+          "failures": 10,
+          "label": "10/10",
+          "fail_rate": 1.0,
+          "wilson_95": [
+            0.7225,
+            1.0
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 1487,
+            "p95": 1693
+          },
+          "retried_trials": 0,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "Less than calm, greater than welcome back, please take a seat, gasp, the lights went out, chuckle, less than surprised, greater than, and then the music started again.",
+              "count": 2
+            },
+            {
+              "transcript": "Less than calm greater than welcome back please take a seat g a s p the lights went out chuckle less than surprised greater than and then the music started again",
+              "count": 2
+            },
+            {
+              "transcript": "Less than calm greater than welcome back please take a seat j a s p the lights went out chuckle less than surprised greater than and then the music started again",
+              "count": 2
+            },
+            {
+              "transcript": "Less than calm greater than Welcome back please take a seat J S P The lights went out chuckle Less than surprised greater than And then the music started again",
+              "count": 1
+            },
+            {
+              "transcript": "Less than calm, greater than welcome back please take a seat j a s p the lights went out chuckle less than surprised greater than and then the music started again",
+              "count": 1
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_90bc0849-fd73-4fb0-8ea2-db671abaa949",
+            "20261228_c18ef15b-d14f-4e92-a617-86f2810d7232",
+            "20261228_49cfa50a-7590-4b31-a19b-f718dfd01efa",
+            "20261228_3f7cbd1e-bf23-4b5d-8070-40f266279c57",
+            "20261228_9ac115bf-4203-45f7-8823-24dec2b157a2"
+          ],
+          "leaks_by_tag": {
+            "<calm>": 10,
+            "[GASP]": 10,
+            "[CHUCKLE]": 10,
+            "<surprised>": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "bug7-order-code",
+      "bug_id": 7,
+      "title": "Letters of the order code IND are wrong",
+      "language_code": "en-IN",
+      "text": "Your order IND-2026-049 has shipped. Your ticket is #TRX-4471. Your cab is MH 12 AB 3407.",
+      "fail_rule": "The verbatim transcript does not have I N D where the order code is. “I and D” counts as right, because it sounds the same.",
+      "models": {
+        "Latest TTS": {
+          "speaker": "aparna_en_companion",
+          "trials": 50,
+          "failures": 34,
+          "label": "34/50",
+          "fail_rate": 0.68,
+          "wilson_95": [
+            0.5419,
+            0.7924
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 2324,
+            "p95": 2756
+          },
+          "retried_trials": 12,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "Your order I D N two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H one two A B three four zero seven.",
+              "count": 22
+            },
+            {
+              "transcript": "Your order I N D two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H one two A B three four zero seven.",
+              "count": 14
+            },
+            {
+              "transcript": "Your order I D N two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H one two A B three four zero seven",
+              "count": 6
+            },
+            {
+              "transcript": "Your order I D n two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H one two A B three four zero seven.",
+              "count": 2
+            },
+            {
+              "transcript": "Your order I D N two zero two six zero four nine has shipped. Your ticket is #T R X four four seven one. Your cab is M H one two A B three four zero seven.",
+              "count": 2
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_3a18e06d-5755-4ce3-b52b-fb5987054dfb",
+            "20261228_9100b271-8917-4467-a5c4-f075f9a2567b",
+            "20261228_6db37b63-de9e-4410-8ca5-bfe93b8dbc2f",
+            "20261228_6511a417-fc79-440d-a04e-3017a8a766a5",
+            "20261228_bfcf4396-64ba-4cca-8b39-1ff280025972"
+          ],
+          "heard_as": {
+            "I D N": 33,
+            "I N D": 15,
+            "I D U": 1,
+            "I AND D": 1
+          }
+        },
+        "bulbul:v3": {
+          "speaker": "ishita",
+          "trials": 10,
+          "failures": 1,
+          "label": "1/10",
+          "fail_rate": 0.1,
+          "wilson_95": [
+            0.0179,
+            0.4042
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 2694,
+            "p95": 3667
+          },
+          "retried_trials": 0,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "Your order I N D two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H twelve A B three four zero seven.",
+              "count": 4
+            },
+            {
+              "transcript": "Your order I N D two zero two six zero four nine has shipped. Your ticket is hashtag TreeX four four seven one. Your cab is M H twelve A B three four zero seven.",
+              "count": 1
+            },
+            {
+              "transcript": "Your order I N D two zero two six zero four nine has shipped. Your ticket is hashtag Tarax four four seven one. Your cab is M H twelve A B three four zero seven.",
+              "count": 1
+            },
+            {
+              "transcript": "Your order I N D two zero two six zero four nine has shipped. Your ticket is #T R X four four seven one. Your cab is M H twelve A B three four zero seven",
+              "count": 1
+            },
+            {
+              "transcript": "Your order I N D two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H twelve eight three four zero seven.",
+              "count": 1
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_755c2ed1-42c0-425c-bebd-9e3814c4fe44"
+          ],
+          "heard_as": {
+            "I N D": 9,
+            "I M D": 1
+          }
+        },
+        "bulbul:v4-flash": {
+          "speaker": "aparna_en_companion",
+          "trials": 10,
+          "failures": 1,
+          "label": "1/10",
+          "fail_rate": 0.1,
+          "wilson_95": [
+            0.0179,
+            0.4042
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 1835,
+            "p95": 2109
+          },
+          "retried_trials": 0,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "Your order I N D two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H one two A B three four zero seven.",
+              "count": 6
+            },
+            {
+              "transcript": "Your order I N D two zero two six zero four nine has shipped. Your ticket is hashtag T R X four four seven one. Your cab is M H one two A B three four zero seven",
+              "count": 2
+            },
+            {
+              "transcript": "Your order I N T two zero two six zero four nine has shipped. Your ticket is #T R X four four seven one. Your cab is M H one two A B three four zero seven.",
+              "count": 1
+            },
+            {
+              "transcript": "Your order I N D two zero two six zero four nine has shipped. Your ticket is #T R X four four seven one. Your cab is M H one two A B three four zero seven",
+              "count": 1
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_05db2bfd-8358-4b42-9468-65ed0043a036"
+          ],
+          "heard_as": {
+            "I N D": 9,
+            "I N T": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "bug12-gujarati-year-before",
+      "bug_id": 12,
+      "title": "૨૦૨૬ as typed, before the Shield",
+      "language_code": "gu-IN",
+      "text": "તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "fail_rule": "The verbatim transcript does not have the year as a number (બે હજાર છવ્વીસ).",
+      "models": {
+        "Latest TTS": {
+          "speaker": "pooja_gu_conversational",
+          "trials": 50,
+          "failures": 50,
+          "label": "50/50",
+          "fail_rate": 1.0,
+          "wilson_95": [
+            0.9287,
+            1.0
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 1646,
+            "p95": 1846
+          },
+          "retried_trials": 3,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે શૂન્ય બે છ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+              "count": 50
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_958e2bfb-c8bf-494f-9af0-e436ba63d25b",
+            "20261228_1c4d7aef-73f2-4f77-982e-40b517b08bc5",
+            "20261228_1ff8d9b1-e7e6-4812-8115-c16069a848b8",
+            "20261228_5e585834-a6d4-46ce-b093-ecedd749b24e",
+            "20261228_3d88d080-4096-4cd5-b5c1-303102cb49af"
+          ]
+        },
+        "bulbul:v3": {
+          "speaker": "pooja",
+          "trials": 10,
+          "failures": 10,
+          "label": "10/10",
+          "fail_rate": 1.0,
+          "wilson_95": [
+            0.7225,
+            1.0
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 2132,
+            "p95": 2443
+          },
+          "retried_trials": 0,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે શૂન્ય બે છ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+              "count": 9
+            },
+            {
+              "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે શૂન્ય બે છ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+              "count": 1
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_223c6ff7-467e-49e3-a0b6-c5c5d46f7c66",
+            "20261228_923f5883-da12-4700-8b2c-ed60e7e597c3",
+            "20261228_7f4f6f6b-ad34-4f60-8c5c-3f122257a3da",
+            "20261228_a21a9931-8dc6-44c5-bfac-377a9f27fd4f",
+            "20261228_8c461db8-b1e0-4021-b9a7-e3c15110a137"
+          ]
+        },
+        "bulbul:v4-flash": {
+          "speaker": "pooja_gu_conversational",
+          "trials": 10,
+          "failures": 10,
+          "label": "10/10",
+          "fail_rate": 1.0,
+          "wilson_95": [
+            0.7225,
+            1.0
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 1279,
+            "p95": 1436
+          },
+          "retried_trials": 0,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે શૂન્ય બે છ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+              "count": 10
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_96d4882d-0b12-4df9-ba83-c9cda41f604a",
+            "20261228_b800ff33-d81d-4151-a4ca-6cfd3c5ae8f1",
+            "20261228_12aea025-2e66-46bc-bd0d-866ba66bb815",
+            "20261228_882913fb-1f53-4f59-9854-d4b9f0ba65f7",
+            "20261228_cadb0b70-79da-4cb8-bac6-f8708fffacfc"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bug12-gujarati-year-after",
+      "bug_id": 12,
+      "title": "2026, after the Shield",
+      "language_code": "gu-IN",
+      "text": "તમારું બિલ 12,450 રૂપિયા છે, જે 2026 સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "fail_rule": "The verbatim transcript does not have the year as a number (બે હજાર છવ્વીસ).",
+      "models": {
+        "Latest TTS": {
+          "speaker": "pooja_gu_conversational",
+          "trials": 20,
+          "failures": 20,
+          "label": "20/20",
+          "fail_rate": 1.0,
+          "wilson_95": [
+            0.8389,
+            1.0
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 1656,
+            "p95": 1781
+          },
+          "retried_trials": 1,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે શૂન્ય બે છ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+              "count": 20
+            }
+          ],
+          "failing_request_ids": [
+            "20261228_be9194fb-66e1-4fc7-b4f2-7b76df7dbb9a",
+            "20261228_d70d08ef-1130-4252-a62d-b5ea25010caa",
+            "20261228_975fa393-8cdb-4651-9035-9fbb406916bc",
+            "20261228_142e2db7-9754-492b-a36b-05eb47a5ec88",
+            "20261228_c06cd742-7b24-45c6-a10e-6156f12c266b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bug12-gujarati-year-words",
+      "bug_id": 12,
+      "title": "The year written in words",
+      "language_code": "gu-IN",
+      "text": "તમારું બિલ 12,450 રૂપિયા છે, જે બે હજાર છવ્વીસ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "fail_rule": "The verbatim transcript does not have the year as a number (બે હજાર છવ્વીસ).",
+      "models": {
+        "Latest TTS": {
+          "speaker": "pooja_gu_conversational",
+          "trials": 20,
+          "failures": 0,
+          "label": "0/20",
+          "fail_rate": 0.0,
+          "wilson_95": [
+            0.0,
+            0.1611
+          ],
+          "errors": 0,
+          "latency_ms": {
+            "p50": 1527,
+            "p95": 1668
+          },
+          "retried_trials": 0,
+          "trials_with_api_warnings": 0,
+          "heard": [
+            {
+              "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે હજાર છવ્વીસ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+              "count": 20
+            }
+          ],
+          "failing_request_ids": []
+        }
+      }
+    }
+  ],
+  "bug12_clips": {
+    "before": {
+      "audio_url": "/bug12-before.wav",
+      "year_read_wrong": true,
+      "script": "તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે, જે ૨૦૨૬ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે શૂન્ય બે છ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+      "speaker": "pooja_gu_conversational",
+      "request_id": "20261228_958e2bfb-c8bf-494f-9af0-e436ba63d25b",
+      "duration_s": 10.0
+    },
+    "after": {
+      "audio_url": "/bug12-after.wav",
+      "year_read_wrong": true,
+      "script": "તમારું બિલ 12,450 રૂપિયા છે, જે 2026 સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે શૂન્ય બે છ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+      "speaker": "pooja_gu_conversational",
+      "request_id": "20261228_be9194fb-66e1-4fc7-b4f2-7b76df7dbb9a",
+      "duration_s": 10.48
+    },
+    "words": {
+      "audio_url": "/bug12-words.wav",
+      "year_read_wrong": false,
+      "script": "તમારું બિલ 12,450 રૂપિયા છે, જે બે હજાર છવ્વીસ સુધીમાં ભરવાનું છે. ઉપરાંત 350 રૂપિયા ચાર્જ છે.",
+      "transcript": "તમારું બિલ બાર હજાર ચારસો પચાસ રૂપિયા છે જે બે હજાર છવ્વીસ સુધીમાં ભરવાનું છે ઉપરાંત ત્રણસો પચાસ રૂપિયા ચાર્જ છે",
+      "speaker": "pooja_gu_conversational",
+      "request_id": "20261228_6b1be72d-fbd3-4831-91a5-483304a402d5",
+      "duration_s": 10.56
+    }
+  }
+}

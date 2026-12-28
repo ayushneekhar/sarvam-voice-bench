@@ -10,7 +10,7 @@ import pytest
 from .test_bench import body, client, make_wav, turn_body, upstream  # noqa: F401 (fixtures)
 
 from app import catalog, config, findings, limits, metrics, postflight, store
-from app.shield import shield_text
+from app.shield import BACKEND_ONLY_WARNINGS, shield_text
 
 SHARED = json.loads((config.BACKEND_DIR.parent / "shared" / "shield_cases.json").read_text())
 CASES = SHARED["cases"]
@@ -45,7 +45,8 @@ def test_shield_case(case):
     assert result["cleaned"] == case["cleaned"]
     assert result["changed"] == case["changed"] == (case["text"] != case["cleaned"])
     assert result["fixes"] == case["fixes"]
-    assert [warning["rule"] for warning in result["warnings"]] == case["warning_rules"]
+    rules = [w["rule"] for w in result["warnings"] if w["rule"] not in BACKEND_ONLY_WARNINGS]
+    assert rules == case["warning_rules"]
     # No edit without an entry, and a clean script stays clean.
     assert bool(result["fixes"]) == result["changed"]
     assert not shield_text(result["cleaned"], case["language_code"])["changed"]
@@ -56,7 +57,8 @@ def test_shield_normalizes_native_numerals(digits):
     result = shield_text(f"Year {digits}")
     assert result["cleaned"] == "Year 2026"
     assert result["fixes"] == [{"rule": "normalized_native_numerals", "before": digits, "after": "2026"}]
-    assert result["warnings"] == []
+    (warning,) = result["warnings"]
+    assert warning["rule"] == "native_numerals" and f"{digits} → 2026" in warning["message"]
 
 
 @pytest.mark.parametrize("text", ["Year 2026", "वर्ष 2026", "বাংলা", "ગુજરાતી", "௰ ² ١٢ １２"])
@@ -64,6 +66,23 @@ def test_shield_leaves_other_text_unchanged(text):
     result = shield_text(text)
     assert result["cleaned"] == text
     assert not result["changed"] and not result["fixes"]
+
+
+@pytest.mark.parametrize("year", ["૨૦૨૬", "2026"])
+def test_shield_warns_about_gujarati_years(year):
+    """Bug 12: the voice misreads the year in either kind of digits."""
+    result = shield_text(f"જે {year} સુધીમાં ભરવાનું છે.", "gu-IN")
+    (warning,) = [w for w in result["warnings"] if w["rule"] == "gujarati_year"]
+    assert warning["message"].startswith("2026: ") and "in words" in warning["message"]
+
+
+@pytest.mark.parametrize(
+    ("text", "language"),
+    [("બિલ ૧૨,૪૫૦ રૂપિયા", "gu-IN"), ("તારીખ 26/12/2026", "gu-IN"), ("₹2026.50 રૂપિયા", "gu-IN"),
+     ("ફોન 92026 43210", "gu-IN"), ("साल २०२६", "hi-IN")],
+)  # fmt: skip
+def test_shield_does_not_take_other_numbers_for_gujarati_years(text, language):
+    assert "gujarati_year" not in {w["rule"] for w in shield_text(text, language)["warnings"]}
 
 
 def test_shield_cases_cover_every_rule():

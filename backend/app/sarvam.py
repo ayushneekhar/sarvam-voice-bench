@@ -93,7 +93,16 @@ def _translate(error: Exception, settings: Settings, step: str) -> SarvamError:
     return SarvamError(passthrough.get(status, 502), f"{step} failed: {message}")
 
 
-async def synthesize(text: str, language_code: str, speaker: str, settings: Settings) -> Speech:
+async def synthesize(
+    text: str,
+    language_code: str,
+    speaker: str,
+    settings: Settings,
+    *,
+    model: str | None = None,  # a public model instead of the configured one
+    codec: str = "wav",
+    pace: float | None = None,
+) -> Speech:
     step = "Speech synthesis"
     if not settings.api_key or not settings.tts_model:
         raise SarvamError(503, "The server is missing its Sarvam API key or model setting.")
@@ -106,9 +115,10 @@ async def synthesize(text: str, language_code: str, speaker: str, settings: Sett
                 text=text,
                 language_code=language_code,
                 speaker=speaker,
-                model=settings.tts_model,
-                output_audio_codec="wav",
+                model=model or settings.tts_model,
+                output_audio_codec=codec,
                 request_options=_REQUEST_OPTIONS,
+                **({} if pace is None else {"pace": pace}),
             )
         except (ApiError, httpx.HTTPError) as error:
             # `from None`: the original error text can name the model in a traceback.
@@ -116,7 +126,8 @@ async def synthesize(text: str, language_code: str, speaker: str, settings: Sett
         latency_ms = round((time.perf_counter() - started) * 1000)
 
     try:
-        audio = join_wavs([base64.b64decode(part) for part in response.audios or []])
+        parts = [base64.b64decode(part) for part in response.audios or []]
+        audio = join_wavs(parts) if codec == "wav" else b"".join(parts)
     except (ValueError, EOFError, wave.Error):
         raise SarvamError(502, f"{step} returned unreadable audio.") from None
     if not audio:

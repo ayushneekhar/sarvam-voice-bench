@@ -14,8 +14,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from . import (
-    config, cowork, director, dubbing, findings, limits, metrics, postflight, quality, sarvam,
-    showcase, store, uploads, voice_agent,
+    config, cowork, director, dubbing, findings, limits, metrics, openai_speech, postflight, quality,
+    sarvam, showcase, store, uploads, voice_agent,
 )  # fmt: skip
 from .catalog import CATALOG, LANGUAGE_CODES, LANGUAGES, PRESET_IDS
 from .config import MAX_TEXT_CHARS, get_settings
@@ -34,6 +34,7 @@ app.add_middleware(
     allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
+    expose_headers=openai_speech.HEADERS,
 )
 
 
@@ -419,6 +420,16 @@ async def synthesize(body: SynthesizeRequest) -> SynthesizeResponse:
     )
 
 
+@app.post(
+    "/v1/audio/speech",
+    response_class=Response,
+    responses={200: {"content": {"audio/mpeg": {}, "audio/wav": {}}}},
+)
+async def openai_compatible_speech(body: openai_speech.SpeechRequest) -> Response:
+    """Drop-in for OpenAI's speech endpoint, with the Shield in front of the voice."""
+    return await openai_speech.speak(body, get_settings())
+
+
 async def round_trip(body: StressTestRequest) -> tuple[StressTestResponse, sarvam.Transcript]:
     """Clean it, say it, hear it, score it and save it."""
     settings = get_settings()
@@ -633,6 +644,12 @@ def findings_bugs() -> dict:
     return findings.bugs()
 
 
+@app.get("/api/findings/comparison")
+def findings_comparison() -> dict:
+    """The latest voice against bulbul:v3, the streaming tests, and the repeat study."""
+    return findings.comparison()
+
+
 @app.get("/api/findings/languages")
 def findings_languages() -> dict:
     return findings.languages()
@@ -782,6 +799,14 @@ def checkpoint2_video() -> FileResponse:
     if not path.is_file():
         raise HTTPException(404, "Not found")
     return FileResponse(path, media_type="video/mp4", headers=VIDEO_CACHE)
+
+
+@app.api_route("/bug12-{half}.wav", methods=["GET", "HEAD"], include_in_schema=False)
+def bug12_clip(half: Literal["before", "after", "words"]) -> FileResponse:
+    path = config.STATIC_DIR / f"bug12-{half}.wav"
+    if not path.is_file():
+        raise HTTPException(404, "Not found")
+    return FileResponse(path, media_type="audio/wav", headers=VIDEO_CACHE)
 
 
 @app.api_route("/checkpoint3.mp4", methods=["GET", "HEAD"], include_in_schema=False)
