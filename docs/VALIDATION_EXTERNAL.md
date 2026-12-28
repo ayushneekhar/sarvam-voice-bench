@@ -37,7 +37,7 @@ The last train leaves the station at midnight and the platform is quiet. The las
 
 ## Audio checks
 
-Each filename is under `backend/data/clips/` in the validation worktree. Copy these ignored files separately. RMS and peak are fractions of full scale. Rail hits count PCM16 samples at −32768 or 32767. The largest fraction was below 0.001%, insufficient evidence of sustained clipping. Edge silence uses consecutive 10 ms windows below −40 dBFS RMS, including a final partial window.
+Each filename is stored under local `backend/data/clips/` (gitignored; compressed MP3 evidence copies ship in `frontend/public/evidence/`). RMS and peak are fractions of full scale. Rail hits count PCM16 samples at −32768 or 32767. The largest fraction was below 0.001%, insufficient evidence of sustained clipping. Edge silence uses consecutive 10 ms windows below −40 dBFS RMS, including a final partial window.
 
 | Case | WAV | Seconds | RMS | Peak | Rail hits | Leading / trailing ms |
 |---|---|---:|---:|---:|---:|---:|

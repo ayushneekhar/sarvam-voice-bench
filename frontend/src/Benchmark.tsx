@@ -9,10 +9,12 @@ import savedBugs from './saved/bugs.json'
 
 type Comparison = typeof saved.benchmark1_comparisons[number]
 type Take = Comparison['baseline'] | Comparison['latest']
-type Repeat = typeof savedRepeats.cases[number]
-type Report = {comparison: typeof saved; repeats?: typeof savedRepeats | null}
+type ModelRuns = {trials: number; failures: number; wilson_95?: number[]}
+type Repeat = {id: string; bug_id: number; title: string; text?: string; models?: Record<string, ModelRuns | undefined>}
+type RepeatsData = {recorded_to?: string; cases: Repeat[]; bug12_clips?: Record<string, {audio_url?: string | null; request_id?: string}>}
+type Report = {comparison: typeof saved; repeats?: RepeatsData | null}
 type Payload = Report | (typeof saved & Pick<Report, 'repeats'>)
-const bundled = {comparison: saved, repeats: savedRepeats}
+const bundled: Report = {comparison: saved, repeats: savedRepeats as RepeatsData}
 
 const scenarios: Record<string, string> = {
   'punct-onset-en': '“What?!” · English',
@@ -125,16 +127,67 @@ function Streaming({data}: {data: typeof saved}) {
   </div>
 }
 
-function counts(row?: Repeat) {
-  const runs = row?.models?.['Latest TTS']
+function modelCounts(row: Repeat | undefined, key: string) {
+  const runs = row?.models?.[key]
   if (runs && Number.isInteger(runs.trials) && runs.trials > 0 &&
     Number.isInteger(runs.failures) && runs.failures >= 0 && runs.failures <= runs.trials) return runs
+}
+
+function counts(row?: Repeat) {
+  return modelCounts(row, 'Latest TTS')
+}
+
+function wilsonLabel(ci?: number[]) {
+  if (!ci || ci.length !== 2) return null
+  return `[${(100 * ci[0]).toFixed(1)}–${(100 * ci[1]).toFixed(1)}%]`
 }
 
 export function RepeatBadge({row}: {row?: Repeat}) {
   const runs = counts(row)
   if (!runs) return null
   return <span className={'badge ' + (runs.failures ? 'review' : '')}>{runs.failures}/{runs.trials} failed</span>
+}
+
+export function BugRepeats({bugId, repeats}: {bugId: number; repeats?: RepeatsData | null}) {
+  if (!Array.isArray(repeats?.cases)) return null
+  const rows = repeats.cases.filter(row => row.bug_id === bugId && counts(row))
+  if (!rows.length) return null
+  const variants = ['before', 'after', 'words'] as const
+  const clips = bugId === 12 ? variants.flatMap(key => {
+    const row = rows.find(item => item.id === 'bug12-gujarati-year-' + key)
+    const clip = repeats.bug12_clips?.[key]
+    const local = savedRepeats.bug12_clips[key]
+    if (!row || !clip) return []
+    const src = local && local.request_id === clip.request_id ? local.audio_url : clip.audio_url
+    return src ? [{key, row, src}] : []
+  }) : []
+  return <section className="panel notes bug-repeats">
+    <h2>50× Repeat Study &amp; Model Baselines</h2>
+    <p className="muted">Fresh synthesis per trial · 95% Wilson score intervals · Single script and voice per model.</p>
+    <table>
+      <thead><tr><th>Trial arm</th><th>Latest TTS</th><th>bulbul:v3</th><th>bulbul:v4-flash</th></tr></thead>
+      <tbody>{rows.map(row => {
+        const latest = modelCounts(row, 'Latest TTS')!
+        const v3 = modelCounts(row, 'bulbul:v3')
+        const v4f = modelCounts(row, 'bulbul:v4-flash')
+        return <tr key={row.id}>
+          <th scope="row">{row.title}</th>
+          <td>
+            <span className={'badge ' + (latest.failures ? 'review' : '')}>{latest.failures}/{latest.trials}</span>
+            {wilsonLabel(latest.wilson_95) && <small className="muted">{wilsonLabel(latest.wilson_95)}</small>}
+          </td>
+          <td>{v3 ? <><code>{v3.failures}/{v3.trials}</code>{wilsonLabel(v3.wilson_95) && <small className="muted">{wilsonLabel(v3.wilson_95)}</small>}</> : <span className="muted">—</span>}</td>
+          <td>{v4f ? <><code>{v4f.failures}/{v4f.trials}</code>{wilsonLabel(v4f.wilson_95) && <small className="muted">{wilsonLabel(v4f.wilson_95)}</small>}</> : <span className="muted">—</span>}</td>
+        </tr>
+      })}</tbody>
+    </table>
+    {!!clips.length && <div className="repeat-clips">
+      {clips.map(({key, row, src}) => <div key={key}>
+        <div className="flex items-center gap-2 flex-wrap"><RepeatBadge row={row}/><strong>{row.title}</strong></div>
+        <Recording label={row.title} src={src}/>
+      </div>)}
+    </div>}
+  </section>
 }
 
 export function Repeats({repeats}: Pick<Report, 'repeats'>) {
@@ -151,7 +204,7 @@ export function Repeats({repeats}: Pick<Report, 'repeats'>) {
       const local = variant && savedRepeats.bug12_clips[variant]
       return <div key={row.id}>
         <a href={'#/bug/' + row.bug_id}><RepeatBadge row={row}/><span>#{row.bug_id} · {row.title}</span></a>
-        {clip && <Recording label={row.title} src={local?.request_id === clip.request_id ? local.audio_url : clip.audio_url}/>}
+        {clip && <Recording label={row.title} src={local && local.request_id === clip.request_id ? local.audio_url : clip.audio_url}/>}
       </div>
     })}</div>
   </div>

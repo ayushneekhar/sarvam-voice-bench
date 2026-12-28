@@ -258,6 +258,24 @@ main.shell {padding-bottom: 54px}
 .repeat-study a {display:flex;align-items:center;gap:9px;font-size:13px}
 .repeat-study a:hover {color:var(--gold)}
 .repeat-study .mini {margin-top:10px}
+.bug-repeats table {width:100%;margin-top:12px;border-collapse:collapse}
+.bug-repeats tbody tr {cursor:default}
+.bug-repeats :is(th,td) {display:table-cell;width:auto;padding:9px 8px;text-align:left;vertical-align:middle;font:13px var(--font-sans);color:inherit;border-top:1px solid var(--edge)}
+.bug-repeats thead th {border-top:0;color:var(--sub);font-size:12px}
+.bug-repeats tbody th {font-weight:500;color:inherit}
+.bug-repeats td:last-child {width:auto;color:inherit}
+.bug-repeats td code {display:inline;margin:0}
+.bug-repeats td small {display:inline-block;margin-left:8px;font:11px var(--font-mono)}
+.repeat-clips {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px;padding-top:16px;border-top:1px solid var(--edge)}
+.repeat-clips>div {display:flex;flex-direction:column;gap:8px;font-size:13px}
+.repeat-clips .mini {margin-top:auto}
+.ear-done-actions {display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ear-done-actions .primary {flex:1}
+@media(max-width:760px){
+  .repeat-clips {grid-template-columns:minmax(0,1fr)}
+  .bug-repeats :is(th,td) {font-size:12px;padding:7px 4px}
+  .bug-repeats td small {display:block;margin-left:0}
+}
 
 /* Blind listening */
 .ear-test {max-width:680px;margin:32px auto;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}

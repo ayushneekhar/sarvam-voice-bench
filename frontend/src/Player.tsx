@@ -87,6 +87,7 @@ export function Inspector({ clip }: { clip: Clip }) {
 
 function Waveform({ src, progress, regions }: { src: string; progress: number; regions: Region[] }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const regionKey = JSON.stringify(regions)
   useEffect(() => {
     const el = canvas.current!
     const ctx = el.getContext('2d')!
@@ -151,7 +152,7 @@ function Waveform({ src, progress, regions }: { src: string; progress: number; r
       controller.abort()
       observer.disconnect()
     }
-  }, [src, regions])
+  }, [src, regionKey])
   return (
     <>
       <canvas ref={canvas} />

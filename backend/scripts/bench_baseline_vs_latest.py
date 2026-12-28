@@ -44,7 +44,7 @@ from sarvamai.core.api_error import ApiError
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = BACKEND_DIR.parent
-MAIN_REPO_DIR = Path("/home/ayushlive/code/sarvam-voice-bench")
+MAIN_REPO_DIR = REPO_DIR
 MAIN_CLIPS_DIR = MAIN_REPO_DIR / "backend" / "data" / "clips"
 MAIN_ASTRA_DIR = MAIN_REPO_DIR / "backend" / "data" / "astra"
 

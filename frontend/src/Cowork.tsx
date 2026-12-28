@@ -23,7 +23,12 @@ export function Cowork() {
     setBusy(true)
     setError('')
     try {
-      setAudit(await api<Audit>('cowork/audit', {}))
+      try {
+        setAudit(await api<Audit>('cowork/audit', {}))
+      } catch {
+        // Static Pages mirrors serve the saved audit over GET.
+        setAudit(await api<Audit>('cowork/audit'))
+      }
     } catch (e) {
       setAudit(undefined)
       setError(reason(e))

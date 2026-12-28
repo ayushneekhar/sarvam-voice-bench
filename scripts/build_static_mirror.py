@@ -102,6 +102,10 @@ CLOUDFLARE_HEADERS = """\
   Content-Type: application/json; charset=utf-8
   Cache-Control: public, max-age=3600
 
+/api/cowork/audit
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: public, max-age=300
+
 /api/cowork/openapi.json
   Content-Type: application/json; charset=utf-8
   Cache-Control: public, max-age=3600
@@ -274,6 +278,7 @@ def _patch_missing_audio_urls(
     matrix_data: dict[str, Any],
     examples_data: dict[str, Any],
     seeded_data: dict[str, Any],
+    repeats_data: dict[str, Any] | None,
     out_dir: Path,
 ) -> None:
     """When WAV clips are unavailable (e.g. fresh git clone), fall back to bundled MP3s."""
@@ -303,6 +308,76 @@ def _patch_missing_audio_urls(
     for idx, turn in enumerate(seeded_data.get("turns", []), start=1):
         if not turn.get("audio_url"):
             turn["audio_url"] = _fallback_mp3_url(f"support-{idx}", out_dir)
+    if isinstance(repeats_data, dict):
+        for variant, clip in (repeats_data.get("bug12_clips") or {}).items():
+            url = clip.get("audio_url")
+            if isinstance(url, str) and not (out_dir / url.lstrip("/")).is_file():
+                clip["audio_url"] = _fallback_mp3_url(f"bug12-{variant}", out_dir)
+
+
+def _build_static_cowork_audit(matrix_data: dict[str, Any], public_url: str) -> dict[str, Any]:
+    """Pure-stdlib static equivalent of POST /api/cowork/audit for offline/Pages mirrors."""
+    runs = [run for cat in matrix_data["categories"] for run in cat["runs"]]
+    by_probe = {run["probe_id"]: run for run in runs}
+    baseline = next(c for c in matrix_data["categories"] if c["id"] == "language_baseline")
+    by_tag: dict[str, int] = {}
+    for run in runs:
+        for tag in run.get("tag_leaks", []):
+            by_tag[tag] = by_tag.get(tag, 0) + 1
+    high = [f for f in matrix_data["findings"] if f["severity"] == "high"]
+    severities = [f["severity"] for f in matrix_data["findings"]]
+    checks = []
+    for finding in high:
+        for probe_id in finding.get("live_probes", finding["probes"]):
+            run = by_probe[probe_id]
+            audio = run.get("audio_url")
+            checks.append(
+                {
+                    "probe_id": probe_id,
+                    "bug_number": finding["number"],
+                    "script": run["script"],
+                    "language_code": run["language_code"],
+                    "speaker": run["speaker"],
+                    "last_transcript": run["transcript"],
+                    "last_leaks": run["tag_leaks"],
+                    "clip_url": public_url + audio if audio else None,
+                    "pass_when": "No tag is heard in the transcript, or `warnings` names every ignored tag.",
+                }
+            )
+    runs_with_leaks = matrix_data["totals"]["runs_with_leaks"]
+    return {
+        "generated_at": datetime.now(UTC).isoformat(),
+        "evidence_date": max(run["created_at"] for run in runs)[:10],
+        "verdict": "attention" if high else "healthy",
+        "headline": (
+            f"{len(high)} open high-severity bugs. {runs_with_leaks} of {len(runs)} saved runs "
+            f"read a tag out loud. The {baseline['summary']['runs']}-language baseline averages "
+            f"{baseline['summary']['avg_wer']:.1%} WER."
+        ),
+        "live_calls_configured": False,
+        "baseline": {
+            "languages": len({run["language_code"] for run in baseline["runs"]}),
+            "avg_wer": baseline["summary"]["avg_wer"],
+            "runs_with_leaks": baseline["summary"]["runs_with_leaks"],
+        },
+        "tag_leaks": {
+            "runs_checked": len(runs),
+            "runs_with_leaks": runs_with_leaks,
+            "tags_leaked": sum(by_tag.values()),
+            "by_tag": by_tag,
+        },
+        "recent": {"hours": 24, "runs": 0, "runs_with_leaks": 0, "leaking_run_ids": []},
+        "open_high_severity_bugs": [
+            {
+                key: finding[key]
+                for key in ("number", "severity", "product", "title", "expected", "actual", "workaround", "request_ids")
+            }
+            for finding in high
+        ],
+        "open_bugs_by_severity": {s: severities.count(s) for s in ("high", "medium", "low")},
+        "recommended_checks": checks,
+        "live_check": None,
+    }
 
 
 def _read_env_secrets(repo_root: Path, assets_root: Path | None) -> tuple[list[str], list[str]]:
@@ -357,6 +432,7 @@ def verify_mirror(
         "api/findings/export.md",
         "api/shield/examples",
         "api/voice-agent/seeded",
+        "api/cowork/audit",
     ]
     for rel in required_files:
         if not (out_dir / rel).is_file():
@@ -374,6 +450,7 @@ def verify_mirror(
         "api/findings/comparison",
         "api/shield/examples",
         "api/voice-agent/seeded",
+        "api/cowork/audit",
     ]
     if (out_dir / "api/findings/repeats").is_file():
         json_endpoints.append("api/findings/repeats")
@@ -548,8 +625,6 @@ def build_static_mirror(
     examples_data = showcase.shield_examples()
     seeded_data = showcase.seeded_conversation()
 
-    _patch_missing_audio_urls(bugs_data, matrix_data, examples_data, seeded_data, out_dir)
-
     comparison_path = backend_dir / "app" / "evidence_comparison.json"
     comparison_raw = json.loads(comparison_path.read_text(encoding="utf-8")) if comparison_path.is_file() else {}
     comparison_data = _enrich_clip_urls(comparison_raw, copied_clips)
@@ -560,6 +635,10 @@ def build_static_mirror(
         repeats_data = _enrich_clip_urls(
             json.loads(repeats_path.read_text(encoding="utf-8")), copied_clips
         )
+
+    _patch_missing_audio_urls(
+        bugs_data, matrix_data, examples_data, seeded_data, repeats_data, out_dir
+    )
 
     # Public benchmarks snapshot (filter audio_url to clips actually present in the mirror)
     mirror_runs = [
@@ -601,14 +680,17 @@ def build_static_mirror(
     _write_json(api_dir / "findings" / "bugs", bugs_data)
     _write_json(api_dir / "findings" / "matrix", matrix_data)
     _write_json(api_dir / "findings" / "languages", languages_data)
-    _write_json(api_dir / "findings" / "comparison", comparison_data)
+    _write_json(
+        api_dir / "findings" / "comparison",
+        {"comparison": comparison_data, "repeats": repeats_data},
+    )
     if repeats_data is not None:
         _write_json(api_dir / "findings" / "repeats", repeats_data)
     _write_text(api_dir / "findings" / "export.md", dossier_md)
     _write_json(api_dir / "shield" / "examples", examples_data)
     _write_json(api_dir / "voice-agent" / "seeded", seeded_data)
 
-    # Cowork static artifacts (so Products -> Download SKILL.md / FINDINGS.md work offline too)
+    # Cowork static artifacts (so Products -> Download SKILL.md / FINDINGS.md & Run Audit work offline too)
     cowork_dir = repo_root / "cowork"
     cowork_out = api_dir / "cowork"
     cowork_out.mkdir(parents=True, exist_ok=True)
@@ -618,6 +700,7 @@ def build_static_mirror(
         shutil.copy2(cowork_dir / "SKILL.md", cowork_out / "skill")
     if (repo_root / "FINDINGS.md").is_file():
         shutil.copy2(repo_root / "FINDINGS.md", cowork_out / "knowledge")
+    _write_json(cowork_out / "audit", _build_static_cowork_audit(matrix_data, config.PUBLIC_URL))
     _write_json(
         cowork_out / "manifest",
         {

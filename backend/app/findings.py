@@ -379,7 +379,8 @@ def dossier() -> str:
         "",
         f"**{totals['total_bugs']} bugs: {totals['high']} high, {totals['medium']} medium and "
         f"{totals['low']} low, in {totals['products_count']} products.** They come from "
-        f"{totals['total_clips']} saved clips, recorded on 25 and 26 December 2026.",
+        f"{totals['total_clips']} saved probe clips (25–26 December 2026) plus a 320-trial "
+        f"repeat study (28 December 2026).",
         "",
         "| # | Severity | Product | Bug | Seen in |",
         "| --- | --- | --- | --- | --- |",
@@ -427,4 +428,25 @@ def dossier() -> str:
             for clip in bug["evidence_clips"]
             for region in clip["waveform_regions"]
         ]
+    if REPEATS_FILE.is_file():
+        repeats = json.loads(REPEATS_FILE.read_text())
+        lines += [
+            "",
+            "## Repeat study (320 fresh trials, 28 December 2026)",
+            "",
+            "| Bug | Case | Latest TTS (95% Wilson CI) | `bulbul:v3` | `bulbul:v4-flash` |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for case in repeats.get("cases", []):
+            models = case.get("models", {})
+            latest = models.get("Latest TTS")
+            if not latest:
+                continue
+            lo, hi = latest["wilson_95"]
+            latest_cell = f"**{latest['label']}** [{lo:.1%}–{hi:.1%}]"
+            v3 = models.get("bulbul:v3", {}).get("label", "—")
+            v4f = models.get("bulbul:v4-flash", {}).get("label", "—")
+            lines.append(
+                f"| #{case['bug_id']} | {_escape(case['title'])} | {latest_cell} | {v3} | {v4f} |"
+            )
     return "\n".join(lines) + "\n"

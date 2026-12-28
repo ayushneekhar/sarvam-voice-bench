@@ -6,7 +6,7 @@ Beta tester report, 25 and 26 December 2026. Each test synthesizes a tagged scri
 
 **Supported tags, mixed-script code-switching, OTPs, and Indian amounts and dates work very well. Unsupported tags, closing sound tags and markup are read out loud, and order codes and UPI IDs can come out with the wrong letters. A Gujarati year can turn into another date on its way through three products. The API does not name any of these problems.**
 
-There are 18 numbered bugs: 5 high, 11 medium and 2 low, in 5 products (Bulbul, Saaras, Dictate, Mayura and Prism). They rest on 76 saved clips. `GET /api/findings/bugs` serves the same list with clips and waveform markers.
+There are 18 numbered bugs: 5 high, 11 medium and 2 low, in 5 products (Bulbul, Saaras, Dictate, Mayura and Prism). They rest on 76 saved probe clips (plus 4 Voice Agent turns, 25 `bulbul:v3` vs. Latest & streaming benchmark calls, and a 320-trial 50× repeat study). `GET /api/findings/bugs` serves the same list with clips and waveform markers.
 
 | Controlled baseline (11 languages, 1 run each) | Result |
 | --- | --- |
@@ -20,7 +20,7 @@ There are 18 numbered bugs: 5 high, 11 medium and 2 low, in 5 products (Bulbul, 
 | --- | --- | --- |
 | 1 | High | Unsupported tags are spoken, with no API warning |
 | 2 | Medium | Romanized Hinglish scores badly because Saaras writes the Hindi words in Devanagari |
-| 3 | Low/Medium | Punjabi spelling variants count as word errors |
+| 3 | Low | Punjabi spelling variants count as word errors |
 | 4 | High | Day 2: closing sound tags such as `[/LAUGH]` are spoken, with no API warning |
 | 5 | Medium | Day 2: Saaras writes Hindi numbers as digits but often leaves English ones as words |
 | 6 | Low | Day 2: of two emotion tags in a row, only the last one counts |
@@ -53,7 +53,7 @@ The Shield removes markup that the voice would read aloud (bugs 1, 4 and 8). We 
 - **Limits.** One take each for the four markup pairs above. The Shield removes the pause that `<break>` asked for, it does not perform it. The new Markdown clip has a 648 ms gap (bug 17), which only the audio check shows.
 - **What it cannot fix.** It warns (rather than rewrites) about bugs 2, 6, 7, 9 and 12. The audio check after synthesis (Postflight) covers bugs 13 and 17. The other eight need a change at Sarvam or in the workflow.
 
-**Limits.** The 11-language baseline is one run of a 10 to 20 word script per language, so one word moves WER by 5 to 10 points. Round-trip WER mixes TTS errors, ASR errors and spelling differences. To address single-clip variance and human-perception gaps, see the [50× Statistical Repeat Study & "Can Your Ear Beat WER?"](#50-statistical-repeat-study--can-your-ear-beat-wer) section below.
+**Limits.** The 11-language baseline is one run of a 10 to 20 word script per language, so one word moves WER by 5 to 10 points. Round-trip WER mixes TTS errors, ASR errors and spelling differences. To address single-clip variance and human-perception gaps, see the [50x repeat study and blind listening](#50x-repeat-study-and-blind-listening) section below.
 
 ## Bug 1 (High): unsupported tags are spoken without a warning
 
@@ -75,6 +75,7 @@ A script with four unsupported tags came back with all four read out loud, and `
 - **Other tags.** In manual checks the voice also read out `<neutral>`, `<serious>`, `<sarcastic>`, `<cheerful>`, `<gentle>`, `[PAUSE]`, `[SCREAM]` and others. The full list is in `backend/app/catalog.py`. Only the run above is saved with its clip.
 
 - **Also with SSML and Hindi tags.** `<break time="1s"/>Wait for it.` was heard as "Less than break time equals one's by greater than wait for it" (300% WER, `20261226_a5efdc9d-3461-40ee-aa77-0b35dcdf3286`), and `<खुश>आप आ गए!` as "लेस देन खुश ग्रेटर देन आप आ गए" (`20261226_99ee19f5-99a3-4278-a1f8-7762826d38c7`). Another beta tester had reported both cases, and [our replay](docs/VALIDATION_EXTERNAL.md) confirmed them.
+- **Repeat rate (28 Dec):** `<calm>` leaked in **50/50** fresh Latest TTS trials (95% Wilson CI `[92.9–100%]`) with zero API warnings, as well as `10/10` on `bulbul:v3` and `10/10` on `bulbul:v4-flash`.
 
 **Reproduce** (`pip install sarvamai`; uses paid credits):
 
@@ -124,7 +125,7 @@ This is a scoring problem, not evidence of bad speech. The wording and voices al
 
 **Suggested fix.** Document which script each mode returns for romanized input, and offer script-independent scoring or a transliteration step for evaluation.
 
-## Bug 3 (Low/Medium): Punjabi spelling variants
+## Bug 3 (Low): Punjabi spelling variants
 
 Punjabi had the highest baseline WER, **13.3%** (CER 4.1%). The cause is two words of one greeting:
 
@@ -244,6 +245,7 @@ Script: `Your OTP is 482910. Do not share it. Call +91 98765 43210 or pay demo@o
 | `aparna_en_companion`, `Your order IND-2026-049 has shipped…` | **I D N** | not in the script | `20261226_0a37c720-1297-4b91-9319-a6f2162a2c48` |
 
 - **`IND` was wrong in 4 of 5 clips**, with and without a `#` before it, and the UPI ID in 1 of 4. Saaras and Whisper heard the same letters in all 5 clips.
+- **Repeat rate (28 Dec):** In 50 fresh trials of `codes-en`, Latest TTS misspelled `IND` **34/50** times (`[54.2–79.2%]`, 33 as `"I D N"`), compared with **`1/10`** on `bulbul:v3` and **`1/10`** on `bulbul:v4-flash` (same voice name `aparna_en_companion`) — pointing to a clear regression.
 - **It varies between identical requests**, so one good clip proves nothing.
 - **Digits were always right:** the OTP, the phone number, `2026` and `049`. So were `TRX-4471` and `MH 12 AB 3407`. We do not know which other letter groups are affected.
 - **`#` is read as "hashtag"**, also in front of an order number.
@@ -347,7 +349,7 @@ Script: `તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે
 The clip for `What?!` opens with a drawn-out "vvvv". Saaras places the word at 1.371 s of a 2.08 s clip, and the transcript is right, so **WER is 0%**.
 
 - **Expected:** one short exclamation that starts at once. **Actual:** the sound before the word measures −22.7 dBFS and has no quiet moment. Five other punctuation clips start within 26 ms.
-- **Request ID:** `20261226_a562d1b6-aaec-438d-a7a8-7b1612fc2734`, one clip, voice `aparna_en_companion`. We do not know if the punctuation caused it.
+- **Request ID:** `20261226_a562d1b6-aaec-438d-a7a8-7b1612fc2734`, original clip, voice `aparna_en_companion`. In 50 fresh repeat trials (28 Dec), a `>=0.6 s` onset buzz recurred **1/50** times (`0.76 s` buzz at `0% WER`, request ID `20261228_6a6e4fee-526c-4999-a791-6d35fdbdc384`; `0/10` on `bulbul:v3` and `0/10` on `bulbul:v4-flash`), confirming it is a real but rare tail defect.
 
 **Workaround.** Check the audio of one-word replies, or use a longer phrase such as "What happened?".
 
@@ -469,7 +471,7 @@ Speech synthesis over REST is over 80% of the wait (`84.1%` average). We subsequ
 - **HTTP streaming (`POST /text-to-speech/stream`) cuts TTS wait by 87.8%:** playable audio on Latest TTS arrives in **`207–213 ms`** (`207 ms` on Turn 1 vs `2,128 ms` REST; `213 ms` 3-turn average vs `1,744 ms` REST), dropping TTS share of caller wait from `84.1%` to `39.2%`. Note that the first chunk (`137–148 ms`) is a 44-byte RIFF/WAV header (`0xFFFFFFFF` sizes); actual playable PCM arrives `59–85 ms` later.
 - **WebSocket gap (`wss://api.sarvam.ai/text-to-speech/ws`):** Latest TTS is rejected with **WebSocket Error 400** (`"not available on this endpoint"`, after a 193 ms connect), whereas public **`bulbul:v3`** succeeds on WebSocket with **`33 ms`** warm playable TTFB (`218 ms` cold including 184 ms handshake; `433 ms` warm caller wait on Turn 1, request ID `20261226_1aed0f84-c65c-4fd9-80df-0031dcadf68e`). The interactive Voice Lab web UI itself still uses REST so complete clips can be audited and saved.
 
-## 50× Statistical Repeat Study & "Can Your Ear Beat WER?"
+## 50x repeat study and blind listening
 
 To replace single-clip anecdotes with statistical failure rates and direct human verification, we added two verification layers:
 

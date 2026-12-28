@@ -7,7 +7,7 @@ import { compare } from './diff'
 import { CopyButton, Recording, Unbroken } from './Player'
 import { FixPreview } from './FixPreview'
 import { QuickShield } from './Preflight'
-import { Benchmark, RepeatBadge, useComparison } from './Benchmark'
+import { Benchmark, BugRepeats, RepeatBadge, useComparison } from './Benchmark'
 import { StressMatrix } from './StressMatrix'
 import { percent } from './RoundTrip'
 import savedBugs from './saved/bugs.json'
@@ -24,6 +24,7 @@ const featured: Record<number, [string, string]> = {
   12: ['A Gujarati bill’s deadline changes from 2026 to 2-02-26', 'The voice reads ૨૦૨૬ digit by digit. Dictate turns the year into a date.'],
 }
 function report(bug: Bug) {
+  const base = typeof location !== 'undefined' ? location.href : 'https://bulbul.neekhar.dev/'
   return [
     '## #' + bug.id + ' ' + bug.title,
     [bug.severity, ...bug.products, bug.source_suite, bug.clip_count_label].join(' · '),
@@ -34,11 +35,11 @@ function report(bug: Bug) {
     '**Heard / observed** ' + bug.actual,
     ...(bug.disagreement_chain ?? []).map(s => '- ' + s.stage + ' (' + s.status + ') ' + s.output + ' ' + (s.note || '')),
     ...(bug.waveform_regions ?? []).map(r => '- ' + r.start_s + '–' + r.end_s + 's ' + r.label),
-    ...(bug.audio_url ? ['[Recording](' + new URL(bug.audio_url, location.href).href + ')'] : []),
+    ...(bug.audio_url ? ['[Recording](' + new URL(bug.audio_url, base).href + ')'] : []),
     '**Request IDs** ' + (bug.request_ids.join(', ') || 'Unavailable'),
     '**Workaround** ' + bug.workaround,
     '**Suggested fix** ' + bug.suggested_fix,
-    '[View finding](' + new URL('#/bug/' + bug.id, location.href).href + ')',
+    '[View finding](' + new URL('#/bug/' + bug.id, base).href + ')',
   ].join('\n\n')
 }
 
@@ -82,7 +83,8 @@ function Comparison({bug}: {bug: Bug}) {
   </div>
 }
 
-function Detail({bug}: {bug?: Bug}) {
+function Detail({bug, repeats}: {bug?: Bug; repeats: ReturnType<typeof useComparison>['repeats']}) {
+  const primaryRepeat = bug ? repeats?.cases.find(row => row.bug_id === bug.id && (!row.text || row.text === bug.script)) : undefined
   return <article className="detail">
     <a href="#/" className="quiet"><ArrowLeft/> All findings</a>
     {!bug ? <h1>Finding unavailable</h1> : <>
@@ -93,7 +95,7 @@ function Detail({bug}: {bug?: Bug}) {
         </div>
         <CopyButton visible label="Copy Bug Report" value={report(bug)} />
       </div>
-      <div className="flex gap-3 flex-wrap items-center"><Badges bug={bug}/></div>
+      <div className="flex gap-3 flex-wrap items-center"><Badges bug={bug}/><RepeatBadge row={primaryRepeat}/></div>
       <p className="synopsis">{bug.summary}</p>
       {!!bug.disagreement_chain?.length && <section className="panel notes">
         <h2>Where the systems disagreed</h2>
@@ -108,6 +110,7 @@ function Detail({bug}: {bug?: Bug}) {
         </ol>
       </section>}
       <Recording label="Saved recording" compact={false} src={bug.audio_url} regions={bug.waveform_regions}/>
+      <BugRepeats bugId={bug.id} repeats={repeats}/>
       <div className="detail-grid">
         <section className="panel notes">
           <h2>Expected vs heard</h2>
@@ -154,8 +157,7 @@ function LanguageGrid({held}: {held: string[]}) {
   </section>
 }
 
-function Highlights({bugs}: {bugs: Bug[]}) {
-  const study = useComparison()
+function Highlights({bugs, study}: {bugs: Bug[]; study: ReturnType<typeof useComparison>}) {
   return <>
     <section className="heroes" aria-label="Featured recordings">
       {HERO_BUGS.map(hero => {
@@ -179,6 +181,7 @@ function Highlights({bugs}: {bugs: Bug[]}) {
 
 export function Findings({id, children}: {id?: number; children: ReactNode}) {
   const dossier = useArchive<Dossier>('findings/bugs', saved, d => !!d.summary && !!d.bugs?.length)
+  const study = useComparison()
   const {summary} = dossier
   const bugs = dossier.bugs.map(b => {
     const local = saved.bugs.find(s => s.id === b.id && s.main_probe_id === b.main_probe_id)
@@ -191,7 +194,7 @@ export function Findings({id, children}: {id?: number; children: ReactNode}) {
   const [product, setProduct] = useState('')
   const [all, expand] = useState(false)
   const [probes, showProbes] = useState(false)
-  if (id !== undefined) return <Detail bug={bugs.find(b => b.id === id)}/>
+  if (id !== undefined) return <Detail bug={bugs.find(b => b.id === id)} repeats={study.repeats}/>
   const products = [...new Set(bugs.flatMap(b => b.products))]
   const rows = bugs.filter(b => (!severity || severity === b.severity) && (!product || b.products.includes(product)))
     .sort((a,b) => levels.indexOf(a.severity) - levels.indexOf(b.severity) || a.id - b.id)
@@ -211,10 +214,10 @@ export function Findings({id, children}: {id?: number; children: ReactNode}) {
       </div>
     </section>
     <QuickShield/>
-    <Highlights bugs={bugs}/>
+    <Highlights bugs={bugs} study={study}/>
     <div className="totals">
       <div><h2>{summary.total_bugs} bugs · {archive ? 6 : summary.products_count} products · {archive || summary.total_clips === 90 ? '90+' : summary.total_clips} clips</h2>
-        {archive && <p className="muted">Includes Voice Agents · {summary.total_clips} clips in the probe matrix</p>}</div>
+        {archive && <p className="muted">Includes Voice Agents · {summary.total_clips} clips in the probe matrix · 320 repeat trials</p>}</div>
       <div className="severity-bar" role="group" aria-label="Filter by severity">
         {levels.map(level => <button key={level} className={level} style={{flex:summary[level]}}
           aria-pressed={level === severity} onClick={() => {setSeverity(level === severity ? undefined : level);expand(false)}}>

@@ -1,7 +1,6 @@
 # Neon Stress Report: Multilingual Non-Devanagari, Native Numerals & Cross-Product Pipeline Audit
 
 **Date:** 26 December 2026  
-**Branch:** `feat/stress-neon-multilingual-pipeline`  
 **Harness:** [`backend/scripts/stress_neon_multilingual.py`](../backend/scripts/stress_neon_multilingual.py)  
 **Structured Evidence:** [`backend/app/evidence_neon.json`](../backend/app/evidence_neon.json)  
 **Stack Tested:** Sarvam's latest TTS model (Bulbul), Saaras (`saaras:v4`), Dictate (`/v2/dictate`), Sarvam Prism (`sarvam-prism`), plus pure-Python 16-bit PCM DSP audit across all 13 WAV clips.  
@@ -120,7 +119,7 @@ Pure-Python 16-bit PCM audit (`sample_rate = 22050 Hz`, mono, 10 ms RMS frames, 
 3. **Prism blind spot:** Prism evaluated `expected` (`૨૦૨૬`) against `dictate_output` (`2-02-26`) and returned **`0.9419` meaning-preserved** and **`0.0278` rewrite probability**, rubber-stamping a corrupted financial deadline.
 
 **Workaround:**
-- Pre-normalize non-ASCII Indic decimal digits to ASCII (`str(unicodedata.digit(ch))`) before calling Bulbul TTS, or explicitly expand years in Gujarati text.
+- **28 Dec Repeat-Study Update:** Follow-up testing (`backend/app/evidence_repeats.json`) showed that converting `૨૦૨૬ → 2026` to ASCII alone still failed **20/20** times; **writing the Gujarati year in words (`બે હજાર છવ્વીસ`) eliminated the failure (`0/20`)**. Preflight Shield converts native digits and explicitly warns to spell out Gujarati years in words.
 - Never use Prism alone to validate numeric/date fidelity in fintech pipelines; extract and assert canonical digit/entity tokens against Saaras `verbatim`.
 
 **Suggested Fix:**
@@ -229,4 +228,4 @@ Pure-Python 16-bit PCM audit (`sample_rate = 22050 Hz`, mono, 10 ms RMS frames, 
 
 - **Script:** `cd backend && .venv/bin/python scripts/stress_neon_multilingual.py --phase all --save` (or `--phase reaudit --save` for 0-credit local DSP re-audit).
 - **Structured JSON:** `backend/app/evidence_neon.json` (13 rows matching the `evidence_day2.json` schema plus `scores`, `acoustic`, and `cross_product` extensions).
-- **WAV Clips (worktree path, gitignored):** `/home/ayushlive/.t3/worktrees/sarvam-voice-bench/feat-stress-neon-multil-04488fe104c99fba/backend/data/clips/` (13 WAV clips — all 12 new probes + reused `mix-hinglish`).
+- **WAV Clips (gitignored):** `backend/data/clips/` (13 WAV clips — all 12 new probes + reused `mix-hinglish`; compressed MP3 evidence copies ship in `frontend/public/evidence/`).

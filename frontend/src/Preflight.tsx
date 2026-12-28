@@ -16,7 +16,7 @@ const traps = [
 
 const none: Region[] = []
 
-const lines = ['<calm> Welcome', 'Order #IND-2026', '૨૦૨૬ બિલ']
+const lines = ['<calm> Welcome', '## Hi <b>there</b> [/LAUGH]', 'Order #IND-2026', '૨૦૨૬ બિલ']
 
 export function QuickShield() {
   const [line, setLine] = useState(lines[0])

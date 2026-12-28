@@ -5,6 +5,7 @@ import {
   CircleHelp,
   Cpu,
   Ear,
+  FileText,
   FlaskConical,
   Github,
   Headphones,
@@ -323,6 +324,7 @@ function App() {
         <span>Sarvam Voice Lab · Beta Testers Track</span>
         <nav aria-label="More">
           <a className="quiet" href="/demo-v3.mp4" target="_blank" rel="noreferrer"><Play /> Watch 60s Film</a>
+          <a className="quiet" href={repo + '/blob/main/docs/TTS_ENGINEERING_REPORT.md'} target="_blank" rel="noreferrer"><FileText /> 1-Page TTS Report</a>
           <a className="quiet" href={repo} target="_blank" rel="noreferrer"><Github /> GitHub</a>
           <button className="quiet" onClick={() => {
             navigate(3)

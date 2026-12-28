@@ -32,8 +32,9 @@ import numpy as np
 # Paths & Constants
 # ---------------------------------------------------------------------------
 
-DEFAULT_CLIPS_DIR = Path("/home/ayushlive/code/sarvam-voice-bench/backend/data/clips")
-DEFAULT_OUTPUT = Path("/home/ayushlive/code/sarvam-voice-bench/backend/static/demo-v3.mp4")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CLIPS_DIR = REPO_ROOT / "backend" / "data" / "clips"
+DEFAULT_OUTPUT = REPO_ROOT / "backend" / "static" / "demo-v3.mp4"
 
 W, H = 1920, 1080
 FPS = 30

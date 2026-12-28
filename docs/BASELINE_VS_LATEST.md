@@ -1,7 +1,6 @@
 # Public Baseline (`bulbul:v3`) vs. Latest TTS & Streaming TTFB Benchmark
 
 **Date:** 26 December 2026  
-**Branch:** `feat/p1-neon-baseline-and-streaming`  
 **Harness:** [`backend/scripts/bench_baseline_vs_latest.py`](../backend/scripts/bench_baseline_vs_latest.py)  
 **Structured Evidence (UI-ready):** [`backend/app/evidence_comparison.json`](../backend/app/evidence_comparison.json)  
 **Saved Audio Clips (gitignored):** `backend/data/clips/` (25 WAVs covering all 9 head-to-head pairs + 7 streaming/REST Voice Agent turns)  
@@ -143,7 +142,7 @@ Run live phases (requires `.env.local` with `SARVAM_API_KEY` and `SARVAM_TTS_MOD
 .venv/bin/python scripts/bench_baseline_vs_latest.py --phase all
 ```
 
-All 25 comparison & streaming WAV clips are saved in `backend/data/clips/` inside this worktree (`feat/p1-neon-baseline-and-streaming`):
+All 25 comparison & streaming WAV clips are stored in local `backend/data/clips/` (gitignored; compressed MP3 evidence copies for the 9 A/B pairs ship in `frontend/public/evidence/`):
 - **Benchmark 1 `bulbul:v3` (9 WAVs):** `4a8cc9df...wav` (`expr-tags-hi`), `bcf0a7fb...wav` (`closing-tag-en`), `47673ee4...wav` (`unsupported-html-en`), `5fd678dc...wav` (`order-upi-en`), `aa44a00a...wav` (`codemix-hinglish`), `d4978628...wav` (`codemix-tanglish`), `0bf64927...wav` (`punct-onset-en`), `5ac04e89...wav` (`gujarati-numerals-gu`), `1176012b...wav` (`long-form-hi`).
 - **Benchmark 1 Latest TTS (9 WAVs, 1 fresh + 8 copied from saved evidence):** `e5ee6323...wav` (`unsupported-html-en`, fresh), `2dd58b02...wav`, `4b97ad8e...wav`, `cb790249...wav`, `62027f55...wav`, `bbeef341...wav`, `65c5c443...wav`, `bdf60b43...wav`, `13a65482...wav`.
 - **Benchmark 2 Streaming & REST (7 WAVs):** `2150986c...wav` & `15393f66...wav` (EN Support Stream/REST), `0661d665...wav` & `7977b636...wav` (HI Storyteller Stream/REST), `5f8b8ed7...wav` & `91584860...wav` (HI Hinglish Stream/REST), `399dab62...wav` (`bulbul:v3` WS Turn 1).

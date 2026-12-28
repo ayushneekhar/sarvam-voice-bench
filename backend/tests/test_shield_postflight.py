@@ -266,7 +266,7 @@ def test_unreadable_audio_has_no_postflight(client, monkeypatch):
 def test_bugs(client, upstream):
     data = client.get("/api/findings/bugs").json()
     bugs = {bug["id"]: bug for bug in data["bugs"]}
-    assert list(bugs) == list(range(1, 19)) and set(data["hero_bug_ids"]) <= set(bugs)
+    assert list(bugs) == list(range(1, 19)) and data["hero_bug_ids"] == [13, 1, 7, 12]
     summary = data["summary"]
     assert (summary["total_bugs"], summary["high"], summary["medium"], summary["low"]) == (18, 5, 11, 2)
     assert summary["products_count"] == len({p for bug in data["bugs"] for p in bug["products"]})
@@ -338,6 +338,8 @@ def test_export(client):
     for bug in client.get("/api/findings/bugs").json()["bugs"]:
         assert bug["title"] in response.text
         assert all(request_id in response.text for request_id in bug["request_ids"])
+    assert "## Repeat study (320 fresh trials" in response.text
+    assert "| #7 |" in response.text and "**34/50**" in response.text and "| 1/10 | 1/10 |" in response.text
 
 
 def test_findings_file_has_every_bug(client):

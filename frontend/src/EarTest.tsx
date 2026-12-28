@@ -80,14 +80,17 @@ export function EarTest() {
       <div onPlayingCapture={() => setPlayed(true)}>
         <Recording key={index} label={'clip ' + (index + 1)} src={clip.src} autoPlay={index > 0}/>
       </div>
-      {!answered && <div className="ear-choices">
-        <button className="secondary" disabled={!played} onClick={() => setAnswers([...answers, false])}>
-          <CircleCheck/>Sounds Clean
-        </button>
-        <button className="secondary" disabled={!played} onClick={() => setAnswers([...answers, true])}>
-          <AudioLines/>Broken Audio
-        </button>
-      </div>}
+      {!answered && <>
+        <div className="ear-choices">
+          <button className="secondary" disabled={!played} onClick={() => setAnswers([...answers, false])}>
+            <CircleCheck/>Sounds Clean
+          </button>
+          <button className="secondary" disabled={!played} onClick={() => setAnswers([...answers, true])}>
+            <AudioLines/>Broken Audio
+          </button>
+        </div>
+        {!played && <p className="muted text-center">Press play first to unlock your verdict.</p>}
+      </>}
       <div role="status" aria-atomic="true">
         {answered && <>
           <div className="ear-reveal">
@@ -101,9 +104,15 @@ export function EarTest() {
           </div>}
         </>}
       </div>
-      {answered && <button className="primary" autoFocus onClick={next}>
-        {done ? <><RotateCcw/>Play again</> : <><Play fill="currentColor"/>Play next clip</>}
-      </button>}
+      {answered && <div className="ear-done-actions">
+        <button className="primary" autoFocus onClick={next}>
+          {done ? <><RotateCcw/>Play again</> : <><Play fill="currentColor"/>Play next clip</>}
+        </button>
+        {done && <>
+          <a className="secondary compact" href="#/bug/13">Inspect 0%-WER buzz</a>
+          <a className="secondary compact" href="#/studio">Try Preflight Shield</a>
+        </>}
+      </div>}
     </div>
     <p className="muted">Word error rate (WER) measures how much the transcript differs from the script. Your opponent marks any score above 0% as broken.</p>
   </section>

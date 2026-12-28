@@ -19,7 +19,7 @@ WHAT_HELD_UP = [
     "Hindi, Bengali and Tamil numerals were all read correctly.",
     "A 500-character script lost no words in 33 seconds.",
 ]
-HERO_BUGS = [1, 7, 12]
+HERO_BUGS = [13, 1, 7, 12]
 
 
 def _region(start: float, end: float, label: str, kind: str = "leak") -> dict:

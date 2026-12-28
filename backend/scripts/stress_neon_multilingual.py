@@ -31,7 +31,7 @@ from dotenv import dotenv_values
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = BACKEND_DIR.parent
-MAIN_REPO_DIR = Path("/home/ayushlive/code/sarvam-voice-bench")
+MAIN_REPO_DIR = REPO_DIR
 EVIDENCE_NEON_PATH = BACKEND_DIR / "app" / "evidence_neon.json"
 
 sys.path.insert(0, str(BACKEND_DIR))

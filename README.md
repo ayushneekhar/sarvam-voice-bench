@@ -11,26 +11,44 @@
 [![CI](https://github.com/ayushneekhar/sarvam-voice-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/ayushneekhar/sarvam-voice-bench/actions/workflows/ci.yml)
 [![11 Sarvam products](https://img.shields.io/badge/Sarvam_products-11-34d399?style=flat-square&labelColor=0b0f0e)](#how-sarvam-is-used)
 [![18 verified bugs](https://img.shields.io/badge/verified_bugs-18-ff5a5f?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
-[![382 backend & 51 frontend tests](https://img.shields.io/badge/tests-382_backend_%26_51_frontend-34d399?style=flat-square&labelColor=0b0f0e)](backend/tests)
+[![382 backend & 52 frontend tests](https://img.shields.io/badge/tests-382_backend_%26_52_frontend-34d399?style=flat-square&labelColor=0b0f0e)](backend/tests)
 [![Preflight Shield under 0.12 ms](https://img.shields.io/badge/Preflight_Shield-%3C0.12_ms-34d399?style=flat-square&labelColor=0b0f0e)](#shield-and-postflight)
 [![Beta Testers Track](https://img.shields.io/badge/track-Beta_Testers-ffac4a?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
 [![Live](https://img.shields.io/badge/live-bulbul.neekhar.dev-34d399?style=flat-square&labelColor=0b0f0e)](https://bulbul.neekhar.dev)
 
-<a href="https://bulbul.neekhar.dev"><img src="docs/screenshots/verdict-home.png" alt="Findings home: 18 bugs in 6 products by severity, with three playable recordings and the bug list"></a>
+<a href="https://bulbul.neekhar.dev"><img src="docs/screenshots/verdict-home.png" alt="Findings home: QuickShield live text preview, four playable bug cards led by Bug 13's 1.37s buzz at 0% WER, v3 vs Latest and streaming benchmark, and 18 verified findings"></a>
 
 </div>
 
-A voice clip can score a perfect 0% word error rate (WER) and still open with 1.37 seconds of buzz. Sarvam Voice Lab speaks a script with **Bulbul**, transcribes it with **Saaras**, checks the audio signal itself, and asks other Sarvam products what they heard. It found **18 bugs** across 11 Indian languages, and a **Shield** that runs before synthesis removes the markup behind bugs 1, 4 and 8. It warns about bug 12.
+**The transcript says 0% error. Your caller hears 1.37 seconds of buzz — or writes down the wrong order code — or gets a payment deadline shifted by 11 months.** Sarvam Voice Lab synthesizes scripts with **Bulbul**, transcribes them with **Saaras**, inspects the raw PCM waveform itself (**Postflight DSP**), and cross-checks meaning across **Dictate**, **Prism**, and **Token Factory**. It uncovered **18 bugs** across 11 Indian languages and ships a **`<0.12 ms` Preflight Shield**, a drop-in OpenAI-compatible **`/v1/audio/speech`** proxy, and a CI **`voice_gate.py`** release gate.
+
+## Why Sarvam Voice Lab (Beta Testers Track)
+
+1. **Pushes Sarvam's latest TTS model to the limit:** 18 verified bugs across 5 products in the 76-clip probe matrix (plus Voice Agents turns), a **320-trial 50× repeat study** against public `bulbul:v3` & `bulbul:v4-flash` with 95% Wilson intervals, and a **3-transport streaming TTFB benchmark** (`2,128 ms → 207 ms`, `−87.8%` wait on HTTP streaming vs. WebSocket Error 400).
+2. **Wild test harness + shippable defense:** Zero-login live 11-product workbench at [bulbul.neekhar.dev](https://bulbul.neekhar.dev), blind **["Can Your Ear Beat WER?"](https://bulbul.neekhar.dev/#/ear-test)** listening challenge, parity-tested Python/TypeScript Preflight Shield, Postflight DSP fault detector, drop-in `/v1/audio/speech` proxy, and a power-cut-proof static mirror builder.
+3. **Actionable engineering feedback for Team Sarvam:** Prioritized P0/P1/P2 fixes with exact `request_id`s in the **[1-Page TTS Engineering Report](docs/TTS_ENGINEERING_REPORT.md)**, an MCP connector for **Sarvam Cowork**, and strict zero-NDA-leak CI enforcement.
 
 ## Try it in 60 seconds
 
-No sign-up, no key, no credits. Everything below replays saved recordings.
+No sign-up, no key, no credits. Everything below replays saved recordings and runs locally in your browser.
 
-1. **Test your ear against WER.** Open [**"Can Your Ear Beat WER?"**](https://bulbul.neekhar.dev/#/ear-test) and judge real clips blind before the WER score is revealed.
-2. **Hear a bug that WER scores as perfect.** Open [bug #13](https://bulbul.neekhar.dev/#/bug/13) and press play. The red region is 1.37 s of buzz before "What?!", at 0% WER.
-3. **Watch three products miss one date — and hear the workaround.** Open [bug #12](https://bulbul.neekhar.dev/#/bug/12). The year `૨૦૨૬` is spoken digit by digit, Dictate writes `2-02-26`, and Prism gives it a 94% chance of keeping the meaning. Shield warns that ASCII digits still fail. Write the year as `બે હજાર છવ્વીસ`.
-4. **Set off the Shield.** Open [Studio](https://bulbul.neekhar.dev/#/studio), choose **Markdown** next to *Try a trap*, then **Hear before / after**. WER drops from 92.9% to 0%.
-5. **Watch the [60-second film](https://bulbul.neekhar.dev/demo-v3.mp4)** or the **[Checkpoint 3 Stranger Test video](https://bulbul.neekhar.dev/checkpoint3.mp4)**, read the **[1-page TTS Engineering Report](docs/TTS_ENGINEERING_REPORT.md)**, or open [Products](https://bulbul.neekhar.dev/#/products) to try all 11.
+1. **Test your ear against WER (30s).** Open [**"Can Your Ear Beat WER?"**](https://bulbul.neekhar.dev/#/ear-test) and judge five real clips blind before the WER score is revealed.
+2. **Hear a bug that WER scores as perfect.** Open [bug #13](https://bulbul.neekhar.dev/#/bug/13) (or press play right on the home page). The red region is 1.37 s of buzz before "What?!", at 0% WER (`1/50` tail event in the repeat study).
+3. **Watch three products miss one date — and hear all three repeat-study arms.** Open [bug #12](https://bulbul.neekhar.dev/#/bug/12). `૨૦૨૬` fails **50/50** times, ASCII `2026` still fails **20/20** times (Dictate turns it into `2-02-26`, Prism passes at 94%), and writing `બે હજાર છવ્વીસ` fixes it **0/20** times.
+4. **Compare `bulbul:v3` vs. Latest TTS & Streaming live.** Scroll to the **v3 vs Latest TTS & Streaming Benchmark** panel on the home page to A/B listen across 9 scripts and inspect the `2,128 ms → 207 ms` (`−87.8%`) streaming TTFB bars and WebSocket 400 finding.
+5. **Set off the Shield.** Paste a line right at the top of the home page, or open [Studio](https://bulbul.neekhar.dev/#/studio), choose **Markdown** next to *Try a trap*, and click **Hear before / after** (`92.9% → 0.0%` WER).
+6. **Watch the [60-second film](https://bulbul.neekhar.dev/demo-v3.mp4)** or the **[Checkpoint 3 Stranger Test](https://bulbul.neekhar.dev/checkpoint3.mp4)**, read the **[1-Page TTS Engineering Report](docs/TTS_ENGINEERING_REPORT.md)**, or open [Products](https://bulbul.neekhar.dev/#/products) to inspect all 11 Sarvam integrations.
+
+## Evidence & Engineering Docs
+
+| Document | Audience | What's inside |
+| --- | --- | --- |
+| [**1-Page TTS Engineering Report**](docs/TTS_ENGINEERING_REPORT.md) | Sarvam TTS engineers | Prioritized P0/P1/P2 fixes, 50× repeat rates with 95% Wilson CIs vs. `v3` & `v4-flash`, Bug #12 three-arm proof, streaming TTFB |
+| [**FINDINGS.md**](FINDINGS.md) | Full technical dossier | All 18 bugs with exact scripts, transcripts, request IDs, workarounds, reproduction snippets, and DX notes |
+| [**Baseline vs. Latest & Streaming**](docs/BASELINE_VS_LATEST.md) | Latency & regression audit | 9 head-to-head `bulbul:v3` vs. Latest TTS pairs, PCM16 DSP metrics, HTTP Stream (`213 ms` TTFB) vs. WS Error 400 |
+| [**Prosody & Boundaries Suite**](docs/STRESS_ASTRA.md) | Acoustic edge cases | Punctuation onset (`What?!`), repeatability (`We won!` → `V1!`), speaker level contrast, 500-char boundary |
+| [**Multilingual & Cross-Product Suite**](docs/STRESS_NEON.md) | Indic & pipeline QA | 8 non-Devanagari scripts × 5 tags (`0/40` leaks), native numerals, Saaras vs. Dictate vs. Prism disagreements, dead-air DSP |
+| [**External Cross-Validation**](docs/VALIDATION_EXTERNAL.md) | Reproducibility check | Independent replay of another tester's Break Board FAILs, confirming 4 markup leaks and isolating test-harness artifacts |
 
 ## See it
 
@@ -425,7 +443,7 @@ Run the tests, which never call Sarvam:
 
 ```bash
 cd backend && .venv/bin/pytest
-cd ../frontend && npm run typecheck && npm run build
+cd ../frontend && npm run typecheck && npm test && npm run build
 ```
 
 ## Deployment
