@@ -19,7 +19,7 @@ from . import config, store
 PAID_PATHS = {
     "/api/synthesize", "/api/stress-test", "/api/translate", "/api/direct-script",
     "/api/dictate", "/api/extract-document", "/api/prism/evaluate", "/api/semantic-similarity",
-    "/api/dub", "/api/voice-agent/turn", "/api/token-factory/compare",
+    "/api/dub", "/api/voice-agent/turn", "/api/token-factory/compare", "/v1/audio/speech",
 }  # fmt: skip
 PAID_PREFIX = "/api/analyze-run/"
 # These answer from saved data or on this machine. The audit calls charge() itself when a live check is asked for.

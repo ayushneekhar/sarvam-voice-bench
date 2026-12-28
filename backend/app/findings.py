@@ -8,7 +8,7 @@ import json
 from functools import cache
 from pathlib import Path
 
-from . import metrics, store
+from . import config, metrics, store
 from .bug_catalog import FINDINGS, HERO_BUGS, WHAT_HELD_UP
 from .catalog import ALL_PROBES, LANGUAGES
 
@@ -17,6 +17,8 @@ EVIDENCE = {
     for suite in ("day1", "day2", "astra", "neon", "validation")
 }
 POSTFLIGHT_FILE = Path(__file__).with_name("evidence_postflight.json")
+COMPARISON_FILE = Path(__file__).with_name("evidence_comparison.json")
+REPEATS_FILE = Path(__file__).with_name("evidence_repeats.json")
 _PROBES = {probe["id"]: probe for probe in ALL_PROBES} | {
     "external-tag-markdown": {"symbols": {"_": "underscore"}},
 }
@@ -283,6 +285,15 @@ def bugs() -> dict:
         "hero_bug_ids": HERO_BUGS,
         "bugs": listed,
     }
+
+
+def comparison() -> dict:
+    """Two saved studies: one run per script on two models, and up to 50 runs of four bugs."""
+    repeats = json.loads(REPEATS_FILE.read_text())
+    for clip in repeats["bug12_clips"].values():
+        if not (config.STATIC_DIR / clip["audio_url"].lstrip("/")).is_file():
+            clip["audio_url"] = None  # not in git, so this server may not have it
+    return {"comparison": json.loads(COMPARISON_FILE.read_text()), "repeats": repeats}
 
 
 # --- coverage by language ----------------------------------------------------

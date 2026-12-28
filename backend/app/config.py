@@ -18,6 +18,7 @@ PUBLIC_URL = "https://bulbul.neekhar.dev"
 
 PUBLIC_MODEL_NAME = "Sarvam's latest TTS model"
 ASR_MODEL = "saaras:v4"
+PUBLIC_TTS_MODELS = ("bulbul:v3", "bulbul:v4-flash")  # both are in Sarvam's public API reference
 TRANSLATE_MODEL = "mayura:v1"
 CHAT_MODEL = "sarvam-105b"
 PRISM_MODEL = "sarvam-prism"

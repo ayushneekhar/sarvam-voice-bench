@@ -67,6 +67,9 @@ _UPI = re.compile(
 # Each supported script has ten consecutive decimal digits starting at its zero.
 _DIGIT_MAP = {ord(zero) + n: str(n) for zero in "०০੦૦୦௦౦೦൦" for n in range(10)}
 _NATIVE_DIGITS = re.compile("[" + "".join(map(chr, _DIGIT_MAP)) + "]+")
+_YEAR = re.compile(r"(?<![\d.,/:-])(?:19|20)\d\d(?![\d/:-]|[.,]\d)")
+# The frontend does not have these two yet, and shared/shield_cases.json does not list them.
+BACKEND_ONLY_WARNINGS = {"native_numerals", "gujarati_year"}
 
 _SCRIPTS = {
     "hi-IN": ("Hindi", "\u0900-\u0963\u0966-\u097f"), "mr-IN": ("Marathi", "\u0900-\u0963\u0966-\u097f"),
@@ -92,12 +95,20 @@ def _tidy(match: re.Match) -> str:
     return " " if (before or after) and end is None and not start else ""
 
 
-def _warnings(text: str, language_code: str) -> list[dict]:
+def _warnings(text: str, language_code: str, numerals: list[dict]) -> list[dict]:
     found = []
 
     def warn(rule: str, message: str) -> None:
         found.append({"rule": rule, "message": message})
 
+    if numerals:
+        pairs = dict.fromkeys(f"{fix['before']} → {fix['after']}" for fix in numerals)
+        warn("native_numerals", f"Native digits were converted: {', '.join(pairs)}. Check how they are read.")
+    # Converting the digits is not enough: see bug 12 in evidence_repeats.json.
+    if language_code == "gu-IN":
+        for year in dict.fromkeys(_YEAR.findall(text)):
+            warn("gujarati_year", f"{year}: the voice reads Gujarati years digit by digit, also in these "
+                 "digits. Write the year in words.")  # fmt: skip
     for match in _STACKED.finditer(text):
         tags = re.findall(r"<[^>]+>", match.group())
         warn("stacked_emotions", f"Only the last of {' '.join(tags)} is performed. Keep one per sentence.")
@@ -158,7 +169,8 @@ def shield_text(text: str, language_code: str = "en-IN") -> dict:
     cleaned = _NATIVE_DIGITS.sub(
         lambda m: fix("normalized_native_numerals", m.group(), normalize_native_numerals(m.group())), cleaned
     )
-    warnings = _warnings(cleaned, language_code)
+    numerals = [entry for entry in fixes if entry["rule"] == "normalized_native_numerals"]
+    warnings = _warnings(cleaned, language_code, numerals)
     return {
         "original": text,
         "cleaned": cleaned,
