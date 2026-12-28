@@ -8,6 +8,8 @@
     "normalized_native_numerals"
   ],
   "warning_rules": [
+    "native_numerals",
+    "gujarati_year",
     "stacked_emotions",
     "order_code",
     "upi_id",
@@ -573,7 +575,20 @@
           "after": "2026"
         }
       ],
-      "warning_rules": []
+      "warning_rules": [
+        "native_numerals",
+        "gujarati_year"
+      ],
+      "warnings": [
+        {
+          "rule": "native_numerals",
+          "message": "Native digits were converted: ૧૨ → 12, ૪૫૦ → 450, ૨૦૨૬ → 2026. Check how they are read."
+        },
+        {
+          "rule": "gujarati_year",
+          "message": "2026: the voice reads Gujarati years digit by digit, also in these digits. Write the year in words."
+        }
+      ]
     },
     {
       "id": "fix-and-warn",
@@ -630,7 +645,9 @@
           "after": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
         }
       ],
-      "warning_rules": []
+      "warning_rules": [
+        "native_numerals"
+      ]
     }
   ]
 }

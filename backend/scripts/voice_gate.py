@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app import config, metrics, postflight, sarvam  # noqa: E402
 from app.catalog import ALL_PROBES, LANGUAGES, PRESETS  # noqa: E402
-from app.shield import BACKEND_ONLY_WARNINGS, shield_text  # noqa: E402
+from app.shield import shield_text  # noqa: E402
 
 LATEST = "Latest TTS"
 SHIELD_CASES = config.BACKEND_DIR.parent / "shared" / "shield_cases.json"
@@ -54,7 +54,7 @@ def check_shield() -> list[str]:
     wrong = []
     for case in json.loads(SHIELD_CASES.read_text())["cases"]:
         result = shield_text(case["text"], case["language_code"])
-        rules = [w["rule"] for w in result["warnings"] if w["rule"] not in BACKEND_ONLY_WARNINGS]
+        rules = [w["rule"] for w in result["warnings"]]
         if (result["cleaned"], result["fixes"], rules) != (case["cleaned"], case["fixes"], case["warning_rules"]):
             wrong.append(case["id"])
     return wrong

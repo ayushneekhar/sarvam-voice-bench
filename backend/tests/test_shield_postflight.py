@@ -10,7 +10,7 @@ import pytest
 from .test_bench import body, client, make_wav, turn_body, upstream  # noqa: F401 (fixtures)
 
 from app import catalog, config, findings, limits, metrics, postflight, store
-from app.shield import BACKEND_ONLY_WARNINGS, shield_text
+from app.shield import shield_text
 
 SHARED = json.loads((config.BACKEND_DIR.parent / "shared" / "shield_cases.json").read_text())
 CASES = SHARED["cases"]
@@ -45,8 +45,10 @@ def test_shield_case(case):
     assert result["cleaned"] == case["cleaned"]
     assert result["changed"] == case["changed"] == (case["text"] != case["cleaned"])
     assert result["fixes"] == case["fixes"]
-    rules = [w["rule"] for w in result["warnings"] if w["rule"] not in BACKEND_ONLY_WARNINGS]
+    rules = [w["rule"] for w in result["warnings"]]
     assert rules == case["warning_rules"]
+    if "warnings" in case:
+        assert result["warnings"] == case["warnings"]
     # No edit without an entry, and a clean script stays clean.
     assert bool(result["fixes"]) == result["changed"]
     assert not shield_text(result["cleaned"], case["language_code"])["changed"]

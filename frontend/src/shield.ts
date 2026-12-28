@@ -85,6 +85,16 @@ export function preflight(original: string, language = 'en-IN'): ShieldResult {
   }
   cleaned = cleaned.replace(nativeRuns, before =>
     fix('normalized_native_numerals', before, Array.from(before, digit => nativeDigits.indexOf(digit) % 10).join('')))
+  const pairs = new Set(fixes.filter(f => f.rule === 'normalized_native_numerals').map(f => f.before + ' → ' + f.after))
+  if (pairs.size) warnings.push({
+    rule: 'native_numerals', message: 'Native digits were converted: ' + [...pairs].join(', ') + '. Check how they are read.',
+  })
+  if (language === 'gu-IN') {
+    const years = cleaned.match(/(?<![\p{Nd}.,/:-])(?:19|20)\p{Nd}{2}(?![\p{Nd}/:-]|[.,]\p{Nd})/gu)
+    for (const year of new Set(years)) warnings.push({
+      rule: 'gujarati_year', message: year + ': the voice reads Gujarati years digit by digit, also in these digits. Write the year in words.',
+    })
+  }
   for (const match of cleaned.match(stacked) ?? []) warnings.push({
     rule: 'stacked_emotions', message: 'Only the last of ' + match.match(/<[^>]+>/g)?.join(' ') + ' is performed. Keep one per sentence.',
   })

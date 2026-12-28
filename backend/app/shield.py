@@ -68,8 +68,6 @@ _UPI = re.compile(
 _DIGIT_MAP = {ord(zero) + n: str(n) for zero in "०০੦૦୦௦౦೦൦" for n in range(10)}
 _NATIVE_DIGITS = re.compile("[" + "".join(map(chr, _DIGIT_MAP)) + "]+")
 _YEAR = re.compile(r"(?<![\d.,/:-])(?:19|20)\d\d(?![\d/:-]|[.,]\d)")
-# The frontend does not have these two yet, and shared/shield_cases.json does not list them.
-BACKEND_ONLY_WARNINGS = {"native_numerals", "gujarati_year"}
 
 _SCRIPTS = {
     "hi-IN": ("Hindi", "\u0900-\u0963\u0966-\u097f"), "mr-IN": ("Marathi", "\u0900-\u0963\u0966-\u097f"),

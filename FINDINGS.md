@@ -39,7 +39,7 @@ There are 18 numbered bugs: 5 high, 11 medium and 2 low, in 5 products (Bulbul, 
 
 ## The Shield: before and after
 
-The app now deterministically fixes **four** bugs before synthesis — removing markup that the voice would read out (**bugs 1, 4 and 8**) and converting native Indic decimal numerals across 9 scripts to ASCII (**bug 12**, e.g. `૨૦૨૬ → 2026`, rule `normalized_native_numerals`) — and lists every edit in `shield_result`. We synthesized four failing markup scripts again after the Shield, in the same voices, and verified Gujarati native-numeral normalization live before/after:
+The Shield removes markup that the voice would read aloud (bugs 1, 4 and 8). We synthesized each script again in the same voice after cleaning it. The table shows the four pairs.
 
 | Script | WER before | WER after | Heard before | Request IDs, before and after |
 | --- | --- | --- | --- | --- |
@@ -47,10 +47,11 @@ The app now deterministically fixes **four** bugs before synthesis — removing 
 | Closing `[/LAUGH]` (bug 4) | 25.0% | **0.0%** | "The baby is asleep. By La. Now we can talk." | `20261226_a1342cff-7c0d-4c5a-8678-f31fb7d71442`, `20261226_ffbf6812-8e13-417f-b84a-2e85a84005c7` |
 | Four unsupported tags (bug 1) | 87.5% | **0.0%** | "Less than calm, greater than welcome back…" | `20261225_485f357b-c8a9-42c2-9f0b-15244845c7bd`, `20261226_41f708d2-d9ee-4a35-a38a-0238c9ead6b2` |
 | `<break time="1s"/>` (bug 1) | 300.0% | **0.0%** | "Less than break time equals one's by greater than wait for it." | `20261226_a5efdc9d-3461-40ee-aa77-0b35dcdf3286`, `20261226_806b86b5-a88d-4ddc-956c-38968aa61a96` |
-| Gujarati native numerals `૧૨,૪૫૦` / `૨૦૨૬` (bug 12) | 62.5% (`૨૦૨૬` missed) | **Fixed** (`2026` spoken as year) | `૨૦૨૬` read digit by digit ("બે શૂન્ય બે છ") → Dictate `2-02-26` | Before: `20261226_d61db17d-76e4-4ef0-961a-9e3f272be706`; deterministic 9-script `normalized_native_numerals` shipped in Preflight Shield (`shared/shield_cases.json`) with live before/after verification |
+
+**Bug #12 coverage** — Warns (digit conversion alone still fails 20/20; Gujarati words fix it 20/20).
 
 - **Limits.** One take each for the four markup pairs above. The Shield removes the pause that `<break>` asked for, it does not perform it. The new Markdown clip has a 648 ms gap (bug 17), which only the audio check shows.
-- **What it cannot fix.** It warns (rather than rewrites) about bugs 2, 6, 7 and 9. The audio check after synthesis (Postflight) covers bugs 13 and 17. The other eight need a change at Sarvam or in the workflow.
+- **What it cannot fix.** It warns (rather than rewrites) about bugs 2, 6, 7, 9 and 12. The audio check after synthesis (Postflight) covers bugs 13 and 17. The other eight need a change at Sarvam or in the workflow.
 
 **Limits.** The 11-language baseline is one run of a 10 to 20 word script per language, so one word moves WER by 5 to 10 points. Round-trip WER mixes TTS errors, ASR errors and spelling differences. To address single-clip variance and human-perception gaps, see the [50× Statistical Repeat Study & "Can Your Ear Beat WER?"](#50-statistical-repeat-study--can-your-ear-beat-wer) section below.
 
@@ -335,9 +336,9 @@ Script: `તમારું બિલ ૧૨,૪૫૦ રૂપિયા છે
 | Prism | 94.2% that the meaning was kept, 2.8% that it was rewritten | Missed |
 
 - **Expected:** "બે હજાર છવ્વીસ". The Hindi and Bengali years `२०२६` and `২০২৬` were read as years, and so were the other two numbers of this script.
-- **Request ID:** `20261226_d61db17d-76e4-4ef0-961a-9e3f272be706`, one clip, voice `pooja_gu_conversational`. Head-to-head testing ([`docs/BASELINE_VS_LATEST.md`](docs/BASELINE_VS_LATEST.md)) confirmed the identical defect on `bulbul:v3` (`20261226_a8bbab2d-cbdc-42c3-8e50-4276479c55ab`), proving it lives in the shared Gujarati text normalizer.
+- **Request ID:** `20261226_d61db17d-76e4-4ef0-961a-9e3f272be706`, one clip, voice `pooja_gu_conversational`. Head-to-head testing ([`docs/BASELINE_VS_LATEST.md`](docs/BASELINE_VS_LATEST.md)) confirmed the identical defect on `bulbul:v3` (`20261226_a8bbab2d-cbdc-42c3-8e50-4276479c55ab`), suggesting a shared normalization issue.
 
-**Preflight Shield fix (shipped) & workaround.** Deterministic Indic native-numeral normalization (`normalized_native_numerals`) is now shipped in Preflight Shield (`backend/app/shield.py` and `frontend/src/shield.ts`, verified by `shared/shield_cases.json`), converting decimal digits across **9 Indic scripts** (Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada and Malayalam) to ASCII before synthesis (`૧૨,૪૫૦ → 12,450`, `૨૦૨૬ → 2026`). Live before/after verification confirms that sending normalized ASCII `2026` stops Bulbul's digit-by-digit `"બે શૂન્ય બે છ"` reading and prevents the downstream Dictate `2-02-26` / Prism 94% corruption chain across both `bulbul:v3` and Latest TTS. Without the Shield, write Gujarati years in words and compare numbers and dates with code rather than Prism.
+**Preflight Shield warning and workaround.** The Shield converts decimal digits in nine Indic scripts to ASCII and reports each conversion. It warns about Gujarati years even in ASCII. The year was read digit by digit in 50/50 trials with `૨૦૨૬` and 20/20 with `2026`. Writing `બે હજાર છવ્વીસ` produced 0/20 failures. Compare dates directly because Prism passed the original error.
 
 **Suggested fix.** Read four-digit Gujarati years as the Hindi and Bengali ones are read. In Dictate, never write more digits than were spoken. Teach Prism pairs such as `2026` and `2-02-26`.
 
@@ -474,16 +475,9 @@ To replace single-clip anecdotes with statistical failure rates and direct human
 
 ### 50× Statistical Repeat Study (`backend/app/evidence_repeats.json`)
 
-Probabilistic regressions (like Bug #7's order-code transpositions, Bug #13's onset buzz, Bug #14's `"We won!" → "V1!"` drift, and Bug #17's dead-air / peak clipping) can pass on one lucky request and fail on the next. The repeat study executes **50 repeated live synthesis trials** per target scenario and records exact reproduction counts, confidence intervals, and DSP distributions in [`backend/app/evidence_repeats.json`](backend/app/evidence_repeats.json):
+In the [repeat study](backend/app/evidence_repeats.json), Latest TTS spoke the unsupported tag (#1) **50/50** times and misspelled the order code (#7) **34/50** times, compared with **1/10** on v3 and **1/10** on v4-flash. The Gujarati year (#12) failed **50/50** times as `૨૦૨૬`, **20/20** as ASCII `2026` and **0/20** as Gujarati words. The rare “What?!” buzz (#13) recurred **1/50** times at **0% WER**. Each rate applies to one script and voice per model.
 
-| Scenario / Bug | Sample size | Reproduction rate (`x/50`) | Notes / DSP & transcript summary |
-| --- | --- | --- | --- |
-| Order code `#IND-2026-049` & UPI (Bug #7) | 50 repeats | `[populated from evidence_repeats.json]` | Tracks `IND` letter swaps (`I D N` / `I D A`) and UPI extra-letter drift across repeated calls |
-| Punctuation onset `What?!` (Bug #13) | 50 repeats | `[populated from evidence_repeats.json]` | Tracks `> 300 ms` leading buzz onset frequency at `0%` WER |
-| Code-switched `"We won!"` (Bug #14) | 50 repeats | `[populated from evidence_repeats.json]` | Tracks `"We won!"` → `"V1!"` homophone drift across identical requests |
-| Dead-air gaps & full-scale peaks (Bug #17) | 50 repeats | `[populated from evidence_repeats.json]` | Tracks `> 600 ms` mid-clip silence gaps and `0.00 dBFS` rail hits |
-
-*(Exact `x/50` counts and 95% confidence intervals are served directly from `backend/app/evidence_repeats.json` at runtime and populated here during track integration.)*
+The original clip had 1.37 seconds of buzz. The one repeat above the 0.6-second threshold had 0.76 seconds. The [engineering report](docs/TTS_ENGINEERING_REPORT.md) gives 95% Wilson intervals. Voices can differ between models, and transcription errors can affect the first three findings.
 
 ### "Can Your Ear Beat WER?" Human-Listening Verification (`/#/ear-test`)
 

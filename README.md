@@ -11,7 +11,7 @@
 [![CI](https://github.com/ayushneekhar/sarvam-voice-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/ayushneekhar/sarvam-voice-bench/actions/workflows/ci.yml)
 [![11 Sarvam products](https://img.shields.io/badge/Sarvam_products-11-34d399?style=flat-square&labelColor=0b0f0e)](#how-sarvam-is-used)
 [![18 verified bugs](https://img.shields.io/badge/verified_bugs-18-ff5a5f?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
-[![338+ backend & 42+ frontend tests](https://img.shields.io/badge/tests-338%2B_backend_%26_42%2B_frontend-34d399?style=flat-square&labelColor=0b0f0e)](backend/tests)
+[![382 backend & 51 frontend tests](https://img.shields.io/badge/tests-382_backend_%26_51_frontend-34d399?style=flat-square&labelColor=0b0f0e)](backend/tests)
 [![Preflight Shield under 0.12 ms](https://img.shields.io/badge/Preflight_Shield-%3C0.12_ms-34d399?style=flat-square&labelColor=0b0f0e)](#shield-and-postflight)
 [![Beta Testers Track](https://img.shields.io/badge/track-Beta_Testers-ffac4a?style=flat-square&labelColor=0b0f0e)](FINDINGS.md)
 [![Live](https://img.shields.io/badge/live-bulbul.neekhar.dev-34d399?style=flat-square&labelColor=0b0f0e)](https://bulbul.neekhar.dev)
@@ -20,7 +20,7 @@
 
 </div>
 
-A voice clip can score a perfect 0% word error rate (WER) and still open with 1.37 seconds of buzz. Sarvam Voice Lab speaks a script with **Bulbul**, transcribes it with **Saaras**, checks the audio signal itself, and asks other Sarvam products what they heard. It found **18 bugs** across 11 Indian languages, and a **Shield** that runs before synthesis now removes four of them (bugs 1, 4, 8 and 12).
+A voice clip can score a perfect 0% word error rate (WER) and still open with 1.37 seconds of buzz. Sarvam Voice Lab speaks a script with **Bulbul**, transcribes it with **Saaras**, checks the audio signal itself, and asks other Sarvam products what they heard. It found **18 bugs** across 11 Indian languages, and a **Shield** that runs before synthesis removes the markup behind bugs 1, 4 and 8. It warns about bug 12.
 
 ## Try it in 60 seconds
 
@@ -28,7 +28,7 @@ No sign-up, no key, no credits. Everything below replays saved recordings.
 
 1. **Test your ear against WER.** Open [**"Can Your Ear Beat WER?"**](https://bulbul.neekhar.dev/#/ear-test) and judge real clips blind before the WER score is revealed.
 2. **Hear a bug that WER scores as perfect.** Open [bug #13](https://bulbul.neekhar.dev/#/bug/13) and press play. The red region is 1.37 s of buzz before "What?!", at 0% WER.
-3. **Watch three products miss one date — and see the Shield stop it.** Open [bug #12](https://bulbul.neekhar.dev/#/bug/12). The year `૨૦૨૬` is spoken digit by digit, Dictate writes `2-02-26`, and Prism gives it a 94% chance of keeping the meaning; Preflight Shield now normalizes `૨૦૨૬ → 2026` deterministically across 9 Indic scripts.
+3. **Watch three products miss one date — and hear the workaround.** Open [bug #12](https://bulbul.neekhar.dev/#/bug/12). The year `૨૦૨૬` is spoken digit by digit, Dictate writes `2-02-26`, and Prism gives it a 94% chance of keeping the meaning. Shield warns that ASCII digits still fail. Write the year as `બે હજાર છવ્વીસ`.
 4. **Set off the Shield.** Open [Studio](https://bulbul.neekhar.dev/#/studio), choose **Markdown** next to *Try a trap*, then **Hear before / after**. WER drops from 92.9% to 0%.
 5. **Watch the [60-second film](https://bulbul.neekhar.dev/demo-v3.mp4)** or the **[Checkpoint 3 Stranger Test video](https://bulbul.neekhar.dev/checkpoint3.mp4)**, read the **[1-page TTS Engineering Report](docs/TTS_ENGINEERING_REPORT.md)**, or open [Products](https://bulbul.neekhar.dev/#/products) to try all 11.
 
@@ -161,7 +161,7 @@ WER counts words, so it punishes a Hinglish word written in the other script as 
 | [4](https://bulbul.neekhar.dev/#/bug/4) | 🔴 High | Closing sound tags are spoken without a warning | Bulbul | Fixes |
 | [7](https://bulbul.neekhar.dev/#/bug/7) | 🔴 High | Letters in order codes and UPI IDs are swapped or added | Bulbul | Warns |
 | [8](https://bulbul.neekhar.dev/#/bug/8) | 🔴 High | Markdown headings, HTML tags and empty brackets are spoken | Bulbul | Fixes |
-| [12](https://bulbul.neekhar.dev/#/bug/12) | 🔴 High | The year ૨૦૨૬ becomes the date 2-02-26, and the quality check passes it | Bulbul, Dictate, Prism | Fixes |
+| [12](https://bulbul.neekhar.dev/#/bug/12) | 🔴 High | The year ૨૦૨૬ becomes the date 2-02-26, and the quality check passes it | Bulbul, Dictate, Prism | Warns (digit conversion alone still fails 20/20; Gujarati words fix it 20/20) |
 | [2](https://bulbul.neekhar.dev/#/bug/2) | 🟠 Medium | Romanized Hinglish does not match Saaras' Devanagari | Saaras | Warns |
 | [5](https://bulbul.neekhar.dev/#/bug/5) | 🟠 Medium | Saaras writes Hindi numbers as digits but often leaves English ones as words | Saaras | Upstream |
 | [9](https://bulbul.neekhar.dev/#/bug/9) | 🟠 Medium | Numbers are read in the language of the code, not of the sentence | Bulbul | Warns |
@@ -179,6 +179,8 @@ WER counts words, so it punishes a Hinglish word written in the other script as 
 *Our cover*: **Fixes** and **Warns** are the Shield, before synthesis. **Postflight** checks the audio afterwards. **Upstream** needs a change at Sarvam or in the workflow.
 
 **What works well:** the 11-language baseline averaged 3.3% WER with no tag read out, and 6 languages scored 0%. Mixed-script Hinglish, Tanglish and Benglish scored 0% adjusted WER.
+
+In the [repeat study](backend/app/evidence_repeats.json), Latest TTS spoke the unsupported tag (#1) **50/50** times and misspelled the order code (#7) **34/50** times, compared with **1/10** on v3 and **1/10** on v4-flash. The Gujarati year (#12) failed **50/50** times as `૨૦૨૬`, **20/20** as ASCII `2026` and **0/20** as Gujarati words. The rare “What?!” buzz (#13) recurred **1/50** times at **0% WER**. Each rate applies to one script and voice per model.
 
 ### `bulbul:v3` vs. Sarvam's latest TTS model
 
@@ -198,7 +200,7 @@ Every script, request ID and recommendation is in **[docs/BASELINE_VS_LATEST.md]
 
 ## Shield and Postflight
 
-**Shield** cleans a script before synthesis. It removes Markdown, HTML, closing sound tags and tags that the voice does not know, converts native decimal digits in nine Indic scripts to ASCII (૨૦૨૬ → 2026), and warns about codes, UPI IDs, stacked emotions and language mismatches. It is a set of regular expressions and lists every edit in `shield_result`. It is on for `/api/synthesize`, `/api/stress-test` and `/api/voice-agent/turn`. **Send `"shield": false` to hear what the markup does.** The frontend has the same rules, and both are tested against [`shared/shield_cases.json`](shared/shield_cases.json).
+**Shield** cleans a script before synthesis. It removes Markdown, HTML, closing sound tags and tags that the voice does not know, converts native decimal digits in nine Indic scripts to ASCII (૨૦૨૬ → 2026), and warns about converted digits, Gujarati years, codes, UPI IDs, stacked emotions and language mismatches. It is a set of regular expressions and lists every edit in `shield_result`. It is on for `/api/synthesize`, `/api/stress-test` and `/api/voice-agent/turn`. **Send `"shield": false` to hear what the markup does.** The frontend has the same rules, and both are tested against [`shared/shield_cases.json`](shared/shield_cases.json).
 
 ```bash
 curl -s localhost:8787/api/shield/preview -H 'Content-Type: application/json' \

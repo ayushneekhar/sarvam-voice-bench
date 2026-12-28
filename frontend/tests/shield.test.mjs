@@ -18,6 +18,7 @@ if (existsSync(fixture)) {
       assert.equal(result.changed, c.changed)
       assert.deepEqual(result.fixes, c.fixes)
       assert.deepEqual(result.warnings.map(w => w.rule), c.warning_rules)
+      if (c.warnings) assert.deepEqual(result.warnings, c.warnings)
     })
   }
 }

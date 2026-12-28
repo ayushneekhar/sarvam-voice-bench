@@ -12,3 +12,5 @@ dist/
 *.wav
 *.mp3
 .pytest_cache/
+
+/dist-static/

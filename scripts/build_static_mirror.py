@@ -521,6 +521,11 @@ def build_static_mirror(
             else:
                 missing_clips.append(clip_id)
 
+    for variant in ("before", "after", "words"):
+        name = f"bug12-{variant}.wav"
+        if (src_static / name).is_file():
+            shutil.copy2(src_static / name, out_dir / name)
+
     # 3. Copy demo videos if present
     copied_videos: list[str] = []
     skipped_videos: list[str] = []
