@@ -5,6 +5,7 @@ import { useArchive } from './archive'
 import { supported } from './data'
 import { compare } from './diff'
 import { CopyButton, Recording, Unbroken } from './Player'
+import { FixPreview } from './FixPreview'
 import { StressMatrix } from './StressMatrix'
 import { percent } from './RoundTrip'
 import savedBugs from './saved/bugs.json'
@@ -201,6 +202,7 @@ export function Findings({id, children}: {id?: number; children: ReactNode}) {
             <p className="muted">{featured[b.id]?.[1] || b.summary}</p>
           </a>
           <Recording src={b.audio_url} label={b.title}/>
+          {b.script && <FixPreview script={b.script} language={hero === 12 ? 'gu-IN' : 'en-IN'}/>}
         </article>
       })}
     </section>

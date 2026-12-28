@@ -192,3 +192,17 @@ main.shell {padding-bottom: 54px}
 .site-footer nav svg {display:block;width:15px}
 @media(max-width:940px){.top-link {display:none}}
 @media(max-width:760px){.site-footer {flex-direction:column;align-items:flex-start}}
+
+.heroes:has(.fix-preview[open]) {align-items:start}
+.fix-preview {margin-top:12px;border-top:1px solid var(--edge);font-size:13px}
+.fix-preview summary {display:flex;align-items:center;gap:7px;min-height:44px;margin-bottom:-10px;color:var(--gold);font-weight:550;cursor:pointer}
+.fix-preview summary::-webkit-details-marker {display:none}
+.fix-preview summary svg:last-child {margin-left:auto}
+.fix-preview[open] summary {margin-bottom:0}
+.fix-preview[open] summary svg:last-child {transform:rotate(180deg)}
+.fix-preview .contrast {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fix-preview .contrast>div {padding:9px;line-height:1.55;overflow-wrap:anywhere}
+.fix-preview .contrast p {white-space:pre-wrap}
+.fix-preview mark {color:#ff918e;background:#ff918e18;border-radius:3px}
+.fix-preview .contrast>div:last-child mark {color:var(--mint);background:#64d9b418}
+.fix-preview>p {margin-top:8px}

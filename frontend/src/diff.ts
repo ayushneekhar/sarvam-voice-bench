@@ -5,8 +5,10 @@ export function compare(left: string[], right: string[]) {
       .normalize('NFC')
       .toLowerCase()
       .replace(/[\p{P}\p{S}]/gu, '')
-  left = left.map(normalize)
-  right = right.map(normalize)
+  return compareExact(left.map(normalize), right.map(normalize))
+}
+
+export function compareExact(left: string[], right: string[]) {
   const cost = Array.from({ length: left.length + 1 }, (_, i) =>
     Array.from({ length: right.length + 1 }, (_, j) => i + j),
   )
